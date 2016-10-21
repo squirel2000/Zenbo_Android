@@ -180,6 +180,66 @@
 
             </TableRow>
 
+<TableRow
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="10dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="absMoveTo:"
+                    android:textSize="20dp"/>
+
+                <EditText
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:inputType="numberDecimal|numberSigned"
+                    android:id="@+id/edt_absX"
+                    android:layout_weight="1"
+                    android:text="1" />
+
+                <EditText
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:inputType="numberDecimal|numberSigned"
+                    android:id="@+id/edt_absY"
+                    android:layout_weight="1"
+                    android:text="1" />
+
+                <EditText
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:inputType="numberDecimal|numberSigned"
+                    android:id="@+id/edt_absTheta"
+                    android:layout_weight="1"
+                    android:text="45" />
+
+                <EditText
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:inputType="numberDecimal"
+                    android:id="@+id/edt_absTime"
+                    android:layout_weight="1"
+                    android:text="0" />
+
+                <Button
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="absMoveTo"
+                    android:id="@+id/btnAbsMoveTo" />
+
+                <Switch
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Create Dummy Coordinate"
+                    android:textOn="On"
+                    android:textOff="OFF"
+                    android:id="@+id/swt_dummyCoordinate" />
+
+
+            </TableRow>
+
 
             <TableRow
                 android:layout_width="match_parent"

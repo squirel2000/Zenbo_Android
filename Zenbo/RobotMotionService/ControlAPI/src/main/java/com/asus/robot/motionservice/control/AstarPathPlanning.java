@@ -268,6 +268,7 @@ public class AstarPathPlanning {
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
 //        int[] gridPath = null;
         int[] gridPath = NativeGoFromAToB(Start, Target, FilePath);
+
 //        try {
 //            if(checkBitmapExist(mSubmap, mSession)){
 //                gridPath  = NativeGoFromAToB(Start, Target, FilePath);  // relative path reference to (xA, yA, thetaA) instead of global position

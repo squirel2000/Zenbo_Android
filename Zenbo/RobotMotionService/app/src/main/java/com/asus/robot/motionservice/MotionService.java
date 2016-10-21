@@ -977,6 +977,11 @@ public class MotionService extends Service implements SensorEventListener {
                 return mMotionAPI.relMoveToPolarBridge(relRho, relAlpha, relBeta);
             }
 
+            @Override
+            public int createDummyCoordinate(boolean DummyCoordinate) throws RemoteException {
+                return mMotionAPI.createDummyCoordinateBridge(DummyCoordinate);
+            }
+
             /**
              * Move to a certain position according to the coordinate where Zenbo locates for minimizing the accumulated error.
              * @param absX the position (m) in x-axis direction of the Zenbo's coordinate
@@ -1345,6 +1350,7 @@ public class MotionService extends Service implements SensorEventListener {
 
             String acOrUSB = "";
             int plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED,0);
+            int voltage = intent.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0);
 
             switch (plugged) {
                 case BatteryManager.BATTERY_PLUGGED_AC:
@@ -1362,7 +1368,11 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             Log.i(TAG, String.format("Battery status: %s %b", acOrUSB, ACFlag));
-
+            try {
+                mMotionAPI.requestBatteryInfo(acOrUSB, ACFlag, voltage);
+            } catch (RemoteException e) {
+                e.printStackTrace();
+            }
         }
     };
 

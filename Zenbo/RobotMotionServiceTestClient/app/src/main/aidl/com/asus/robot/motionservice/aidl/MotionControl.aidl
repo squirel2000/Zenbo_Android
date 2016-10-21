@@ -32,6 +32,7 @@ interface MotionControl {
     int smoothInTask(in float PosY, in float PosZ, in float time);
     int relMoveTo(in float relX, in float relY, in float relTheta, in float time);
     int relMoveToPolar(in float relRho, in float relAlpha, in float relBeta);
+    int createDummyCoordinate(in boolean DummyCoordinate);
     int absMoveTo(in float absX, in float absY, in float absTheta, in float Time);
     int goFromAToB(in float ixA, in float iyA, in float ithetaA, in float ixB, in float iyB, in float ithetaB);
     int goFromAToBSubmap(in int SessionA, in int SubmapA, in float ixA, in float iyA, in float ithetaA, in int SessionB, in int SubmapB, in float ixB, in float iyB, in float ithetaB, in boolean execute);

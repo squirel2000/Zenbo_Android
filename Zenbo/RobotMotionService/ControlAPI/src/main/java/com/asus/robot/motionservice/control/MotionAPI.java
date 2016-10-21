@@ -160,12 +160,17 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private static boolean docking_StatusBusy = true;
     private static int LogCount;
     private float TempoGain = 1;
+    private float DummyOdometryX = 0, DummyOdometryY = 0, DummyOdometryTheta = 0;
 
     // DropIR recover
     private final static float BackwardDist = 0.095f, RotateAngle = 10;
     public void initParameter(){
         mParameterXML.getMotionParameter();
     }
+
+    //requestBatteryInfo
+    private int preVoltage = 0;
+    static final int BatteryThreshold = 100; //100mV
 
     /**
      *  Basic functions, including remoteCtrlNeck and remoteCtrlBase
@@ -975,6 +980,24 @@ public class MotionAPI extends Thread implements SensorEventListener {
 //    }
 
 
+    public int createDummyCoordinateBridge(boolean DummyCoordinate){
+        return createDummyCoordinate(DummyCoordinate);
+    }
+    private int createDummyCoordinate(boolean DummyCoordinate){
+        if(DummyCoordinate){
+            DummyOdometryX = SensorData[e_Sensor.Odometry_X];
+            DummyOdometryY = SensorData[e_Sensor.Odometry_Y];
+            DummyOdometryTheta = SensorData[e_Sensor.Odometry_Theta];
+            Log.i(TAG,String.format("Dummy Coordinate(%.1f, %.1f, %.1f)",DummyOdometryX, DummyOdometryY, DummyOdometryTheta));
+        }else{
+            DummyOdometryX = 0;
+            DummyOdometryY = 0;
+            DummyOdometryTheta = 0;
+        }
+        return e_rtn.Pass;
+    }
+
+
     public int absMoveToBridge(float absX, float absY, float absTheta, float Time) throws RemoteException{
         return absMoveTo(absX, absY, absTheta, Time);
     }
@@ -984,10 +1007,14 @@ public class MotionAPI extends Thread implements SensorEventListener {
         float OdometryX = SensorData[e_Sensor.Odometry_X];
         float OdometryY = SensorData[e_Sensor.Odometry_Y];
         float OdometryTheta = SensorData[e_Sensor.Odometry_Theta];
-        float relX = (float) ((absX - OdometryX)*Math.cos(OdometryTheta) + (absY - OdometryY)*Math.sin(OdometryTheta));
-        float relY = (float) ((absY - OdometryY)*Math.cos(OdometryTheta) - (absX - OdometryX)*Math.sin(OdometryTheta));
-        float relTheta = absTheta - OdometryTheta;
-        Log.i(TAG,String.format("OdometryX: %.3f, OdometryY: %.3f, OdometryTheta: %.3f",OdometryX, OdometryY, Math.toDegrees(OdometryTheta)));
+        float tempX = (float) (DummyOdometryX + absX*Math.cos(DummyOdometryTheta) - absY*Math.sin(DummyOdometryTheta));
+        float tempY = (float) (DummyOdometryY + absX*Math.sin(DummyOdometryTheta) + absY*Math.cos(DummyOdometryTheta));
+        float tempTheta = DummyOdometryTheta + absTheta;
+        float relX = (float) ((tempX - OdometryX)*Math.cos(OdometryTheta) + (tempY - OdometryY)*Math.sin(OdometryTheta));
+        float relY = (float) ((tempY - OdometryY)*Math.cos(OdometryTheta) - (tempX - OdometryX)*Math.sin(OdometryTheta));
+        float relTheta = tempTheta - OdometryTheta;
+        Log.i(TAG,String.format("absMoveTo(tempX, tempY, tempTheta, relX, relY, relTheta) = (%.2f, %.2f, %.2f, %.2f, %.2f, %.2f)",tempX, tempY, Math.toDegrees(tempTheta), relX, relY, Math.toDegrees(relTheta)));
+        Log.i(TAG,String.format("absMoveTo(%3.1f, %3.1f, %3.1f)",tempX, tempY, Math.toDegrees(tempTheta)));
         if(Time > 0){
             result = basePosCtrlBridge(relX, relY, relTheta, Time);
         }else{
@@ -2685,5 +2712,42 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 mSensorData[e_Sensor.Sonar_FL], mSensorData[e_Sensor.Sonar_FC], mSensorData[e_Sensor.Sonar_FR], mSensorData[e_Sensor.Sonar_Left], mSensorData[e_Sensor.Sonar_Right],
                 mFirmwareInfo[e_MCUIndex.Firmware0], mFirmwareInfo[e_MCUIndex.Firmware1], mFirmwareInfo[e_MCUIndex.Firmware2], mFirmwareInfo[e_MCUIndex.Firmware3], mFirmwareInfo[e_MCUIndex.Limit0], mFirmwareInfo[e_MCUIndex.Limit1], mFirmwareInfo[e_MCUIndex.Limit2], mFirmwareInfo[e_MCUIndex.Limit3], mFirmwareInfo[e_MCUIndex.Limit4], mFirmwareInfo[e_MCUIndex.Limit5], mFirmwareInfo[e_MCUIndex.Offset0], mFirmwareInfo[e_MCUIndex.Offset1], mFirmwareInfo[e_MCUIndex.Offset2], mFirmwareInfo[e_MCUIndex.Offset3], mFirmwareInfo[e_MCUIndex.PID0], mFirmwareInfo[e_MCUIndex.PID1], mFirmwareInfo[e_MCUIndex.PID2], mFirmwareInfo[e_MCUIndex.PID3],
                 mFirmwareInfo[e_MCUIndex.PID4], mFirmwareInfo[e_MCUIndex.PID5], mFirmwareInfo[e_MCUIndex.PID6], mFirmwareInfo[e_MCUIndex.PID7]));
+    }
+
+    /**
+     * Request Battery Information
+     *
+     */
+    public void requestBatteryInfo(String acOrUSB, boolean ACFlag, int voltage) throws RemoteException {
+
+        boolean isRequestVoltage;
+
+        if (acOrUSB == "AC" && ACFlag == true) voltage = 19000; //adapter
+
+        if(Math.abs(voltage - preVoltage) >= BatteryThreshold){ //Thershold = 100mV
+            isRequestVoltage = true;
+            preVoltage = voltage;
+        }
+        else isRequestVoltage = false;
+
+        if(isRequestVoltage)
+        {
+            Log.i(TAG, String.format("Battery status: %s %b", acOrUSB, ACFlag));
+            Log.i(TAG, String.format("Battery voltage = %d mV", voltage));
+
+            byte ac_flag;
+            if(ACFlag) ac_flag = 0x01; else ac_flag = 0x00;
+            byte type = 0x00;
+            int voltageLow = voltage&0xff; //low byte
+            int voltageHigh = voltage>>8; //high byte
+
+            byte[] CmdData;
+            CmdData = new byte[]{ac_flag, type, (byte)voltageLow, (byte)voltageHigh};
+            try {
+                directSendBridge(e_CmdID.RequestBatteryInfo, CmdData.length, CmdData);
+            } catch (RemoteException e) {
+                e.printStackTrace();
+            }
+        }
     }
 }

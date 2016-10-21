@@ -7,7 +7,8 @@
 #include <stdio.h>
 #include <unistd.h>
 #include "DriverInterface.h"
-#include <com_asus_control_MotionAPI.h>
+//#include <com_asus_control_MotionAPI.h>
+#include <com_asus_robot_motionservice_control_AstarPathPlanning.h>
 #include "include/DebugMessage.h"
 
 #define LOG_TAG  "DriverInterface.cpp"
@@ -36,7 +37,7 @@ jint Java_com_asus_control_MotionAPI_NativeReloadMapFile
 */
 
     // Load the map, map.bmp, in which the map for the environment is declare
-    Table = readIn2dData(_FilePath);
+    //Table = readIn2dData(_FilePath);
 
     return e_rtnSuccess;
 }
@@ -84,10 +85,11 @@ jint Java_com_asus_control_MotionAPI_NativeReloadMapFile
 //
 //}
 
-jintArray Java_com_asus_robot_motionservice_control_MotionAPI_NativeGoFromAToB
-        (JNIEnv *env, jobject thiz, jintArray init, jintArray target) {
+jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFromAToB
+        (JNIEnv *env, jobject thiz, jintArray init, jintArray target, jstring FilePath) {
     static int FailMap = -4452, ResetStartPoint = 123456789, ResetEndPoint = -123456789, StartPointOutOfMap = -135792468, EndPointOutOfMap = 135792468;
 // Check if the map (map.txt) is loaded or not
+    const char* _FilePath = env->GetStringUTFChars(FilePath, NULL);
     Table = readIn2dData(_FilePath);
     if (sizeof(Table) != 0) {
         if(Table[0][0] == FailMap){

@@ -9,6 +9,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ProgressBar;
@@ -137,21 +138,29 @@ public class Moderate_Frag extends Fragment {
     private View.OnClickListener mBtnPathFindingOnClick = new View.OnClickListener() {
         @Override
         public void onClick(View v) {
-            final float ixA = Float.parseFloat(mEdt_xA.getText().toString());   // Integer.parseInt
-            final float iyA = Float.parseFloat(mEdt_yA.getText().toString());
-            final float ithetaA = (float) Math.toRadians(Float.parseFloat(mEdt_thetaA.getText().toString()));
-            final float ixB = Float.parseFloat(mEdt_xB.getText().toString());
-            final float iyB = Float.parseFloat(mEdt_yB.getText().toString());
-            final float ithetaB = (float) Math.toRadians(Float.parseFloat(mEdt_thetaB.getText().toString()));
 //            Toast.makeText(activity, String.format("Find path from (%3.1f m, %3.1f m, %3.1f deg) to (%3.1f m, %3.1f m, %3.1f deg)", ixA, iyA, Math.toDegrees(ithetaA), ixB, iyB, Math.toDegrees(ithetaB)), Toast.LENGTH_LONG).show();
 
             new Thread(new Runnable() {
                 @Override
                 public void run() {
+                    int iSessionA = Integer.parseInt(mEdt_SessionA.getText().toString());
+                    int iSubmapA = Integer.parseInt(mEdt_SubmapA.getText().toString());
+                    float ixA = Float.parseFloat(mEdt_xA.getText().toString());   // Integer.parseInt
+                    float iyA = Float.parseFloat(mEdt_yA.getText().toString());
+                    float ithetaA = (float) Math.toRadians(Float.parseFloat(mEdt_thetaA.getText().toString()));
+                    int iSessionB = Integer.parseInt(mEdt_SessionB.getText().toString());
+                    int iSubmapB = Integer.parseInt(mEdt_SubmapB.getText().toString());
+                    float ixB = Float.parseFloat(mEdt_xB.getText().toString());
+                    float iyB = Float.parseFloat(mEdt_yB.getText().toString());
+                    float ithetaB = (float) Math.toRadians(Float.parseFloat(mEdt_thetaB.getText().toString()));
+                    boolean execute = false;
+                    if ( mCB_Execute.isChecked() )  execute = true;
+
                     try {
                         msgs = String.format("PathFinding from (%3.1f, %3.1f, %3.1f) to (%3.1f, %3.1f, %3.1f) in (m, m, deg)", ixA, iyA, Math.toDegrees(ithetaA), ixB, iyB, Math.toDegrees(ithetaB));
                         activity.runOnUiThread(updateThread);
-                        mControlInterface.goFromAToB(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
+                        // mControlInterface.goFromAToB(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
+                        mControlInterface.goFromAToBSubmap(iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB, execute);
                     } catch (RemoteException e) {
                         msgs = "PathFindingOnClick" + "RemoteException! Please rebind the motion service";
                         activity.runOnUiThread(updateThread);
@@ -166,7 +175,8 @@ public class Moderate_Frag extends Fragment {
     private static TextView mTxtStatusUpdate;
     private Button mBtnNeck, mBtnRelMoveTo, mBtnRelMoveStop;
     private EditText mEdt_relCycles, mEdt_relX, mEdt_relY, mEdt_relTheta, mEdt_relTime, mEdtYawAngle, mEdtYawTime, mEdtPitchAngle, mEdtPitchTime;
-    private EditText mEdt_xA, mEdt_yA, mEdt_thetaA, mEdt_xB, mEdt_yB, mEdt_thetaB;
+    private CheckBox mCB_Execute;
+    private EditText mEdt_SessionA, mEdt_SubmapA, mEdt_xA, mEdt_yA, mEdt_thetaA, mEdt_SessionB, mEdt_SubmapB, mEdt_xB, mEdt_yB, mEdt_thetaB;
     private ImageButton mBtnPathFinding;
     private void findViews() {
         mTxtStatusUpdate = (TextView) mModerateView.findViewById(R.id.txtModerate_StatusUpdate);
@@ -188,9 +198,14 @@ public class Moderate_Frag extends Fragment {
         mBtnRelMoveStop = (Button) mModerateView.findViewById(R.id.btnRelMoveStop);
 
         // A* Path-finding
+        mCB_Execute = (CheckBox) mModerateView.findViewById(R.id.CB_Execute);
+        mEdt_SessionA = (EditText) mModerateView.findViewById(R.id.edt_SessionA);
+        mEdt_SubmapA = (EditText) mModerateView.findViewById(R.id.edt_SubmapA);
         mEdt_xA = (EditText) mModerateView.findViewById(R.id.edt_xA);
         mEdt_yA = (EditText) mModerateView.findViewById(R.id.edt_yA);
         mEdt_thetaA = (EditText) mModerateView.findViewById(R.id.edt_thetaA);
+        mEdt_SessionB = (EditText) mModerateView.findViewById(R.id.edt_SessionB);
+        mEdt_SubmapB = (EditText) mModerateView.findViewById(R.id.edt_SubmapB);
         mEdt_xB = (EditText) mModerateView.findViewById(R.id.edt_xB);
         mEdt_yB = (EditText) mModerateView.findViewById(R.id.edt_yB);
         mEdt_thetaB = (EditText) mModerateView.findViewById(R.id.edt_thetaB);

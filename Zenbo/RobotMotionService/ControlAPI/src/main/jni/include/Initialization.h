@@ -6,7 +6,7 @@
 #define ASUSBOT_INITIALIZATION_H
 
 #define _Specific   "./sdcard/SpecificAction.txt"
-#define _FilePath	"./sdcard/map.bmp"
+//#define _FilePath	"./sdcard/map.bmp"
 #define _LogFile	"./sdcard/log.txt"
 #define _LogPath	"./sdcard/path.txt"
 

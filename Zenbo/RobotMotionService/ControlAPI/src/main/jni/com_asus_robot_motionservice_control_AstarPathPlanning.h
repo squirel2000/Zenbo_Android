@@ -23,6 +23,14 @@ extern "C" {
 JNIEXPORT jintArray JNICALL Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFromAToB
   (JNIEnv *, jobject, jintArray, jintArray, jstring);
 
+/*
+ * Class:     com_asus_robot_motionservice_control_AstarPathPlanning
+ * Method:    NativeGetCorrectedDoorOrientation
+ * Signature: ([I[ILjava/lang/String;)[I
+ */
+JNIEXPORT jintArray JNICALL Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrectedDoorOrientation
+  (JNIEnv *, jobject, jintArray, jintArray, jstring);
+
 #ifdef __cplusplus
 }
 #endif

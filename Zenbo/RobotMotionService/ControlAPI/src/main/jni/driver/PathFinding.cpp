@@ -119,7 +119,10 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     }
 
     // initialize structure elements
-    Route = { 0, {0}, 0, {0}, 0, {0}};
+//    Route = { 0, {0}, 0, {0}, 0, {0}};
+    Route.sizeSeg = 0;
+    Route.sizeNewSeg = 0;
+    Route.TmpSize = 0;
     memset(Route.relPathPt, 0, sizeof(Route.relPathPt));
     memset(Route.shortCut, 0, sizeof(Route.shortCut));
     memset(Route.Tmp, 0, sizeof(Route.Tmp));

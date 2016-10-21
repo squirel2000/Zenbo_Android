@@ -285,7 +285,9 @@ private View.OnClickListener btnAbsMoveToOnClick = new View.OnClickListener() {
 
         // A* path-finding
         mBtnPathFinding.setOnClickListener(mBtnPathFindingOnClick);
+
         // absMoveTo
         mBtnAbsMoveTo.setOnClickListener(btnAbsMoveToOnClick);
+
     }
 }

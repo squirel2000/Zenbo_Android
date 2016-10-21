@@ -38,6 +38,7 @@ public class AstarPathPlanning {
     // Motion control for the neck joint and the wheel base
     // private native int NativeReloadMapFile();                         // Initialization: Load the specific-action file
     private native int[] NativeGoFromAToB(int initPose[], int targetPose[], String FilePath);
+    private native int[] NativeGetCorrectedDoorOrientation(int initPose[], int targetPose[], String FilePath);
 
     private final static float AwayDoorDistance = 0.4f;     // (m)
     private final static float gridWidth = 0.05f;           // (m)
@@ -72,7 +73,7 @@ public class AstarPathPlanning {
         this.target = target;
     }
 
-    public void setAstarPathPlanningInput(SessionID SessionA, SubmapID SubmapA, Pose2D start, SessionID SessionB, SubmapID SubmapB, Pose2D target){
+    public void setAstarPathPlanning(SessionID SessionA, SubmapID SubmapA, Pose2D start, SessionID SessionB, SubmapID SubmapB, Pose2D target){
         this.SessionA = SessionA;
         this.SubmapA = SubmapA;
         this.start = start;
@@ -90,6 +91,9 @@ public class AstarPathPlanning {
     private List<Section> shortestPath(SessionID sessionA, SubmapID submapA, Pose2D PoseA, SessionID sessionB, SubmapID submapB, Pose2D PoseB) {
         Log.i(TAG, "API, shortestPath, provided by CV team.");
         List<Section> arrSection = new ArrayList<>();
+//        arrSection.add(new Section(new SessionID(1), new SubmapID(1), new Pose2D(3.00f, 3.00f, (float) Math.toRadians(0)), new Pose2D(2.55f, 0.35f, (float) Math.toRadians(-45))));
+//        arrSection.add(new Section(new SessionID(1), new SubmapID(2), new Pose2D(0.55f, 2.00f, (float) Math.toRadians(90)), new Pose2D(5.45f, 2.00f, (float) Math.toRadians(90))));
+//        arrSection.add(new Section(new SessionID(1), new SubmapID(3), new Pose2D(3.95f, 2.25f, (float) Math.toRadians(-60)), new Pose2D(2.00f, 2.00f, (float) Math.toRadians(0))));
         arrSection.add(new Section(new SessionID(1), new SubmapID(1), new Pose2D(3.00f, 3.00f, (float) Math.toRadians(0)), new Pose2D(2.55f, 0.35f, (float) Math.toRadians(-45))));
         arrSection.add(new Section(new SessionID(1), new SubmapID(2), new Pose2D(0.55f, 2.00f, (float) Math.toRadians(90)), new Pose2D(5.45f, 2.00f, (float) Math.toRadians(90))));
         arrSection.add(new Section(new SessionID(1), new SubmapID(3), new Pose2D(3.95f, 2.25f, (float) Math.toRadians(-60)), new Pose2D(2.00f, 2.00f, (float) Math.toRadians(0))));
@@ -117,10 +121,36 @@ public class AstarPathPlanning {
             }
         } else {    // Pass through more than 2 sub-maps
             List<Section> arrSection = shortestPath(SessionA, SubmapA, start, SessionB, SubmapB, target);
-            result = calculateRelSegPath(arrSection);
+            // Modified arrSection here
+            arrSection = getCorrectedDoorOrientation(arrSection);
+            result = e_rtn.Pass;
+//            result = calculateRelSegPath(arrSection);
         }
 
         return result;
+    }
+
+    private List<Section> getCorrectedDoorOrientation(List<Section> mArrSection){
+        int result[];
+        String FilePath;
+        int[] Start, Target;
+        for(int i = 0; i < mArrSection.size(); i++){
+            FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mArrSection.get(i).session.ID) + "_" + Integer.toString(mArrSection.get(i).submap.ID) + ".bmp";
+            // maybe check points in here
+            Start = new int[]{Math.round(mArrSection.get(i).start.x/gridWidth), Math.round(mArrSection.get(i).start.y/gridWidth), Math.round(mArrSection.get(i).start.theta)};
+            Target = new int[]{Math.round(mArrSection.get(i).target.x/gridWidth), Math.round(mArrSection.get(i).target.y/gridWidth), Math.round(mArrSection.get(i).target.theta)};
+            result = NativeGetCorrectedDoorOrientation(Start, Target, FilePath);
+            if(result[0] > e_rtn.Initial){
+                Log.i(TAG,String.format("Error happened: %d",result));
+            }else if(result[1] == 1 && i > 1){
+                Log.i(TAG,String.format("StartPose.theta is wrong!"));
+                mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta + Math.PI);
+            }else if(result[2] == 1 && i < mArrSection.size()-1){
+                Log.i(TAG,String.format("TargetPose.theta is wrong!"));
+                mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta + Math.PI);
+            }
+        }
+        return mArrSection;
     }
 
 
@@ -157,7 +187,7 @@ public class AstarPathPlanning {
             if ( index != mSection.size()-1 ) {
                 subTargetPosInner.shiftDoor(mSection.get(index).target, -AwayDoorDistance, 1);
                 subTargetPosOuter.shiftDoor(mSection.get(index).target, AwayDoorDistance,  1);
-                result = executeAstarAlgorithm2(subStartPosInner, subTargetPosInner, mSection.get(index).submap, mSection.get(index).session);
+                result = executeAstarAlgorithm(subStartPosInner, subTargetPosInner, mSection.get(index).submap, mSection.get(index).session);
 
                 if ( result>e_rtn.Initial ) {  // Check if the paths are found
                     Pose2D relPose = Pose2D.sub(subTargetPosOuter, subStartPosInner);
@@ -167,7 +197,7 @@ public class AstarPathPlanning {
                 }
             } else {    // ( index == mSection.size()-1 ) , the last/target point, in which    subTargetPosInner = mSection.get(index).target
                 subTargetPosInner.setPose2D(mSection.get(index).target.x, mSection.get(index).target.y, mSection.get(index).target.theta);
-                result = executeAstarAlgorithm2(subStartPosInner, subTargetPosInner, mSection.get(index).submap, mSection.get(index).session);
+                result = executeAstarAlgorithm(subStartPosInner, subTargetPosInner, mSection.get(index).submap, mSection.get(index).session);
                 if ( result<=e_rtn.Initial ) {
                     break;
                 }
@@ -262,13 +292,12 @@ public class AstarPathPlanning {
         Log.i(TAG, String.format("getAstarPath From (%d, %d, %.3f deg) to (%d, %d, %.3f deg)", Start[0], Start[1], Math.toDegrees(mStart.theta), Target[0], Target[1], Math.toDegrees(mTarget.theta)) );
 
 
-         String FilePath = Environment.getExternalStorageDirectory() + File.separator + "map.bmp";
-//        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mSubmap.ID) + "_" + Integer.toString(mSession.ID) + ".bmp";
+//         String FilePath = Environment.getExternalStorageDirectory() + File.separator + "map.bmp";
+        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mSubmap.ID) + "_" + Integer.toString(mSession.ID) + ".bmp";
 
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
 //        int[] gridPath = null;
         int[] gridPath = NativeGoFromAToB(Start, Target, FilePath);
-
 //        try {
 //            if(checkBitmapExist(mSubmap, mSession)){
 //                gridPath  = NativeGoFromAToB(Start, Target, FilePath);  // relative path reference to (xA, yA, thetaA) instead of global position

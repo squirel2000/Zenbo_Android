@@ -680,7 +680,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         Pose2D PoseA = new Pose2D(ixA, iyA, ithetaA);   // (m, m, rad)
         Pose2D PoseB = new Pose2D(ixB, iyB, ithetaB);
 //        AstarPathPlanning AstarPathPlanning = new AstarPathPlanning(new SessionID(iSessionA), new SubmapID(iSubmapA), PoseA, new SessionID(iSessionB), new SubmapID(iSubmapB), PoseB);
-        mAstarPathPlanning.setAstarPathPlanningInput(new SessionID(iSessionA), new SubmapID(iSubmapA), PoseA, new SessionID(iSessionB), new SubmapID(iSubmapB), PoseB);
+        mAstarPathPlanning.setAstarPathPlanning(new SessionID(iSessionA), new SubmapID(iSubmapA), PoseA, new SessionID(iSessionB), new SubmapID(iSubmapB), PoseB);
 
         int result = e_rtn.Initial;
         while ( result == e_rtn.Initial || result == e_rtn.FailObstacle ) {

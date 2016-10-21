@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="app_name">MotionClient</string>
+    <string name="hello_world">Hello world!</string>
+    <string name="action_settings">Settings</string>
+    <string name="bind_button_string">bind to the service</string>
+    <string name="unbind_button_string">unbind to the service</string>
+    <string name="hello_button_string">say hello</string>
+    <string name="bind_string">bind callback</string>
+    <string name="unbind_string">unbind callback</string>
+    <string name="title_activity_control">ControlActivity</string>
+    <string name="section_format">Hello World from section: %1$d</string>
+    <string name="neck_log_on">Neck Log ON</string>
+    <string name="neck_log_off">Neck Log OFF</string>
+    <string name="wheel_log_on">Wheel Log ON</string>
+    <string name="wheel_log_off">Wheel Log OFF</string>
+    <string name="command_log_on">Command Log ON</string>
+    <string name="command_log_off">Command Log OFF</string>
+    <string name="motion_log_on">Motion Log ON</string>
+    <string name="motion_log_off">Motion Log OFF</string>
+    <string name="api_log_on">Api Log ON</string>
+    <string name="api_log_off">Api Log OFF</string>
+    <string name="gyrodometry_log_on">Gyrodometry Log ON</string>
+    <string name="gyrodometry_log_off">Gyrodometry Log OFF</string>
+    <string-array name="firmware_list">
+        <item>Neck Log ON</item>
+        <item>Neck Log OFF</item>
+        <item>Wheel Log ON</item>
+        <item>Wheel Log OFF</item>
+        <item>Command Log ON</item>
+        <item>Command Log OFF</item>
+        <item>Motion Log ON</item>
+        <item>Motion Log OFF</item>
+        <item>Api Log ON</item>
+        <item>Api Log OFF</item>
+        <item>Gyrodometry Log ON</item>
+        <item>Gyrodometry Log OFF</item>
+    </string-array>
+    <string name="spn_fw_list_prompt">Choose Which One Want To Set</string>
+
+<!-- TODO: Remove or change this placeholder text -->
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+</resources>

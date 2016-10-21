@@ -1,0 +1,214 @@
+package com.asus.robot.motionservice.controlclient.ControlActivity;
+
+
+import android.os.Bundle;
+import android.os.RemoteException;
+import android.support.v4.app.Fragment;
+import android.util.Log;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import com.asus.robot.motionservice.aidl.MotionControl;
+import com.asus.robot.motionservice.controlclient.R;
+
+/**
+ * A simple {@link Fragment} subclass.
+ */
+public class Moderate_Frag extends Fragment {
+    private final static String TAG = "Moderate_Frag";
+    private static String msgs = "";
+    private View mModerateView;
+    private MotionControl mControlInterface;
+    ControlActivity activity = new ControlActivity();
+
+    public Moderate_Frag() {
+        // Required empty public constructor
+    }
+
+
+    @Override
+    public View onCreateView(LayoutInflater inflater, ViewGroup container,
+                             Bundle savedInstanceState) {
+        // Inflate the layout for this fragment
+        mModerateView = inflater.inflate(R.layout.moderate_frag, container, false);
+        mControlInterface = ((ControlActivity) getActivity()).getControlInterface();
+
+        findViews();
+        setButtonOnClick();
+
+        return mModerateView;
+    }
+
+
+    Runnable updateThread = new Runnable() {
+        @Override
+        public void run() {
+            if (msgs != null) {
+                mTxtStatusUpdate.setText(msgs);
+            } else {
+                mTxtStatusUpdate.setText("Null message!");
+            }
+        }
+
+    };
+
+    private View.OnClickListener mBtnNeckOnClick = new View.OnClickListener() {
+
+        @Override
+        public void onClick(View v) {
+            final float iYawAngle = (float) Math.toRadians(Float.parseFloat(mEdtYawAngle.getText().toString()));
+            final float iYawTime = Float.parseFloat(mEdtYawTime.getText().toString());
+            final float iPitchAngle = (float) Math.toRadians(Float.parseFloat(mEdtPitchAngle.getText().toString()));
+            final float iPitchTime = Float.parseFloat(mEdtPitchTime.getText().toString());
+
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        msgs = String.format("CtrlNeckJoint(Yaw, YawTime, Pitch, PitchTime) = (%3.1f, %3.1f, %3.1f, %3.1f)", Math.toDegrees(iYawAngle), iYawTime, Math.toDegrees(iPitchAngle), iPitchTime);
+                        activity.runOnUiThread(updateThread);
+                        mControlInterface.ctrlNeckJoint(iYawAngle, iYawTime, iPitchAngle, iPitchTime);
+                    } catch (RemoteException e) {
+                        msgs = "NeckOnClick " + "RemoteException : " + e.toString();
+                        activity.runOnUiThread(updateThread);
+                        e.printStackTrace();
+                    }
+                }
+            }).start();
+        }
+    };
+
+    private static boolean relMoveTo_flag;
+    private View.OnClickListener btnRelMoveToOnClick = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            final int iRelCycles = Integer.parseInt(mEdt_relCycles.getText().toString());
+            final float iRelX = Float.parseFloat(mEdt_relX.getText().toString());
+            final float iRelY = Float.parseFloat(mEdt_relY.getText().toString());
+            final float iRelTheta = (float) Math.toRadians(Float.parseFloat(mEdt_relTheta.getText().toString()));
+            final float iRelTime = Float.parseFloat(mEdt_relTime.getText().toString());
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        relMoveTo_flag = true;
+                        int index=0;
+                        while ( index<iRelCycles && relMoveTo_flag) {
+                            msgs = String.format("(%d/%d) relMoveTo(%3.1f, %3.1f, %3.1f, %3.1f)",  index+1, iRelCycles, iRelX, iRelY, Math.toDegrees(iRelTheta), iRelTime);
+                            activity.runOnUiThread(updateThread);
+                            mControlInterface.relMoveTo(iRelX, iRelY, iRelTheta, iRelTime);
+                            Log.i(TAG, msgs);
+                            if ( iRelCycles>1 ) {
+                                Thread.sleep(1000);
+                            }
+                            index++;
+                        }
+                    } catch (RemoteException e) {
+                        msgs = "RelMoveToOnClick " + "RemoteException! Please rebind the motion service";
+                        activity.runOnUiThread(updateThread);
+                        e.printStackTrace();
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                    }
+                }
+            }).start();
+        }
+    };
+
+    private View.OnClickListener btnRelMoveStopOnClick = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            try {
+                mControlInterface.remoteCtrlBase(0);
+            } catch (RemoteException e) {
+                e.printStackTrace();
+            }
+            relMoveTo_flag = false;
+        }
+    };
+
+    private View.OnClickListener mBtnPathFindingOnClick = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            final float ixA = Float.parseFloat(mEdt_xA.getText().toString());   // Integer.parseInt
+            final float iyA = Float.parseFloat(mEdt_yA.getText().toString());
+            final float ithetaA = (float) Math.toRadians(Float.parseFloat(mEdt_thetaA.getText().toString()));
+            final float ixB = Float.parseFloat(mEdt_xB.getText().toString());
+            final float iyB = Float.parseFloat(mEdt_yB.getText().toString());
+            final float ithetaB = (float) Math.toRadians(Float.parseFloat(mEdt_thetaB.getText().toString()));
+//            Toast.makeText(activity, String.format("Find path from (%3.1f m, %3.1f m, %3.1f deg) to (%3.1f m, %3.1f m, %3.1f deg)", ixA, iyA, Math.toDegrees(ithetaA), ixB, iyB, Math.toDegrees(ithetaB)), Toast.LENGTH_LONG).show();
+
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        msgs = String.format("PathFinding from (%3.1f, %3.1f, %3.1f) to (%3.1f, %3.1f, %3.1f) in (m, m, deg)", ixA, iyA, Math.toDegrees(ithetaA), ixB, iyB, Math.toDegrees(ithetaB));
+                        activity.runOnUiThread(updateThread);
+                        mControlInterface.goFromAToB(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
+                    } catch (RemoteException e) {
+                        msgs = "PathFindingOnClick" + "RemoteException! Please rebind the motion service";
+                        activity.runOnUiThread(updateThread);
+                        e.printStackTrace();
+                    }
+                }
+            }).start();
+        }
+    };
+
+
+    private static TextView mTxtStatusUpdate;
+    private Button mBtnNeck, mBtnRelMoveTo, mBtnRelMoveStop;
+    private EditText mEdt_relCycles, mEdt_relX, mEdt_relY, mEdt_relTheta, mEdt_relTime, mEdtYawAngle, mEdtYawTime, mEdtPitchAngle, mEdtPitchTime;
+    private EditText mEdt_xA, mEdt_yA, mEdt_thetaA, mEdt_xB, mEdt_yB, mEdt_thetaB;
+    private ImageButton mBtnPathFinding;
+    private void findViews() {
+        mTxtStatusUpdate = (TextView) mModerateView.findViewById(R.id.txtModerate_StatusUpdate);
+
+        // Neck control joint
+        mEdtYawAngle = (EditText) mModerateView.findViewById(R.id.edtYawAngle);
+        mEdtYawTime = (EditText) mModerateView.findViewById(R.id.edtYawTime);
+        mEdtPitchAngle = (EditText) mModerateView.findViewById(R.id.edtPitchAngle);
+        mEdtPitchTime = (EditText) mModerateView.findViewById(R.id.edtPitchTime);
+        mBtnNeck = (Button) mModerateView.findViewById(R.id.btnNeck);
+
+        // relMoveTo
+        mEdt_relCycles = (EditText) mModerateView.findViewById(R.id.edt_relCycles);
+        mEdt_relX = (EditText) mModerateView.findViewById(R.id.edt_relX);
+        mEdt_relY = (EditText) mModerateView.findViewById(R.id.edt_relY);
+        mEdt_relTheta = (EditText) mModerateView.findViewById(R.id.edt_relTheta);
+        mEdt_relTime = (EditText) mModerateView.findViewById(R.id.edt_relTime);
+        mBtnRelMoveTo = (Button) mModerateView.findViewById(R.id.btnRelMoveTo);
+        mBtnRelMoveStop = (Button) mModerateView.findViewById(R.id.btnRelMoveStop);
+
+        // A* Path-finding
+        mEdt_xA = (EditText) mModerateView.findViewById(R.id.edt_xA);
+        mEdt_yA = (EditText) mModerateView.findViewById(R.id.edt_yA);
+        mEdt_thetaA = (EditText) mModerateView.findViewById(R.id.edt_thetaA);
+        mEdt_xB = (EditText) mModerateView.findViewById(R.id.edt_xB);
+        mEdt_yB = (EditText) mModerateView.findViewById(R.id.edt_yB);
+        mEdt_thetaB = (EditText) mModerateView.findViewById(R.id.edt_thetaB);
+        mBtnPathFinding = (ImageButton) mModerateView.findViewById(R.id.btnPathFinding);
+
+    }
+
+
+    private void setButtonOnClick() {
+        // Neck control joint
+        mBtnNeck.setOnClickListener(mBtnNeckOnClick);
+
+        // relMoveTo
+        mBtnRelMoveTo.setOnClickListener(btnRelMoveToOnClick);
+        mBtnRelMoveStop.setOnClickListener(btnRelMoveStopOnClick);
+
+        // A* path-finding
+        mBtnPathFinding.setOnClickListener(mBtnPathFindingOnClick);
+
+    }
+}

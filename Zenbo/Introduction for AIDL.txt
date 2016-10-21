@@ -1,0 +1,42 @@
+How to create a MotionAPI function/method in AIDLTestClient and MotionService? 
+Take "relMoveTo" for example,
+
+* mAidlInterface.aidl (Both in AIDLTestClient and MotionService)
+	Add any method you want to execute, 
+		e.g, int relMoveTo(in float relX, in float relY, in float relTheta);
+
+* Rebuild the project by clicking Build/Rebuild Project in AIDLTestClient and MotionService
+
+
+In MotionService,
+* Implement the method in MotionService / 
+	Overwrite (Ctrl + O) the method in "private final mAidlInterface.Stub mbinder = new mAidlInterface.Stub() {"
+		e.g, public int relMoveTo(float relX, float relY, float relTheta) throws RemoteException {
+	
+
+In AIDLTestClient,
+* main_activity
+	Create Button, TextView, etc.
+
+* MainActivity
+	Declare Button, TextView, etc.
+	findView();
+	setButtonOnClick();
+	Create the corresponding action for the new ButtonOnClickListener
+		private View.OnClickListener xxx = new View.OnClickListener () {
+
+
+
+/**
+ *  Notice for migrating ControlAPI.java to MotionAPI.java
+ */
+1. Generate head file for the MotionAPI.
+	com_asus_control_MotionAPI.h
+
+2. Replace the JNI command with MotionAPI.
+	e.g. Java_com_asus_control_ControlAPI_NativeGoFromAToB -> Java_com_asus_control_MotionAPI_NativeGoFromAToB
+
+3. Add the uses-permission in AndroidManifest.xml
+	    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="android.permission.READ_LOGS"/>

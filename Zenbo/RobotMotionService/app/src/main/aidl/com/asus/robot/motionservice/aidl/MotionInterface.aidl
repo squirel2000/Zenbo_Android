@@ -1,0 +1,98 @@
+// mAidlInterface.aidl
+package com.asus.robot.motionservice.aidl;
+
+// Declare any non-default types here with import statements
+import com.asus.robot.motionservice.aidl.ResultCallback;
+import com.asus.robot.motionservice.aidl.ICallBack;
+
+interface MotionInterface {
+
+    /**
+     * Demonstrates some basic types declared in AIDLServer that you can use as parameters
+     * and return values in AIDLClient.
+     */
+     void registerCallback(ICallBack cb);
+     void unregisterCallback(ICallBack cb);
+
+     //  String greet(String someone);
+     //  String introduce(in Person person, in ResultCallback result);
+
+     int Stop(in int motorNo, in float stopTime);
+     int ctrlNeckJoint(in float yawAngle, in float yawTime, in float pitchAngle, in float pitchTime);
+     int ctrlNeckVel(in float yawVel, in float pitchVel);   // VelYaw, VelPitch in rad/sec
+     int remoteCtrlBase(in int dir);
+     int relMoveTo(in float relX, in float relY, in float relTheta);
+     int relMoveToPolar(in float relRho, in float relAlpha, in float relBeta);
+     int goFromAToB(in float ixA, in float iyA, in float ithetaA, in float ixB, in float iyB, in float ithetaB);
+     int directSend(in int CmdID, in int CmdSize, in byte[] CmdData);
+     int trackUser(in float cvYawAgle, in float cvPitchAngle);
+     int followUser(in float cvYawAngle, in float cvPitchAngle, in float cvRadius);
+     int controlNeckSpecificAction(in int ItemNo);
+     int controlBaseSpecificAction(in int ItemNo);
+     int controlSpecificActionStop(in boolean CanStop);
+     int TrajectoryPlanning(in int Num);
+     int getParameters(in int CmdID, in int Type);
+     int setParameters(in int CmdID, in float[] CmdData);
+     int smoothInTask(in float PosY, in float PosZ, in float time);
+     int dockingStart(in boolean DockingFlag);
+     int BasePosCtrl(in float X, in float Y, in float Theta, in float Time);
+     int setAvoidanceMode(in int AvoidanceMode);
+
+     /**
+      * The following interfaces are only used for internal test, not published.
+      */
+     String getVersionNO();
+     int resetOdometry(in float X, in float Y, in float Theta);
+
+     /**
+      *  The following  interfaces are added by Benjamin Tsai
+      */
+     int remoteCtrlNeck(in int dir);
+     int setBaseVelocity (in float velocityMax);
+     int setMotorParameter(in int CmdID, in int MotorNo, in int Type, in float[] CmdData);
+
+     /**
+      * This function is created for inputing multi-segments at once. Note that in this case the obstacle-avoidance algorithm is disable.
+      * cast 2D array as 1D vector in unit : (m, m, rad)
+      */
+     int MultiSegments(in float[] TargetPose1DArray);
+     int setMotorVelocityBridge(in int MotorNo, in float[] CmdData);
+     int setMotorAccelerationBridge(in int MotorNo, in float[] CmdData);
+
+     /**
+      * Speed Level functions
+      */
+     int ctrlNeckJointSpeedLevel(in float yawAngleRadians, in float pitchAngleRadians, in int speedLevel);
+     int BasePosCtrlSpeedLevel(in float x, in float y, in float thetaRadians, in int speedLevel);
+
+     /** 
+      * Can Action functions
+      */
+     int performPredefinedAction(in int ItemNo);    
+     int adjustLoopPredefinedActionTempo(in float tempo); 
+
+     /**
+      * Charging Dock Operation functions
+      */
+     int performChargingDockOperation(in int Mode);
+
+     /**
+      * CV team request this function 
+      */
+     int absMoveTo(in float absX, in float absY, in float absTheta, in float Time);
+ 
+     /** 
+      * CV team request this function and it is only for ER DUT 
+      */
+     void enableAntiDropping(in byte DropIRNo, in boolean mode);
+
+     /**
+      * add reported done odometry data in relMoveToObstacleReturn function
+      */
+     int relMoveToObstacleReturn(in float relX, in float relY, in float relTheta, out float[] doneOdometryData);
+
+     /**
+      * where the starting pose (ixA, iyA, ithetaA) is located in SubmapA in SessionA, and the target pose (ixB, iyB, ithetaB) is located in SubmapB in SessionB.
+      */
+     int goFromAToBSubmap(in int SessionA, in int SubmapA, in float ixA, in float iyA, in float ithetaA, in int SessionB, in int SubmapB, in float ixB, in float iyB, in float ithetaB);
+ }

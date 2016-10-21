@@ -1,0 +1,198 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context="com.asus.robot.motionservice.controlclient.ControlActivity.Advance_Frag">
+
+    <!-- TODO: Update blank fragment layout -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingTop="20dp"
+        android:paddingBottom="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/txtAdvance_StatusUpdate"
+            android:textSize="20dp"
+            android:hint="Status Update"
+            android:gravity="center_horizontal"  />
+
+        <TableRow
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:paddingBottom="10dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="SpecificAction: #"
+                android:textSize="20dp"/>
+
+            <EditText
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:id="@+id/edtSpecificItemNo"
+                android:inputType="number"
+                android:text="0"
+                android:textAlignment="center"
+                android:layout_weight="1" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ChargingStatus"
+                android:textSize="20dp"
+                android:id="@+id/textView" />
+
+            <EditText
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:id="@+id/edtChargingStatus"
+                android:layout_weight="1"
+                android:text="0" />
+
+            <Button
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Specific Action(NeckNo ,BaseNo)"
+                android:id="@+id/btnSpecificAction"
+                android:layout_weight="1" />
+
+            <EditText
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:id="@+id/edtTempo"
+                android:inputType="numberDecimal"
+                android:text="1.0"
+                android:singleLine="true"
+                android:layout_below="@+id/btnCalculate"
+                android:layout_alignParentLeft="true"
+                android:layout_alignParentStart="true"
+                android:textAlignment="center"
+                android:layout_weight="1" />
+            <Button
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Tempo"
+                android:id="@+id/btnTempo"
+                android:layout_weight="1" />
+
+            <Button
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="CAN STOP"
+                android:id="@+id/btnCanStop"
+                android:layout_weight="1" />
+
+        </TableRow>
+
+        <TableRow
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:paddingBottom="10dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="GoBacktoDockingStation: "
+                android:textSize="20dp"/>
+
+            <ImageButton
+                android:layout_width="80dp"
+                android:layout_height="60dp"
+                android:layout_gravity="center"
+                android:src="@drawable/go_away_docking"
+                android:id="@+id/btnGoAwayDockingStation"
+                android:paddingTop="5dp"
+                android:paddingRight="20dp"
+                android:paddingBottom="5dp"
+                android:paddingLeft="10dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="Far-filed: "
+                android:textSize="20dp"
+                android:paddingRight="20dp"/>
+
+            <CheckBox
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="goToB"
+                android:id="@+id/cbGoToB"
+                android:checked="false"
+                android:scaleX="1.50"
+                android:scaleY="1.50"
+                android:paddingRight="10dp"
+                android:layout_gravity="center_vertical"/>
+
+            <EditText
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:id="@+id/edtDocking_ixB"
+                android:inputType="numberDecimal|numberSigned"
+                android:text="10.0"
+                android:singleLine="true"
+                android:textAlignment="center"
+                android:layout_weight="1"
+                android:paddingLeft="30dp"
+                android:layout_gravity="center_vertical" />
+
+            <EditText
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:id="@+id/edtDocking_iyB"
+                android:inputType="numberDecimal|numberSigned"
+                android:text="5.0"
+                android:textAlignment="center"
+                android:layout_weight="1"
+                android:layout_gravity="center_vertical"/>
+
+            <EditText
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:id="@+id/edtDocking_ithetaB"
+                android:inputType="numberDecimal|numberSigned"
+                android:text="0.0"
+                android:textAlignment="center"
+                android:layout_weight="1"
+                android:layout_gravity="center_vertical"/>
+
+            <ImageButton
+                android:layout_width="60dp"
+                android:layout_height="60dp"
+                android:layout_gravity="center"
+                android:src="@drawable/go_back_docking"
+                android:id="@+id/btnGoBackDockingStation"
+                android:padding="5dp"
+                android:paddingTop="5dp"
+                android:paddingRight="5dp"
+                android:paddingBottom="5dp"
+                android:paddingLeft="5dp" />
+
+            <ImageButton
+                android:layout_width="60dp"
+                android:layout_height="60dp"
+                android:layout_gravity="center"
+                android:src="@drawable/dockingstop"
+                android:id="@+id/btnStopDocking"
+                android:padding="5dp"
+                android:paddingTop="5dp"
+                android:paddingRight="5dp"
+                android:paddingLeft="5dp"
+                android:paddingBottom="5dp" />
+
+        </TableRow>
+
+    </LinearLayout>
+
+</FrameLayout>

@@ -1,0 +1,1371 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:paddingLeft="@dimen/activity_horizontal_margin"
+    android:paddingRight="@dimen/activity_horizontal_margin"
+    android:paddingTop="@dimen/activity_vertical_margin"
+    android:paddingBottom="@dimen/activity_vertical_margin" tools:context=".AIDLclient"
+    android:weightSum="1">
+
+    <TabHost
+        android:id="@+id/tabHost"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_centerHorizontal="true"
+        android:layout_alignParentTop="true">
+
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+
+            <TabWidget
+                android:id="@android:id/tabs"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"></TabWidget>
+
+            <FrameLayout
+                android:id="@android:id/tabcontent"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <LinearLayout
+                    android:id="@+id/tab1"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical"
+                    android:layout_gravity="center_horizontal|bottom">
+                    <!--android:background="#ffc916"-->
+
+                    <TableRow
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content">
+
+                        <Button
+                            android:id="@+id/btnBind"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Bind" />
+
+                        <Button
+                            android:id="@+id/btnUnbind"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Unbind" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="relMoveTo(30deg)"
+                            android:id="@+id/btnRelMoveTo30" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Precise(30deg)"
+                            android:id="@+id/btnPrecise30" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Relhexagon"
+                            android:id="@+id/btnRelhexagon" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Precisehexagon"
+                            android:id="@+id/btnPrecisehexagon" />
+
+
+                    </TableRow>
+
+                    <TableRow
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="CmdID:" />
+
+                        <EditText
+                            android:layout_width="80dp"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_CmdID"
+                            android:inputType="number"
+                            android:text="69"
+                            android:singleLine="true"
+                            android:textAlignment="center" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/txtCommandID"
+                            android:text="CmdData(Dec): " />
+
+                        <EditText
+                            android:layout_width="80dp"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_CmdData0"
+                            android:inputType="number"
+                            android:text="1"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:autoText="false" />
+
+                        <EditText
+                            android:layout_width="80dp"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_CmdData1"
+                            android:inputType="number"
+                            android:text="0"
+                            android:singleLine="true"
+                            android:textAlignment="center" />
+
+                        <EditText
+                            android:layout_width="80dp"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_CmdData2"
+                            android:inputType="number"
+                            android:text="0"
+                            android:singleLine="true"
+                            android:textAlignment="center" />
+
+                        <EditText
+                            android:layout_width="80dp"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_CmdData3"
+                            android:inputType="number"
+                            android:text="0"
+                            android:singleLine="true"
+                            android:textAlignment="center" />
+
+
+                        <EditText
+                            android:layout_width="80dp"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_CmdData4"
+                            android:inputType="number"
+                            android:text="0"
+                            android:singleLine="true"
+                            android:textAlignment="center" />
+
+
+                        <EditText
+                            android:layout_width="80dp"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_CmdData5"
+                            android:inputType="number"
+                            android:text="0"
+                            android:singleLine="true"
+                            android:textAlignment="center" />
+
+
+                        <EditText
+                            android:layout_width="80dp"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_CmdData6"
+                            android:inputType="number"
+                            android:text="0"
+                            android:singleLine="true"
+                            android:textAlignment="center" />
+
+                        <EditText
+                            android:layout_width="80dp"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_CmdData7"
+                            android:inputType="number"
+                            android:text="0"
+                            android:singleLine="true"
+                            android:textAlignment="center" />
+
+                        <EditText
+                            android:layout_width="80dp"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_CmdData8"
+                            android:inputType="number"
+                            android:text="0"
+                            android:singleLine="true"
+                            android:textAlignment="center" />
+
+
+                        <EditText
+                            android:layout_width="80dp"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_CmdData9"
+                            android:inputType="number"
+                            android:text="0"
+                            android:singleLine="true"
+                            android:textAlignment="center" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dip"
+                            android:text="Send"
+                            android:id="@+id/CB_Send"
+                            android:layout_gravity="center_horizontal" />
+
+                    </TableRow>
+
+                    <TableRow
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_avoidMode"
+                            android:inputType="numberDecimal"
+                            android:text="0"
+                            android:singleLine="true"
+                            android:layout_below="@+id/btnCalculate"
+                            android:layout_alignParentLeft="true"
+                            android:layout_alignParentStart="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="AvoidMode"
+                            android:id="@+id/btnAvoidMode"
+                            android:layout_weight="0.30" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_VelocityMax"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="0.3"
+                            android:singleLine="true"
+                            android:layout_below="@+id/btnCalculate"
+                            android:layout_alignParentLeft="true"
+                            android:layout_alignParentStart="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="setBaseVelocity"
+                            android:id="@+id/btnSetBaseVelocity"
+                            android:layout_weight="0.30" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_relX"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="1.00"
+                            android:singleLine="true"
+                            android:layout_below="@+id/btnCalculate"
+                            android:layout_alignParentLeft="true"
+                            android:layout_alignParentStart="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_relY"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="1.00"
+                            android:singleLine="true"
+                            android:layout_below="@+id/btnCalculate"
+                            android:layout_alignParentLeft="true"
+                            android:layout_alignParentStart="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_relTheta"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="0.00"
+                            android:singleLine="true"
+                            android:layout_below="@+id/btnCalculate"
+                            android:layout_alignParentLeft="true"
+                            android:layout_alignParentStart="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_relTime"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="0.00"
+                            android:singleLine="true"
+                            android:layout_below="@+id/btnCalculate"
+                            android:layout_alignParentLeft="true"
+                            android:layout_alignParentStart="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="MoveTo (x,y,theta)"
+                            android:id="@+id/btnRelMoveTo"/>
+
+                    </TableRow>
+
+                    <TableRow
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edtYawAngle"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="0"
+                            android:singleLine="true"
+                            android:layout_below="@+id/btnCalculate"
+                            android:layout_alignParentLeft="true"
+                            android:layout_alignParentStart="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edtYawTime"
+                            android:inputType="numberDecimal"
+                            android:text="2"
+                            android:singleLine="true"
+                            android:layout_below="@+id/btnCalculate"
+                            android:layout_alignParentLeft="true"
+                            android:layout_alignParentStart="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edtPitchAngle"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="40"
+                            android:singleLine="true"
+                            android:layout_below="@+id/btnCalculate"
+                            android:layout_alignParentLeft="true"
+                            android:layout_alignParentStart="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edtPitchTime"
+                            android:inputType="numberDecimal"
+                            android:text="2"
+                            android:singleLine="true"
+                            android:layout_below="@+id/btnCalculate"
+                            android:layout_alignParentLeft="true"
+                            android:layout_alignParentStart="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Neck(yaw,t,Pitch,t)"
+                            android:id="@+id/btnNeck"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edtSpecificItemNo"
+                            android:inputType="number"
+                            android:text="0"
+                            android:singleLine="true"
+                            android:layout_below="@+id/btnCalculate"
+                            android:layout_alignParentLeft="true"
+                            android:layout_alignParentStart="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Specific Action(No)"
+                            android:id="@+id/btnSpecificAction"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edtTempo"
+                            android:inputType="numberDecimal"
+                            android:text="0"
+                            android:singleLine="true"
+                            android:layout_below="@+id/btnCalculate"
+                            android:layout_alignParentLeft="true"
+                            android:layout_alignParentStart="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Tempo"
+                            android:id="@+id/btnTempo"
+                            android:layout_weight="1" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="CAN STOP"
+                            android:id="@+id/btnCanStop"
+                            android:layout_weight="1" />
+
+                    </TableRow>
+
+                    <TableRow
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <EditText
+                            android:layout_width="100dp"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_xA"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="6.5"
+                            android:singleLine="true"
+                            android:layout_below="@+id/btnCalculate"
+                            android:layout_alignParentLeft="true"
+                            android:layout_alignParentStart="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="100dp"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_yA"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="9.5"
+                            android:singleLine="true"
+                            android:layout_alignTop="@+id/edt_xA"
+                            android:layout_toRightOf="@+id/edt_xA"
+                            android:layout_toEndOf="@+id/edt_xA"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="100dp"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_thetaA"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="0.0"
+                            android:singleLine="true"
+                            android:layout_alignTop="@+id/edt_yA"
+                            android:layout_toRightOf="@+id/edt_yA"
+                            android:layout_toEndOf="@+id/edt_yA"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="100dp"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_xB"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="6.5"
+                            android:singleLine="true"
+                            android:layout_alignTop="@+id/edt_thetaA"
+                            android:layout_alignRight="@+id/btnLeft"
+                            android:layout_alignEnd="@+id/btnLeft"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="100dp"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_yB"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="6.8"
+                            android:singleLine="true"
+                            android:layout_alignTop="@+id/edt_xB"
+                            android:layout_toRightOf="@+id/edt_xB"
+                            android:layout_toEndOf="@+id/edt_xB"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="100dp"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_thetaB"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="0.0"
+                            android:singleLine="true"
+                            android:layout_alignTop="@+id/edt_yB"
+                            android:layout_toRightOf="@+id/edt_yB"
+                            android:layout_toEndOf="@+id/edt_yB"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <ImageButton
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:src="@drawable/bike_black_36dp"
+                            android:id="@+id/btnPathFinding"
+                            android:padding="2dp"
+                            android:layout_weight="1" />
+
+
+                    </TableRow>
+
+                    <TableRow
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+
+
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_Odometry_X"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="2.6"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_Odometry_Y"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="1.3"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_Odometry_Theta"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="90"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Set Odometry"
+                            android:id="@+id/btnSetOdometry" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_absX"
+                            android:text="1"
+                            android:singleLine="true"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_absY"
+                            android:text="1"
+                            android:singleLine="true"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_absTheta"
+                            android:text="90"
+                            android:singleLine="true"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_absTime"
+                            android:text="0"
+                            android:singleLine="true"
+                            android:inputType="numberDecimal"
+                            android:layout_weight="1" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="MovePrecise"
+                            android:id="@+id/btnMovePrecise" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="StopTime:" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_stopTime"
+                            android:text="1"
+                            android:layout_weight="1" />
+                    </TableRow>
+
+                    <TableRow
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="CmdID:" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_setParaID"
+                            android:inputType="numberDecimal"
+                            android:text="11"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="CmdData:" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_setParaData0"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="5"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_setParaData1"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="45"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_setParaData2"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="0.5"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_setParaData3"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="0.25"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_setParaData4"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="0.3"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_setParaData5"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="0.5"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_setParaData6"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="0.5"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_setParaData7"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="0.5"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Set Parameters"
+                            android:id="@+id/btnSetPara" />
+                    </TableRow>
+
+
+                    <TableRow
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <ProgressBar
+                            style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="fill_parent"
+                            android:layout_height="match_parent"
+                            android:id="@+id/progressBar_SonarRight"
+                            android:max="90"
+                            android:layout_weight="1" />
+
+                        <ProgressBar
+                            style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="fill_parent"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/progressBar_SonarFR"
+                            android:max="90"
+                            android:layout_weight="1" />
+
+                        <ProgressBar
+                            style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="fill_parent"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/progressBar_SonarFC"
+                            android:max="90"
+                            android:layout_weight="1" />
+
+                        <ProgressBar
+                            style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="fill_parent"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/progressBar_SonarFL"
+                            android:max="90"
+                            android:layout_weight="1" />
+
+                        <ProgressBar
+                            style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="fill_parent"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/progressBar_SonarLeft"
+                            android:max="90"
+                            android:layout_weight="1" />
+                    </TableRow>
+
+                    <LinearLayout
+                        android:orientation="horizontal"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="end"
+                        android:layout_gravity="left">
+                        <LinearLayout
+                            android:orientation="vertical"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="end"
+                            android:layout_gravity="left">
+
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content">
+
+                                <ImageButton
+                                    android:layout_width="80dp"
+                                    android:layout_height="80dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/face"
+                                    android:id="@+id/btnNeckStop"
+                                    android:padding="5dp"            android:paddingLeft="5dp"
+                                    android:paddingTop="5dp"
+                                    android:paddingRight="5dp"
+                                    android:paddingBottom="5dp" />
+
+                                <ImageButton
+                                    android:layout_width="80dp"
+                                    android:layout_height="80dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/arrow_up"
+                                    android:id="@+id/btnArrowUp"
+                                    android:padding="5dp"            android:paddingLeft="5dp"
+                                    android:paddingTop="5dp"
+                                    android:paddingRight="5dp"
+                                    android:paddingBottom="5dp" />
+
+                                <ImageButton
+                                    android:layout_width="80dp"
+                                    android:layout_height="80dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/wheel"
+                                    android:id="@+id/btnBaseStop"
+                                    android:padding="5dp"            android:paddingLeft="5dp"
+                                    android:paddingTop="5dp"
+                                    android:paddingRight="5dp"
+                                    android:paddingBottom="5dp" />
+
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="left">
+
+                                <ImageButton
+                                    android:layout_width="80dp"
+                                    android:layout_height="80dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/arrow_left"
+                                    android:id="@+id/btnArrowLeft"
+                                    android:padding="8dp"
+                                    android:paddingLeft="8dp"
+                                    android:paddingTop="8dp"
+                                    android:paddingRight="8dp"
+                                    android:paddingBottom="8dp" />
+
+                                <ImageButton
+                                    android:layout_width="80dp"
+                                    android:layout_height="80dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/chevron_double_down"
+                                    android:id="@+id/btnChevronDoubleDown"
+                                    android:padding="8dp"
+                                    android:paddingLeft="8dp"
+                                    android:paddingTop="8dp"
+                                    android:paddingRight="8dp"
+                                    android:paddingBottom="8dp" />
+
+                                <ImageButton
+                                    android:layout_width="80dp"
+                                    android:layout_height="80dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/arrow_right"
+                                    android:id="@+id/btnArrowRight"
+                                    android:padding="8dp"
+                                    android:baselineAlignBottom="false"
+                                    android:paddingLeft="8dp"
+                                    android:paddingTop="8dp"
+                                    android:paddingRight="8dp"
+                                    android:paddingBottom="8dp" />
+
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="left">
+
+                                <ImageButton
+                                    android:layout_width="80dp"
+                                    android:layout_height="80dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/dockingstart"
+                                    android:id="@+id/btnDockingStart"
+                                    android:padding="5dp"
+                                    android:paddingTop="5dp"
+                                    android:paddingRight="5dp"
+                                    android:paddingBottom="5dp"
+                                    android:paddingLeft="5dp" />
+
+                                <ImageButton
+                                    android:layout_width="80dp"
+                                    android:layout_height="80dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/arrow_down"
+                                    android:id="@+id/btnArrowDown"
+                                    android:padding="5dp"/>
+
+                                <ImageButton
+                                    android:layout_width="80dp"
+                                    android:layout_height="80dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/dockingstop"
+                                    android:id="@+id/btnDockingStop"
+                                    android:padding="5dp"
+                                    android:paddingTop="5dp"
+                                    android:paddingRight="5dp"
+                                    android:paddingLeft="5dp"
+                                    android:paddingBottom="5dp" />
+
+                            </LinearLayout>
+                        </LinearLayout>
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="New Text"
+                            android:id="@+id/callback"
+                            android:textSize="20dp"
+                            android:layout_alignParentLeft="true"
+                            android:layout_alignParentStart="true" />
+                    </LinearLayout>
+
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/tab2"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical"
+                    android:layout_gravity="left|center_vertical">
+
+
+                    <TableRow
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="VersionNO"
+                            android:id="@+id/btnVersion" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="RandomReset"
+                            android:id="@+id/btnRandomReset" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="MECW"
+                            android:id="@+id/btnMETestCW" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="MECCW"
+                            android:id="@+id/btnMETestCCW" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="ResetPara"
+                            android:id="@+id/btnResetPara" />
+
+                    </TableRow>
+
+                    <TableRow
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_rho"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="0.00"
+                            android:singleLine="true"
+                            android:layout_below="@+id/btnCalculate"
+                            android:layout_alignParentLeft="true"
+                            android:layout_alignParentStart="true"
+                            android:textAlignment="center"
+                            android:layout_weight="0.30" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_alpha"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="45.00"
+                            android:singleLine="true"
+                            android:layout_below="@+id/btnCalculate"
+                            android:layout_alignParentLeft="true"
+                            android:layout_alignParentStart="true"
+                            android:textAlignment="center"
+                            android:layout_weight="0.30" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_beta"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="10.00"
+                            android:singleLine="true"
+                            android:layout_below="@+id/btnCalculate"
+                            android:layout_alignParentLeft="true"
+                            android:layout_alignParentStart="true"
+                            android:textAlignment="center"
+                            android:layout_weight="0.30" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="MoveTo (rho, alpha, beta)"
+                            android:id="@+id/btnRelMoveToPolar"
+                            android:layout_weight="0.30" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_AF_X"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="0.1"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="0.30" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_AF_Y"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="0.1"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="0.30" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_AF_Theta"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="10.0"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="0.30" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="AF (x,y,theta)"
+                            android:id="@+id/btnAutoFraming" />
+
+                        <EditText
+                            android:layout_width="80dp"
+                            android:layout_height="60dp"
+                            android:id="@+id/edt_ComputexStart"
+                            android:inputType="number"
+                            android:text="0"
+                            android:singleLine="true" />
+
+                        <EditText
+                            android:layout_width="80dp"
+                            android:layout_height="60dp"
+                            android:id="@+id/edt_ComputexVolume"
+                            android:inputType="number"
+                            android:text="7"
+                            android:singleLine="true" />
+
+                        <ImageButton
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:src="@drawable/ic_accessibility"
+                            android:id="@+id/btnComputex"
+                            android:padding="10dp" />
+
+                        <EditText
+                            android:layout_width="80dp"
+                            android:layout_height="60dp"
+                            android:id="@+id/edt_ComputexNone"
+                            android:inputType="number"
+                            android:text="0"
+                            android:singleLine="true" />
+
+                        <ImageButton
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:src="@drawable/ic_accessible"
+                            android:id="@+id/btnComputexRemote"
+                            android:padding="10dp" />
+                    </TableRow>
+
+                    <TableRow
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?android:attr/textAppearanceMedium"
+                            android:text="Medium Text"
+                            android:id="@+id/textViewX"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?android:attr/textAppearanceMedium"
+                            android:text="Medium Text"
+                            android:id="@+id/textViewY"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?android:attr/textAppearanceMedium"
+                            android:text="Medium Text"
+                            android:id="@+id/textViewTheta"
+                            android:layout_weight="1" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="RandomRelMoveTo"
+                            android:id="@+id/btnRandomRelMoveTo"
+                            android:layout_weight="1" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Random Test"
+                            android:id="@+id/btnRandomTest"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_Num"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="0"
+                            android:singleLine="true"
+                            android:layout_below="@+id/btnCalculate"
+                            android:layout_alignParentLeft="true"
+                            android:layout_alignParentStart="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Planning"
+                            android:id="@+id/btnTrajectory" />
+                    </TableRow>
+
+                    <TableRow
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edtYawAngleTrk"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="1"
+                            android:singleLine="true"
+                            android:layout_below="@+id/btnCalculate"
+                            android:layout_alignParentLeft="true"
+                            android:layout_alignParentStart="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edtPitchAngleTrk"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="0"
+                            android:singleLine="true"
+                            android:layout_below="@+id/btnCalculate"
+                            android:layout_alignParentLeft="true"
+                            android:layout_alignParentStart="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="User Track"
+                            android:id="@+id/btnTrack"
+                            android:layout_weight="1" />
+
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edtYawAngleFlw"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="5.0"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edtPitchAngleFlw"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="5.0"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edtRadiusFlw"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="0.1"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="User Follow(yaw,pitch,rho)"
+                            android:id="@+id/btnFollow"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_TaskVel"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="0.0"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_TaskOmega"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="2.6"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_TaskTime"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="2.6"
+                            android:singleLine="true"
+                            android:textAlignment="center"
+                            android:layout_weight="1" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="TaskPara(vel,omega,t)"
+                            android:id="@+id/btnSetTaskSpace" />
+                    </TableRow>
+
+                    <TableRow
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_PosX"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="1"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_PosY"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="1"
+                            android:layout_weight="1" />
+
+                        <EditText
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/edt_Time"
+                            android:inputType="numberDecimal"
+                            android:text="1"
+                            android:layout_weight="1" />
+
+                        <Button
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Task"
+                            android:id="@+id/btnTask" />
+                    </TableRow>
+                    <LinearLayout
+                        android:orientation="vertical"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="left">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content">
+                            android:layout_gravity = "right">
+
+                            <ImageButton
+                                android:layout_width="80dp"
+                                android:layout_height="80dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/arrow_up"
+                                android:id="@+id/btnFaceUp"
+                                android:padding="5dp"
+                                android:paddingLeft="5dp"
+                                android:paddingTop="5dp"
+                                android:paddingRight="5dp"
+                                android:paddingBottom="5dp" />
+
+                            <ImageButton
+                                android:layout_width="80dp"
+                                android:layout_height="80dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/arrow_down"
+                                android:id="@+id/btnFaceDown"
+                                android:padding="5dp"/>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content">
+
+                            <ImageButton
+                                android:layout_width="80dp"
+                                android:layout_height="80dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/arrow_left"
+                                android:id="@+id/btnFaceLeft"
+                                android:padding="8dp"
+                                android:paddingLeft="8dp"
+                                android:paddingTop="8dp"
+                                android:paddingRight="8dp"
+                                android:paddingBottom="8dp" />
+
+                            <ImageButton
+                                android:layout_width="80dp"
+                                android:layout_height="80dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/arrow_right"
+                                android:id="@+id/btnFaceRight"
+                                android:padding="8dp"
+                                android:baselineAlignBottom="false"
+                                android:paddingLeft="8dp"
+                                android:paddingTop="8dp"
+                                android:paddingRight="8dp"
+                                android:paddingBottom="8dp" />
+                        </LinearLayout>
+
+                    </LinearLayout>
+
+                </LinearLayout>
+            </FrameLayout>
+        </LinearLayout>
+    </TabHost>
+</LinearLayout>

@@ -1,0 +1,187 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:id="@+id/fragmentContainer"
+    tools:context="com.asus.robot.motionservice.controlclient.ControlActivity.Sensor_Frag"
+    android:textAlignment="center">
+
+    <!-- TODO: Update blank fragment layout -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/txtSocketUpdate"
+            android:textSize="20dp"
+            android:hint="Socket Update"
+            android:gravity="center_horizontal"
+            android:paddingTop="20dp"
+            android:paddingBottom="20dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:paddingBottom="10dp" >
+
+            <Button
+                android:id="@+id/btnBind"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Bind" />
+
+            <Button
+                android:id="@+id/btnUnbind"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Unbind" />
+
+            <Button
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Firmware Version"
+                android:id="@+id/btnFirmwareInfo" />
+        </LinearLayout>
+
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/txtSensorInfo"
+            android:textSize="25dp"
+            android:text="Sensor Information"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:paddingBottom="10dp" />
+
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/txtSensor_StatusUpdate"
+            android:textSize="20dp"
+            android:hint="Status Update"
+            android:paddingLeft="20dp"
+            android:paddingRight="20dp"/>
+
+        <TableRow
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" >
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="match_parent"
+                android:id="@+id/progressBar_SonarRight"
+                android:max="90"
+                android:paddingRight="5dp"
+                android:layout_weight="1" />
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/progressBar_SonarFR"
+                android:max="90"
+                android:paddingRight="5dp"
+                android:layout_weight="1" />
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/progressBar_SonarFC"
+                android:max="90"
+                android:paddingRight="5dp"
+                android:layout_weight="1" />
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/progressBar_SonarFL"
+                android:max="90"
+                android:paddingRight="5dp"
+                android:layout_weight="1" />
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/progressBar_SonarLeft"
+                android:max="90"
+                android:paddingRight="5dp"
+                android:layout_weight="1" />
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/progressBar_SonarRear"
+                android:max="90"
+                android:layout_weight="1" />
+        </TableRow>
+
+
+        <TableRow
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" >
+
+            <TextView
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/txtSonarRight"
+                android:textSize="30dp"
+                android:layout_weight="1"
+                android:paddingLeft="60dp"/>
+
+            <TextView
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/txtSonarFR"
+                android:textSize="30dp"
+                android:layout_weight="1"
+                android:paddingLeft="60dp"/>
+
+            <TextView
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/txtSonarFC"
+                android:textSize="30dp"
+                android:layout_weight="1"
+                android:paddingLeft="60dp"/>
+
+            <TextView
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/txtSonarFL"
+                android:textSize="30dp"
+                android:layout_weight="1"
+                android:paddingLeft="60dp"/>
+
+            <TextView
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/txtSonarLeft"
+                android:textSize="30dp"
+                android:layout_weight="1"
+                android:paddingLeft="60dp"/>
+
+            <TextView
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/txtSonarRear"
+                android:textSize="30dp"
+                android:layout_weight="1"
+                android:paddingLeft="60dp"/>
+        </TableRow>
+
+    </LinearLayout>
+
+</FrameLayout>

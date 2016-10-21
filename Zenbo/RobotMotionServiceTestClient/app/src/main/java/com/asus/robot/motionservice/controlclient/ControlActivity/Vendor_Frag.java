@@ -552,17 +552,17 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
             while ( count_debounce<3 ) {                // Set three cycles as the debounce window
 
                 Thread.sleep(20);
-                if ( (mSensorStatus[e_Status.DropIRFlag] & mDropIR_Flag)<=0 ) {
-                    count_debounce = 0;
-                } else if ( (mSensorStatus[e_Status.DropIRFlag] & mDropIR_Flag)>0 ) {
-                    count_debounce++;
-                    // Log.i(TAG, String.format("count_debounce = %d", count_debounce));
-                } else if ( Count_detectEdge >= Timeout_detectEdge ) {
-                    msgs_QTRBase = "Timeout (>=10 sec) in detectEdge_B60!";
+                if ( Count_detectEdge >= Timeout_detectEdge ) {
+                    msgs_QTRBase = "Timeout (>=10 sec) in detectEdge_B60! (Maybe zenbo is not close to the edge!)";
                     msgs = msgs_QTRBase + " ; " + msgs_QTRNeck;
                     activity.runOnUiThread(updateThread);
                     Log.i(TAG, msgs);
                     break;
+                } else if ( (mSensorStatus[e_Status.DropIRFlag] & mDropIR_Flag)<=0 ) {
+                    count_debounce = 0;
+                } else if ( (mSensorStatus[e_Status.DropIRFlag] & mDropIR_Flag)>0 ) {
+                    count_debounce++;
+                    // Log.i(TAG, String.format("count_debounce = %d", count_debounce));
                 }
                 Count_detectEdge++;
             }
@@ -576,6 +576,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
         }
         return mSensorData[e_Sensor.Odometry_Theta];
     }
+
 
 
     private static TextView mTxtStatusUpdate, mTxtSensorInfo;

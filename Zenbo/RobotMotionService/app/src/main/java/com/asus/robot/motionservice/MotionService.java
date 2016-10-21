@@ -1369,8 +1369,8 @@ public class MotionService extends Service implements SensorEventListener {
         this.sensorManagerRegister();
 
         // Activate the obstacle-avoidance and anti-dropping mechanisms for K.L. test
-        mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.ByPass);
-        mMotionAPI.enableAntiDropping((byte) 5, false);
+        mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+        mMotionAPI.enableAntiDropping((byte) 5, true);
         if(intent.getAction().equals("android.intent.action.MotionService")){
             return mbinder;
         } else if (intent.getAction().equals("android.intent.action.MotionControl")) {

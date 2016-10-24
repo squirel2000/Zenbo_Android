@@ -200,77 +200,49 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
                 int delta_x_start = xStart - Route.relPathPt[0][0];
                 int delta_y_start = yStart - Route.relPathPt[1][0];
                 float angle_start;
-                if(delta_x_start == 0){
-                    if(delta_y_start > 0) angle_start = M_PI_2;
-                    else angle_start = 3*M_PI_2;
-                }else{
-                    angle_start = atan2(delta_y_start, delta_x_start);
-                }
-                if(angle_start < 0) angle_start = angle_start + 2*M_PI;
                 if (cos(thetaStart) == 0){
                     if(delta_y_start == 0){ // slope = 0
                         delta_x_start = xStart - Route.relPathPt[0][1];
                         delta_y_start = yStart - Route.relPathPt[1][1];
-                        if(delta_x_start == 0){
-                            if(delta_y_start > 0) angle_start = M_PI_2;
-                            else angle_start = 3*M_PI_2;
-                        }else{
-                            angle_start = atan2(delta_y_start, delta_x_start);
-                        }
-                        if(angle_start < 0) angle_start = angle_start + 2*M_PI;
                     }
                 }else if(cos(thetaStart) == 1 || cos(thetaStart) == -1){
                     if(delta_x_start == 0){
                         delta_x_start = xStart - Route.relPathPt[0][1];
                         delta_y_start = yStart - Route.relPathPt[1][1];
-                        if(delta_x_start == 0){
-                            if(delta_y_start > 0) angle_start = M_PI_2;
-                            else angle_start = 3*M_PI_2;
-                        }else{
-                            angle_start = atan2(delta_y_start, delta_x_start);
-                        }
-                        if(angle_start < 0) angle_start = angle_start + 2*M_PI;
                     }
                 }
+                if(delta_x_start == 0){
+                    if (delta_y_start > 0) angle_start = M_PI_2;
+                    else angle_start = 3*M_PI_2
+                }else {
+                    angle_start = atan2(delta_y_start, delta_x_start)
+                }
+                if(angle_start < 0) angle_start = angle_start + 2*M_PI;
                 if(abs(angle_start - thetaStart) < M_PI_2) result[1] = 1;
                 else result[1] = -1;
                 // calculate tergetPose.theta
                 int delta_x_target = xFinish - Route.relPathPt[0][seg - 1];
                 int delta_y_target = yFinish - Route.relPathPt[1][seg - 1];
                 float angle_target;
-                if(delta_x_target == 0){
-                    if(delta_y_target > 0) angle_target = M_PI_2;
-                    else angle_target = 3*M_PI_2;
-                }else{
-                    angle_target = atan2(delta_y_target, delta_x_target);
-                }
-                if(angle_target < 0) angle_target = angle_target + 2*M_PI;
-                if (cos(thetaStart) == 0){
-                    if(angle_target == 0){
+                if (cos(thetaFinish) == 0){
+                    if(delta_y_target == 0){
                         delta_x_target = xFinish - Route.relPathPt[0][seg - 2];
                         delta_y_target = yFinish - Route.relPathPt[1][seg - 2];
-                        if(delta_x_target == 0){
-                            if(delta_y_target > 0) angle_target = M_PI_2;
-                            else angle_target = 3*M_PI_2;
-                        }else{
-                            angle_target = atan2(delta_y_target, delta_x_target);
-                        }
-                        if(angle_target < 0) angle_target = angle_target + 2*M_PI;
                     }
-                }else if(cos(thetaStart) == 1 || cos(thetaStart) == -1){
+                }else if(cos(thetaFinish) == 1 || cos(thetaFinish) == -1){
                     if(delta_x_target == 0){
                         delta_x_target = xFinish - Route.relPathPt[0][seg - 2];
                         delta_y_target = yFinish - Route.relPathPt[1][seg - 2];
-                        if(delta_x_target == 0){
-                            if(delta_y_target > 0) angle_target = M_PI_2;
-                            else angle_target = 3*M_PI_2;
-                        }else{
-                            angle_target = atan2(delta_y_target, delta_x_target);
-                        }
-                        if(angle_target < 0) angle_target = angle_target + 2*M_PI;
                     }
                 }
-                if(abs(angle_target - thetaStart) < M_PI_2) result[2] = 1;
+                if(delta_x_target == 0){
+                    if (delta_y_target > 0) angle_target = M_PI_2;
+                    else angle_target = 3*M_PI_2
+                }else {
+                    angle_target = atan2(delta_y_target, delta_x_target)
+                }
+                if(angle_target < 0) angle_target = angle_target + 2*M_PI;
+                if(abs(angle_target - thetaFinish) < M_PI_2) result[2] = 1;
                 else result[2] = -1;
                 // garbage collection
                 delete n0;

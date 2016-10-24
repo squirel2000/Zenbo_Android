@@ -1606,14 +1606,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return  >0 Pass; <0 Fail
      */
     private int checkLocomotionStatus() {
-        int status, count = 0;
+        int status = e_rtn.Initial, count = 0;
 
         do {
             try {
                 Thread.sleep(time_Sleep);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
             if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
                 status = e_rtn.FailDropIR_Lifted;     // All Drop_B60, Drop_L70 and Drop_R70 are detected.
             } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
@@ -1639,8 +1636,18 @@ public class MotionAPI extends Thread implements SensorEventListener {
             } else{
                 status = e_rtn.Pass;
             }
+
+                // To check if the Drop IR sensor triggered is false alarm.
+                if ( status == e_rtn.FailDropIR_Lifted || status== e_rtn.FailDropIR_LR70 || status == e_rtn.FailDropIR_R70 || status == e_rtn.FailDropIR_L70 ) {
+                    int OldDropIRFlag = SensorStatus[e_Status.DropIRFlag];
+                    Thread.sleep(100);  // Since the update rate of drop IR sensors is 50 msec, so
+                    Log.i(TAG, String.format("checkLocomotionStatus: status = %d, OldDropIRFlag = %d, NewDropIRFlag (100 msec) = %d", status, OldDropIRFlag, SensorStatus[e_Status.DropIRFlag]));
+                }
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
             count++;
-        } while ((count < timeout_BaseCtrl) && (SensorStatus[e_Status.BaseStatus] & e_Base.Busy)>0 && status>=0);
+        } while ((count < timeout_BaseCtrl) && (SensorStatus[e_Status.BaseStatus] & e_Base.Busy)>0 && status>e_rtn.Initial);
 
         if (count == timeout_BaseCtrl) {
             try {

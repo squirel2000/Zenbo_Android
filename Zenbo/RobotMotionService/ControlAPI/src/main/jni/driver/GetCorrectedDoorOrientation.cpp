@@ -197,8 +197,8 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
                 Route.sizeSeg = seg;
                 LOGI("NativeGoFromAToB: seg: %d",seg);
                 // calculate startPose.theta
-                int delta_x_start = Route.relPathPt[0][0] - xStart;
-                int delta_y_start = Route.relPathPt[1][0] - yStart;
+                int delta_x_start = xStart - Route.relPathPt[0][0];
+                int delta_y_start = yStart - Route.relPathPt[1][0];
                 float angle_start;
                 if(delta_x_start == 0){
                     if(delta_y_start > 0) angle_start = M_PI_2;
@@ -208,9 +208,9 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
                 }
                 if(angle_start < 0) angle_start = angle_start + 2*M_PI;
                 if (cos(thetaStart) == 0){
-                    if(angle_start == 0){
-                        delta_x_start = Route.relPathPt[0][1] - xStart;
-                        delta_y_start = Route.relPathPt[1][1] - yStart;
+                    if(delta_y_start == 0){ // slope = 0
+                        delta_x_start = xStart - Route.relPathPt[0][1];
+                        delta_y_start = yStart - Route.relPathPt[1][1];
                         if(delta_x_start == 0){
                             if(delta_y_start > 0) angle_start = M_PI_2;
                             else angle_start = 3*M_PI_2;
@@ -221,8 +221,8 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
                     }
                 }else if(cos(thetaStart) == 1 || cos(thetaStart) == -1){
                     if(delta_x_start == 0){
-                        delta_x_start = Route.relPathPt[0][1] - xStart;
-                        delta_y_start = Route.relPathPt[1][1] - yStart;
+                        delta_x_start = xStart - Route.relPathPt[0][1];
+                        delta_y_start = yStart - Route.relPathPt[1][1];
                         if(delta_x_start == 0){
                             if(delta_y_start > 0) angle_start = M_PI_2;
                             else angle_start = 3*M_PI_2;

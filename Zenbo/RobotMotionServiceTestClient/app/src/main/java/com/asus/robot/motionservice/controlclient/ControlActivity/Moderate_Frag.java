@@ -1,6 +1,7 @@
 package com.asus.robot.motionservice.controlclient.ControlActivity;
 
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.RemoteException;
 import android.support.v4.app.Fragment;
@@ -198,7 +199,7 @@ public class Moderate_Frag extends Fragment {
         }
     };
 
-private View.OnClickListener btnAbsMoveToOnClick = new View.OnClickListener() {
+    private View.OnClickListener btnAbsMoveToOnClick = new View.OnClickListener() {
         @Override
         public void onClick(View v) {
             final float absX = Float.parseFloat(mEdt_absX.getText().toString());   // Integer.parseInt
@@ -221,13 +222,34 @@ private View.OnClickListener btnAbsMoveToOnClick = new View.OnClickListener() {
 
     };
 
+    private View.OnClickListener btnPocketMonOnClick = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    // open android default application
+//                    Intent intent = new Intent(Intent.ACTION_MAIN);
+//                    intent.setPackage("com.google.android.youtube");
+//                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+//                    startActivity(intent);
+                    // open other application
+                    Intent intent = getActivity().getPackageManager().getLaunchIntentForPackage("com.asus.testrobotvision");
+                    startActivity(intent);
+                }
+            }).start();
+        }
+
+    };
+
 
     private static TextView mTxtStatusUpdate;
     private Button mBtnNeck, mBtnRelMoveTo, mBtnRelMoveStop, mBtnAbsMoveTo, mBtnRunStory, mBtnStopStory;
     private EditText mEdt_relCycles, mEdt_relX, mEdt_relY, mEdt_relTheta, mEdt_relTime, mEdtYawAngle, mEdtYawTime, mEdtPitchAngle, mEdtPitchTime;
     private CheckBox mCB_Execute;
     private EditText mEdt_SessionA, mEdt_SubmapA, mEdt_xA, mEdt_yA, mEdt_thetaA, mEdt_SessionB, mEdt_SubmapB, mEdt_xB, mEdt_yB, mEdt_thetaB;
-    private ImageButton mBtnPathFinding;
+    private ImageButton mBtnPathFinding, mPocketMon;
     private EditText mEdt_absX, mEdt_absY, mEdt_absTheta, mEdt_absTime;
     private Switch mSwt_dummyCoordinate;
     private void findViews() {
@@ -271,6 +293,9 @@ private View.OnClickListener btnAbsMoveToOnClick = new View.OnClickListener() {
         mBtnAbsMoveTo = (Button) mModerateView.findViewById(R.id.btnAbsMoveTo);
         mSwt_dummyCoordinate = (Switch) mModerateView.findViewById(R.id.swt_dummyCoordinate);
 
+        // test
+        mPocketMon = (ImageButton) mModerateView.findViewById(R.id.btnPocketMon);
+
 
     }
 
@@ -288,6 +313,9 @@ private View.OnClickListener btnAbsMoveToOnClick = new View.OnClickListener() {
 
         // absMoveTo
         mBtnAbsMoveTo.setOnClickListener(btnAbsMoveToOnClick);
+
+        // test
+        mPocketMon.setOnClickListener(btnPocketMonOnClick);
 
     }
 }

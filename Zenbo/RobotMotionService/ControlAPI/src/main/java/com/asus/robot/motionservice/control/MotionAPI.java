@@ -153,6 +153,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
     // DropIR recover
     private final static float BackwardDist = 0.095f, RotateAngle = 10;
 
+    // visual-based obstacle detection
+    private float[] v_obstacle = {0.0f, 0.0f};
+    public boolean cv_request = false;
 
     /**
      *  Basic functions, including remoteCtrlNeck and remoteCtrlBase
@@ -372,6 +375,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public int relMoveToBridge(float relX, float relY, float relTheta) throws RemoteException {
         int result = e_rtn.Initial;
         short Volume = 1, Index = 0;
+
+        // enable vision-based obstacle detection
+        cv_request = true;
         // clear over current, temperature, and load flag
         clearWheelProtectionFlag();
 
@@ -1637,6 +1643,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 status = e_rtn.Pass;
             }
 
+                //hcchou
+                if(cv_request == true) Log.d(TAG, Float.toString(v_obstacle[0]) + ", " + Float.toString(v_obstacle[1]));
+                setBaseTurningCoeff(5.7f, 6.7f);
+
                 // To check if the Drop IR sensor triggered is false alarm.
                 if ( status == e_rtn.FailDropIR_Lifted || status== e_rtn.FailDropIR_LR70 || status == e_rtn.FailDropIR_R70 || status == e_rtn.FailDropIR_L70 ) {
                     int OldDropIRFlag = SensorStatus[e_Status.DropIRFlag];
@@ -2335,5 +2345,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 mSensorData[e_Sensor.Sonar_FL], mSensorData[e_Sensor.Sonar_FC], mSensorData[e_Sensor.Sonar_FR], mSensorData[e_Sensor.Sonar_Left], mSensorData[e_Sensor.Sonar_Right],
                 mFirmwareInfo[e_MCUIndex.Firmware0], mFirmwareInfo[e_MCUIndex.Firmware1], mFirmwareInfo[e_MCUIndex.Firmware2], mFirmwareInfo[e_MCUIndex.Firmware3], mFirmwareInfo[e_MCUIndex.Limit0], mFirmwareInfo[e_MCUIndex.Limit1], mFirmwareInfo[e_MCUIndex.Limit2], mFirmwareInfo[e_MCUIndex.Limit3], mFirmwareInfo[e_MCUIndex.Limit4], mFirmwareInfo[e_MCUIndex.Limit5], mFirmwareInfo[e_MCUIndex.Offset0], mFirmwareInfo[e_MCUIndex.Offset1], mFirmwareInfo[e_MCUIndex.Offset2], mFirmwareInfo[e_MCUIndex.Offset3], mFirmwareInfo[e_MCUIndex.PID0], mFirmwareInfo[e_MCUIndex.PID1], mFirmwareInfo[e_MCUIndex.PID2], mFirmwareInfo[e_MCUIndex.PID3],
                 mFirmwareInfo[e_MCUIndex.PID4], mFirmwareInfo[e_MCUIndex.PID5], mFirmwareInfo[e_MCUIndex.PID6], mFirmwareInfo[e_MCUIndex.PID7]));
+    }
+
+    public void setObstacle(float[] outputs) {
+        v_obstacle = outputs;
     }
 }

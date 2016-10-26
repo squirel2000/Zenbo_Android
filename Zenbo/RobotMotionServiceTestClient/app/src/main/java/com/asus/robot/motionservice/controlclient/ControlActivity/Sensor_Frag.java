@@ -60,7 +60,7 @@ public class Sensor_Frag extends Fragment {
         // Inflate the layout for this fragment
         mSensorView = inflater.inflate(R.layout.sensor_frag, container, false);
         mControlInterface = ((ControlActivity) getActivity()).getControlInterface();
-//        getRawDataFromMCU();
+        getRawDataFromMCU();
         findViews();
         setButtonOnClick();
         mHandlerSensor.postDelayed(SensorRunnable, 1000);
@@ -217,19 +217,19 @@ public class Sensor_Frag extends Fragment {
                             //" Sonar: Right: %.2f(m), FR: %.2f(m), FC: %.2f(m), FL: %.2f(m), Left: %.2f(m), Rear: %.2f(m)\n" +
                             " IR_Dist: R45: %.3f(m), R70: %.3f(m), L45: %.3f(m), L70: %.3f(m), B60: %.3f(m)\n" +
 //                            " IR_Rate: R45: %.2f, R70: %.2f, L45: %.2f, L70: %.2f, B60: %.2f\n" +
-//                            " AcceX: %.0f(mG), AcceY: %.0f(mG), AcceZ: %.0f(mG), GyroX: %.0f(DPS), GyroY: %.0f(DPS), GyroZ: %.0f(DPS)\n" +
+                            " AcceX: %.0f(mG), AcceY: %.0f(mG), AcceZ: %.0f(mG), GyroX: %.0f(DPS), GyroY: %.0f(DPS), GyroZ: %.0f(DPS)\n" +
 //                            " YawCurrent: %3.0f(mA), PitchCurrent: %3.0f(mA), LeftWheelCurrent: %3.0f(mA), RightWheelCurrent: %3.0f(mA)\n" +
 //                            " RSYaw: %3.2f(deg), RSPitch: %3.2f(deg), RSLeftWheel: %1.2f(m/s), RSRightWheel: %1.2f(m/s)\n" +
 //                            " PWMYaw: %4.0f(count), PWMPitch: %4.0f(count), PWMLeftWheel: %4.0f(count), PWMRightWheel: %4.0f(count)\n" +
                             " FW.No: %.0f.%.0f.%.0f.%.0f, Limit: %.0f.%.0f.%.0f.%.0f.%.0f.%.0f, Offset: %.0f.%.0f.%.0f.%.0f, PID: %.0f.%.0f.%.0f.%.0f.%.0f.%.0f.%.0f.%.0f\n",
-                    (float) mSensorStatus[e_Status.TimeStamp] / 1000,
+                    (float) mSensorStatus[e_Status.TimeStamp] * 0.001f,
                     mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.DropIRFlag], mSensorStatus[e_Status.SonarFlag], mSensorStatus[e_Status.TempFlag], mSensorStatus[e_Status.NeckStatus], mSensorStatus[e_Status.BaseStatus], mSensorStatus[e_Status.BatteryStatus], mSensorStatus[e_Status.DockingStatus], mSensorStatus[e_Status.NeckBufferFlag], mSensorStatus[e_Status.ExceedVelBound],
                     Math.toDegrees(mSensorData[e_Sensor.LeftWheelEnc]), Math.toDegrees(mSensorData[e_Sensor.RightWheelEnc]), Math.toDegrees(mSensorData[e_Sensor.NeckYawEnc]), Math.toDegrees(mSensorData[e_Sensor.NeckPitchEnc]),
                     mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]), mSensorData[e_Sensor.AvoidTarget_X], mSensorData[e_Sensor.AvoidTarget_Y],
                     //mSensorData[e_Sensor.Sonar_Right], mSensorData[e_Sensor.Sonar_FR], mSensorData[e_Sensor.Sonar_FC], mSensorData[e_Sensor.Sonar_FL], mSensorData[e_Sensor.Sonar_Left], mSensorData[e_Sensor.Sonar_Rear],
                     mSensorData[e_Sensor.DropIR_Dist_R45], mSensorData[e_Sensor.DropIR_Dist_R70], mSensorData[e_Sensor.DropIR_Dist_L45], mSensorData[e_Sensor.DropIR_Dist_L70], mSensorData[e_Sensor.DropIR_Dist_B60],
 //                    mFirmwareInfo[e_MCUIndex.DropIRStrength_R45], mFirmwareInfo[e_MCUIndex.DropIRStrength_R70], mFirmwareInfo[e_MCUIndex.DropIRStrength_L45], mFirmwareInfo[e_MCUIndex.DropIRStrength_L70], mFirmwareInfo[e_MCUIndex.DropIRStrength_B60],
-//                    mFirmwareInfo[e_MCUIndex.gSensor_X], mFirmwareInfo[e_MCUIndex.gSensor_Y], mFirmwareInfo[e_MCUIndex.gSensor_Z], mFirmwareInfo[e_MCUIndex.Gyroscope_X], mFirmwareInfo[e_MCUIndex.Gyroscope_Y], mFirmwareInfo[e_MCUIndex.Gyroscope_Z],
+                    mFirmwareInfo[e_MCUIndex.gSensor_X], mFirmwareInfo[e_MCUIndex.gSensor_Y], mFirmwareInfo[e_MCUIndex.gSensor_Z], mFirmwareInfo[e_MCUIndex.Gyroscope_X], mFirmwareInfo[e_MCUIndex.Gyroscope_Y], mFirmwareInfo[e_MCUIndex.Gyroscope_Z],
 //                    mFirmwareInfo[e_MCUIndex.MotorCurrent_Yaw], mFirmwareInfo[e_MCUIndex.MotorCurrent_Pitch], mFirmwareInfo[e_MCUIndex.MotorCurrent_LeftWheel], mFirmwareInfo[e_MCUIndex.MotorCurrent_RightWheel],
 //                    mFirmwareInfo[e_MCUIndex.ReferenceSpeed_Yaw], mFirmwareInfo[e_MCUIndex.ReferenceSpeed_Pitch], mFirmwareInfo[e_MCUIndex.ReferenceSpeed_LeftWheel], mFirmwareInfo[e_MCUIndex.ReferenceSpeed_RightWheel],
 //                    mFirmwareInfo[e_MCUIndex.PWM_Yaw], mFirmwareInfo[e_MCUIndex.PWM_Pitch], mFirmwareInfo[e_MCUIndex.PWM_LeftWheel], mFirmwareInfo[e_MCUIndex.PWM_RightWheel],

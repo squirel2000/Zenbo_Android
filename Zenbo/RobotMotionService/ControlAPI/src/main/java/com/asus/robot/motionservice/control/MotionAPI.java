@@ -36,7 +36,7 @@ import com.asus.robot.motionservice.control.Constant.e_Status;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
 import com.asus.robot.motionservice.control.Constant.e_MCUPara;
 import com.asus.robot.motionservice.control.Constant.e_DropIR;
-import com.asus.robotmap.RobotMap;
+
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -70,6 +70,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     static {
         System.loadLibrary("Asusdriver");
+//        System.loadLibrary("jni_zenbocv");
+//        System.loadLibrary("zenbocv");
         Log.i(TAG, "Finish load Library......");
     }
 

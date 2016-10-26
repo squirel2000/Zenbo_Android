@@ -450,12 +450,25 @@ android:layout_weight="0.95" />
             android:paddingBottom="10dp">
 
             <TextView
-                android:layout_width="fill_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="20dp"
-                android:hint="Save Logs -> Update Rate"
-                android:layout_weight="0.90"/>
+                android:hint="Save Logs"/>
 
+            <CheckBox
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:text="Bump"
+                android:id="@+id/cbBump"
+                android:textSize="20dp"
+                android:paddingRight="10dp"
+                android:layout_weight="1.02"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="20dp"
+                android:hint="Update Rate"/>
 
             <EditText
                 android:layout_width="fill_parent"
@@ -477,7 +490,7 @@ android:layout_weight="0.95" />
                 android:src="@drawable/delete"
                 android:id="@+id/btnClear"
                 android:padding="2dp"
-                android:paddingRight="20dp"
+                android:paddingRight="10dp"
                 android:layout_weight="1.05" />
 
             <CheckBox
@@ -486,8 +499,8 @@ android:layout_weight="0.95" />
                 android:text="All"
                 android:id="@+id/cbAll"
                 android:textSize="20dp"
-                android:paddingRight="20dp"
-                android:layout_weight="1"/>
+                android:paddingLeft="10dp"
+                android:layout_weight="1.03"/>
 
             <CheckBox
                 android:layout_width="fill_parent"
@@ -495,7 +508,7 @@ android:layout_weight="0.95" />
                 android:text="Status"
                 android:id="@+id/cbStatus"
                 android:textSize="20dp"
-                android:paddingRight="20dp"
+                android:paddingRight="10dp"
                 android:layout_weight="1"/>
 
             <CheckBox

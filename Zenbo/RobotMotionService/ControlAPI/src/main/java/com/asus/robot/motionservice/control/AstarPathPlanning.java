@@ -266,8 +266,8 @@ public class AstarPathPlanning {
 //        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mSubmap.ID) + "_" + Integer.toString(mSession.ID) + ".bmp";
 
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
-//        int[] gridPath = null;
-        int[] gridPath = NativeGoFromAToB(Start, Target, FilePath);
+        int[] gridPath = null;
+//        int[] gridPath = NativeGoFromAToB(Start, Target, FilePath);
 
 //        try {
 //            if(checkBitmapExist(mSubmap, mSession)){
@@ -322,7 +322,7 @@ public class AstarPathPlanning {
             Log.i(TAG,String.format("map does not exist in sdcard!"));
             RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
             mRobotMap.loadMapCreatedBySLAMService();
-            Log.i(TAG,String.format("All Session: %d, All SubmapKey: %d", mRobotMap.getAllSessionIds().size()-1, mRobotMap.getAllSubmapIds(mRobotMap.getAllSessionIds().size()-1).size()));
+            Log.i(TAG,String.format("All Session: %d, All SubmapKey: %d", mRobotMap.getAllSessionIds().size()-1, mRobotMap.getAllSubmapKeys(mRobotMap.getAllSessionIds().size()-1).size()));
             Log.i(TAG,String.format("mSession.ID-1: %d, mSubmap.ID-1: %d", mSession.ID-1, mSubmap.ID-1));
             Bitmap mBitmap = mRobotMap.getDilatedCorrectedOccupancyGrid(mSession.ID-1, mSubmap.ID-1);
             return saveBitmapToBMP(mBitmap, FilePath);

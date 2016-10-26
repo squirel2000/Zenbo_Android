@@ -12,7 +12,9 @@ import com.asus.robot.motionservice.control.Class.SessionID;
 import com.asus.robot.motionservice.control.Class.SubmapID;
 import com.asus.robot.motionservice.control.Constant.e_AvoidMode;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
+import com.asus.robotmap.PathSection;
 import com.asus.robotmap.RobotMap;
+import com.asus.transformation.Motion2DPose;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -104,7 +106,7 @@ public class AstarPathPlanning {
     public int calculatePathFromAToB() {
         int result = e_rtn.Initial;
         RelSegPath.clear();
-
+        Log.i(TAG,String.format("calculatePathFromAToB"));
         if (start.x < 0 || start.y < 0)             result = e_rtn.StartPointOutOfMap;
         else if (target.x < 0 || target.y < 0)      result = e_rtn.EndPointOutOfMap;
         else if ( SessionA.ID != SessionB.ID )      result = -200;      // Non-sense for path finding but not define yet.
@@ -120,14 +122,42 @@ public class AstarPathPlanning {
                 }
             }
         } else {    // Pass through more than 2 sub-maps
-            List<Section> arrSection = shortestPath(SessionA, SubmapA, start, SessionB, SubmapB, target);
+//            List<Section> arrSection = shortestPath(SessionA, SubmapA, start, SessionB, SubmapB, target);
+            Log.i(TAG,String.format("create RobotMap"));
+            RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
+            Log.i(TAG,String.format("before computePathSections"));
+            Motion2DPose a = new Motion2DPose(9.85,12.8,0);
+            Motion2DPose b = new Motion2DPose(10.65,11.7,0);
+            if(mRobotMap.includeDoorLabelsToMap()){
+                List<PathSection> arrSection = mRobotMap.computePathSections(SessionA.ID, SubmapA.ID, a, SessionB.ID, SubmapB.ID, b);
+            }
+//            List<Section> arrSection = PathSectioon2Section(mRobotMap.computePathSections(SessionA.ID, SubmapA.ID, Pose2D2Motion2DPose(start), SessionB.ID, SubmapB.ID, Pose2D2Motion2DPose(target)));
+            Log.i(TAG,String.format("after computePathSections"));
             // Modified arrSection here
-            arrSection = getCorrectedDoorOrientation(arrSection);
+//            arrSection = getCorrectedDoorOrientation(arrSection);
             result = e_rtn.Pass;
 //            result = calculateRelSegPath(arrSection);
         }
 
         return result;
+    }
+    private Motion2DPose Pose2D2Motion2DPose(Pose2D a){
+        return new Motion2DPose(a.x, a.y, a.theta);
+    }
+
+    private Pose2D Motion2DPose2Pose2D(Motion2DPose a){
+        return new Pose2D((float)a.tx, (float)a.ty, (float)a.theta);
+    }
+
+    private List<Section> PathSectioon2Section(List<PathSection> a){
+        List<Section> arrSection = null;
+        for(int i = 0; i < a.size(); i++){
+            arrSection.get(i).session.ID = a.get(i).getSessionId();
+            arrSection.get(i).submap.ID = a.get(i).getSubmapId();
+            arrSection.get(i).start = Motion2DPose2Pose2D(a.get(i).getStartPose());
+            arrSection.get(i).target = Motion2DPose2Pose2D(a.get(i).getEndPose());
+        }
+        return arrSection;
     }
 
     private List<Section> getCorrectedDoorOrientation(List<Section> mArrSection){
@@ -139,16 +169,18 @@ public class AstarPathPlanning {
             // maybe check points in here
             Start = new int[]{Math.round(mArrSection.get(i).start.x/gridWidth), Math.round(mArrSection.get(i).start.y/gridWidth), Math.round(mArrSection.get(i).start.theta)};
             Target = new int[]{Math.round(mArrSection.get(i).target.x/gridWidth), Math.round(mArrSection.get(i).target.y/gridWidth), Math.round(mArrSection.get(i).target.theta)};
-            result = NativeGetCorrectedDoorOrientation(Start, Target, FilePath);
-            if(result[0] > e_rtn.Initial){
-                Log.i(TAG,String.format("Error happened: %d",result));
-            }else if(result[1] == 1 && i > 1){
-                Log.i(TAG,String.format("StartPose.theta is wrong!"));
-                mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta + Math.PI);
-            }else if(result[2] == 1 && i < mArrSection.size()-1){
-                Log.i(TAG,String.format("TargetPose.theta is wrong!"));
-                mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta + Math.PI);
-            }
+            Log.i(TAG,String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
+//            result = NativeGetCorrectedDoorOrientation(Start, Target, FilePath);
+//            if(result[0] > e_rtn.Initial){
+//                Log.i(TAG,String.format("Error happened: %d",result));
+//            }else if(result[1] == 1 && i > 1){
+//                Log.i(TAG,String.format("StartPose.theta is wrong!"));
+//                mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta + Math.PI);
+//            }else if(result[2] == 1 && i < mArrSection.size()-1){
+//                Log.i(TAG,String.format("TargetPose.theta is wrong!"));
+//                mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta + Math.PI);
+//            }
+
         }
         return mArrSection;
     }

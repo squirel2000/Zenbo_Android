@@ -1,5 +1,6 @@
 package com.asus.robot.motionservice.control.Class;
 
+
 /**
  * Created by TingYing_Wu on 2016/9/29.
  */
@@ -37,7 +38,7 @@ public class Pose2D {
      */
     public void shiftDoor(Pose2D Pose, float Distance, float dir) {
         this.x = (float) (Pose.x + Distance*Math.cos(Pose.theta));
-        this.y = (float) (float) (Pose.y + Distance*Math.sin(Pose.theta));
+        this.y = (float) (Pose.y + Distance*Math.sin(Pose.theta));
         if (dir>=0)
             this.theta = Pose.theta;
         else    // (dir<0)

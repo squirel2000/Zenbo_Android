@@ -68,8 +68,8 @@ bool operator<(const node & a, const node & b) {
 int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
     // if dir==8
 #define dir 8	// number of possible directions to go at any position
-    int xStart = initPose[0], yStart = initPose[1], thetaStart = initPose[2];
-    int xFinish = targetPose[0], yFinish = targetPose[1], thetaFinish = targetPose[2];
+    int xStart = initPose[0], yStart = initPose[1], thetaStart = initPose[2]/1000;
+    int xFinish = targetPose[0], yFinish = targetPose[1], thetaFinish = targetPose[2]/1000;
     int dx[dir] = {1, 1, 0, -1, -1, -1, 0, 1};
     int dy[dir] = {0, 1, 1, 1, 0, -1, -1, -1};
     std::priority_queue<node> pq[2]; // list of open (not-yet-tried) nodes
@@ -197,51 +197,51 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
                 Route.sizeSeg = seg;
                 LOGI("NativeGoFromAToB: seg: %d",seg);
                 // calculate startPose.theta
-                int delta_x_start = xStart - Route.relPathPt[0][0];
-                int delta_y_start = yStart - Route.relPathPt[1][0];
-                float angle_start;
+                int delta_x_start = xStart - (Route.relPathPt[0][0] + xStart);
+                int delta_y_start = yStart - (Route.relPathPt[1][0] + yStart);
+                float angle_start = atan2(delta_y_start, delta_x_start);
                 if (cos(thetaStart) == 0){
                     if(delta_y_start == 0){ // slope = 0
-                        delta_x_start = xStart - Route.relPathPt[0][1];
-                        delta_y_start = yStart - Route.relPathPt[1][1];
+                        delta_x_start = xStart - (Route.relPathPt[0][1] + xStart);
+                        delta_y_start = yStart - (Route.relPathPt[1][1] + yStart);
                     }
                 }else if(cos(thetaStart) == 1 || cos(thetaStart) == -1){
                     if(delta_x_start == 0){
-                        delta_x_start = xStart - Route.relPathPt[0][1];
-                        delta_y_start = yStart - Route.relPathPt[1][1];
+                        delta_x_start = xStart - (Route.relPathPt[0][1] + xStart);
+                        delta_y_start = yStart - (Route.relPathPt[1][1] + yStart);
                     }
+                }else if(tan(angle_start)*tan(thetaStart) == -1){
+                     delta_x_start = xStart - (Route.relPathPt[0][1] + xStart);
+                     delta_y_start = yStart - (Route.relPathPt[1][1] + yStart);
                 }
-                if(delta_x_start == 0){
-                    if (delta_y_start > 0) angle_start = M_PI_2;
-                    else angle_start = 3*M_PI_2
-                }else {
-                    angle_start = atan2(delta_y_start, delta_x_start)
-                }
-                if(angle_start < 0) angle_start = angle_start + 2*M_PI;
+                angle_start = atan2(delta_y_start, delta_x_start);
+                if(angle_start >= M_PI) angle_start = angle_start - M_PI;
+                LOGI("x: %d, y: %d, angle_start: %3.3f", delta_x_start, delta_y_start,angle_start);
+                //if(abs(abs(angle_start - thetaStart) - M_PI_2) < 5*M_PI/180) result[1] = 1;
                 if(abs(angle_start - thetaStart) < M_PI_2) result[1] = 1;
                 else result[1] = -1;
-                // calculate tergetPose.theta
-                int delta_x_target = xFinish - Route.relPathPt[0][seg - 1];
-                int delta_y_target = yFinish - Route.relPathPt[1][seg - 1];
-                float angle_target;
+                // calculate targetPose.theta
+                int delta_x_target = xFinish - (Route.relPathPt[0][seg - 2] + xStart);
+                int delta_y_target = yFinish - (Route.relPathPt[1][seg - 2] + yStart);
+                float angle_target = atan2(delta_y_target, delta_x_target);
                 if (cos(thetaFinish) == 0){
                     if(delta_y_target == 0){
-                        delta_x_target = xFinish - Route.relPathPt[0][seg - 2];
-                        delta_y_target = yFinish - Route.relPathPt[1][seg - 2];
+                        delta_x_target = xFinish - (Route.relPathPt[0][seg - 3] + xStart);
+                        delta_y_target = yFinish - (Route.relPathPt[1][seg - 3] + yStart);
                     }
                 }else if(cos(thetaFinish) == 1 || cos(thetaFinish) == -1){
                     if(delta_x_target == 0){
-                        delta_x_target = xFinish - Route.relPathPt[0][seg - 2];
-                        delta_y_target = yFinish - Route.relPathPt[1][seg - 2];
+                        delta_x_target = xFinish - (Route.relPathPt[0][seg - 3] + xStart);
+                        delta_y_target = yFinish - (Route.relPathPt[1][seg - 3] + yStart);
                     }
+                }else if(tan(angle_target)*tan(thetaFinish) == -1){
+                    delta_x_target = xFinish - (Route.relPathPt[0][seg - 3] + xStart);
+                    delta_y_target = yFinish - (Route.relPathPt[1][seg - 3] + yStart);
                 }
-                if(delta_x_target == 0){
-                    if (delta_y_target > 0) angle_target = M_PI_2;
-                    else angle_target = 3*M_PI_2
-                }else {
-                    angle_target = atan2(delta_y_target, delta_x_target)
-                }
-                if(angle_target < 0) angle_target = angle_target + 2*M_PI;
+                angle_target = atan2(delta_y_target, delta_x_target);
+                if(angle_target >= M_PI) angle_target = angle_target - M_PI;
+                LOGI("x: %d, y: %d, angle_target: %3.3f", delta_x_target, delta_y_target,angle_target);
+                //if(abs(abs(angle_target - thetaFinish) - M_PI_2) < 5*M_PI/180) result[2] = 1;
                 if(abs(angle_target - thetaFinish) < M_PI_2) result[2] = 1;
                 else result[2] = -1;
                 // garbage collection

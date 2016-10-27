@@ -125,18 +125,23 @@ public class AstarPathPlanning {
 //            List<Section> arrSection = shortestPath(SessionA, SubmapA, start, SessionB, SubmapB, target);
             Log.i(TAG,String.format("create RobotMap"));
             RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
+            mRobotMap.loadMapCreatedBySLAMService();
             Log.i(TAG,String.format("before computePathSections"));
-            Motion2DPose a = new Motion2DPose(9.85,12.8,0);
-            Motion2DPose b = new Motion2DPose(10.65,11.7,0);
-            if(mRobotMap.includeDoorLabelsToMap()){
-                List<PathSection> arrSection = mRobotMap.computePathSections(SessionA.ID, SubmapA.ID, a, SessionB.ID, SubmapB.ID, b);
+//            if(mRobotMap.includeDoorLabelsToMap())
+            List<Section> arrSection = PathSection2Section(mRobotMap.computePathSections(SessionA.ID, SubmapA.ID, Pose2D2Motion2DPose(start), SessionB.ID, SubmapB.ID, Pose2D2Motion2DPose(target)));
+            for(int i = 0;i < arrSection.size(); i++){
+                Log.i(TAG,String.format("arrSection(%d): StartPose(%3.3f, %3.3f, %3.3f) and TargetPose(%3.3f, %3.3f, %3.3f)", i, arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
+                        , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
             }
-//            List<Section> arrSection = PathSectioon2Section(mRobotMap.computePathSections(SessionA.ID, SubmapA.ID, Pose2D2Motion2DPose(start), SessionB.ID, SubmapB.ID, Pose2D2Motion2DPose(target)));
             Log.i(TAG,String.format("after computePathSections"));
             // Modified arrSection here
-//            arrSection = getCorrectedDoorOrientation(arrSection);
-            result = e_rtn.Pass;
-//            result = calculateRelSegPath(arrSection);
+            arrSection = getCorrectedDoorOrientation(arrSection);
+//            for(int i = 0;i < arrSection.size(); i++){
+//                Log.i(TAG,String.format("arrSection(%d): StartPose(%3.3f, %3.3f, %3.3f) and TargetPose(%3.3f, %3.3f, %3.3f)", i, arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
+//                        , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
+//            }
+//            result = e_rtn.Pass;
+            result = calculateRelSegPath(arrSection);
         }
 
         return result;
@@ -149,13 +154,13 @@ public class AstarPathPlanning {
         return new Pose2D((float)a.tx, (float)a.ty, (float)a.theta);
     }
 
-    private List<Section> PathSectioon2Section(List<PathSection> a){
-        List<Section> arrSection = null;
+    private List<Section> PathSection2Section(List<PathSection> a){
+        List<Section> arrSection  = new ArrayList<>();
         for(int i = 0; i < a.size(); i++){
-            arrSection.get(i).session.ID = a.get(i).getSessionId();
-            arrSection.get(i).submap.ID = a.get(i).getSubmapId();
-            arrSection.get(i).start = Motion2DPose2Pose2D(a.get(i).getStartPose());
-            arrSection.get(i).target = Motion2DPose2Pose2D(a.get(i).getEndPose());
+            SessionID mSession = new SessionID(a.get(i).getSessionId());
+            SubmapID mSubmap = new SubmapID(a.get(i).getSubmapId());
+            Section mSection = new Section(mSession, mSubmap, Motion2DPose2Pose2D(a.get(i).getStartPose()), Motion2DPose2Pose2D(a.get(i).getEndPose()));
+            arrSection.add(mSection);
         }
         return arrSection;
     }
@@ -166,21 +171,30 @@ public class AstarPathPlanning {
         int[] Start, Target;
         for(int i = 0; i < mArrSection.size(); i++){
             FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mArrSection.get(i).session.ID) + "_" + Integer.toString(mArrSection.get(i).submap.ID) + ".bmp";
+            Log.i(TAG,String.format("i = %d, FilePath: %s, getCorrectedDoorOrientation", i, FilePath));
             // maybe check points in here
-            Start = new int[]{Math.round(mArrSection.get(i).start.x/gridWidth), Math.round(mArrSection.get(i).start.y/gridWidth), Math.round(mArrSection.get(i).start.theta)};
-            Target = new int[]{Math.round(mArrSection.get(i).target.x/gridWidth), Math.round(mArrSection.get(i).target.y/gridWidth), Math.round(mArrSection.get(i).target.theta)};
-            Log.i(TAG,String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
-//            result = NativeGetCorrectedDoorOrientation(Start, Target, FilePath);
-//            if(result[0] > e_rtn.Initial){
-//                Log.i(TAG,String.format("Error happened: %d",result));
-//            }else if(result[1] == 1 && i > 1){
-//                Log.i(TAG,String.format("StartPose.theta is wrong!"));
-//                mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta + Math.PI);
-//            }else if(result[2] == 1 && i < mArrSection.size()-1){
-//                Log.i(TAG,String.format("TargetPose.theta is wrong!"));
-//                mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta + Math.PI);
-//            }
-
+            Start = new int[]{Math.round(mArrSection.get(i).start.x/gridWidth), Math.round(mArrSection.get(i).start.y/gridWidth), Math.round(mArrSection.get(i).start.theta*1000)};
+            Target = new int[]{Math.round(mArrSection.get(i).target.x/gridWidth), Math.round(mArrSection.get(i).target.y/gridWidth), Math.round(mArrSection.get(i).target.theta*1000)};
+            Log.i(TAG,String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", i, Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
+            result = NativeGetCorrectedDoorOrientation(Start, Target, FilePath);
+            if(result[0] > e_rtn.Initial){
+                Log.i(TAG,String.format("Error happened: %d",result));
+            }else{
+                if(result[1] != 1 && i > 0){
+                    mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta + Math.PI);
+                    if(mArrSection.get(i).start.theta > 2*Math.PI){
+                        mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta - 2*Math.PI);
+                    }
+                    Log.i(TAG,String.format("StartPose.theta is wrong! It should be %3.3f", mArrSection.get(i).start.theta));
+                }
+                if(result[2] != 1 && i < mArrSection.size()-1){
+                    mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta + Math.PI);
+                    if(mArrSection.get(i).target.theta > 2*Math.PI){
+                        mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta - 2*Math.PI);
+                    }
+                    Log.i(TAG,String.format("TargetPose.theta is wrong! It should be %3.3f", mArrSection.get(i).target.theta));
+                }
+            }
         }
         return mArrSection;
     }
@@ -325,7 +339,7 @@ public class AstarPathPlanning {
 
 
 //         String FilePath = Environment.getExternalStorageDirectory() + File.separator + "map.bmp";
-        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mSubmap.ID) + "_" + Integer.toString(mSession.ID) + ".bmp";
+        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mSession.ID) + "_" + Integer.toString(mSubmap.ID) + ".bmp";
 
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
 //        int[] gridPath = null;
@@ -377,7 +391,7 @@ public class AstarPathPlanning {
 
     private boolean checkBitmapExist(SubmapID mSubmap, SessionID mSession) throws IOException {
 
-        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mSubmap.ID) + "_" + Integer.toString(mSession.ID) + ".bmp";
+        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mSession.ID) + "_" + Integer.toString(mSubmap.ID) + ".bmp";
         File file = new File(FilePath);
         if(!file.exists()){
             Log.i(TAG,String.format("map does not exist in sdcard!"));

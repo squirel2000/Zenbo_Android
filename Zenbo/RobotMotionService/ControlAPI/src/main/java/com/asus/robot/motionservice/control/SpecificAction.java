@@ -33,7 +33,7 @@ public class SpecificAction {
     private int rowSize = 9, colSize = 128; // Size of the file
     private int[][] ActionArray = new int[rowSize][colSize];
     private StringBuffer sb = new StringBuffer();
-
+/*
     public int[][] loadFile() {
         // Load file, SpecificAction.txt, and insert into the array
         try {
@@ -71,7 +71,7 @@ public class SpecificAction {
         }
     }
 
-
+*/
 
 //    public void checkStatus(int mTimeDuration){
 //        int[] SensorStatus;                     // = GetSensorData(0x01);

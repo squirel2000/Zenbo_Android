@@ -22,6 +22,7 @@ typedef struct {
 	int TmpSize;             // size of the route
 	int Tmp[4][256];         // each segment of the calculated path
 }_ROUTE;
+
 class node {
     // current position
     int xPos;

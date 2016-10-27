@@ -44,11 +44,9 @@ public class e_rtn {
     // smoothInTask
     public static final int OutWorkSpace = -41;
 
-    // Avoid-Obstacle
+    // Avoid-Obstacle / Anti-drop
     public static final int Avoidance = -46;
-
-    // set Odometry
-    public static final int FailSetOdometry = -51;
+    public static final int AntiDrop = -47;         // This errer will be shown up at "ctrlBasePos" once any drop IR is triggered.
 
     // Speed Level
     public static final int FailOutOfBounds = -56;

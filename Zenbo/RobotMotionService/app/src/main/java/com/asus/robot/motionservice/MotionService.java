@@ -805,6 +805,21 @@ public class MotionService extends Service implements SensorEventListener {
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
                 return e_rtn.Pass;
             }
+
+            /**
+             * Drive the robot at a given translational velocity (vx) and rotational velocity (wz)
+             *
+             * @param vx translational velocity (0.01 m/sec)
+             * @param wz (0.01 rad/sec)
+             * @param time interval for speeding up to the target velocities
+             * @return
+             */
+            @Override
+            public int ctrlBaseVel(float vx, float wz, float time) throws RemoteException {
+                return mMotionAPI.ctrlBaseVelBridge(vx, wz, time);
+            }
+
+
         };
     }
 
@@ -905,7 +920,7 @@ public class MotionService extends Service implements SensorEventListener {
              *
              * @param vx translational velocity (0.01 m/sec)
              * @param wz (0.01 rad/sec)
-             * @param acceleration interval for speeding up to the target velocities
+             * @param time interval for speeding up to the target velocities
              * @return
              */
             @Override

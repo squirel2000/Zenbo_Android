@@ -905,7 +905,7 @@ public class MotionService extends Service implements SensorEventListener {
              *
              * @param vx translational velocity (0.01 m/sec)
              * @param wz (0.01 rad/sec)
-             * @param acceleration interval for speeding up to the target velocities
+             * @param time interval for speeding up to the target velocities
              * @return
              */
             @Override

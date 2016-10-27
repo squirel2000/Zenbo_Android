@@ -812,8 +812,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
 //                result = e_rtn.NoRoute;
 //            }
 //        }
-        Log.i(TAG, String.format("goFromAToB result: %d", result));
-        Log.i(TAG, String.format("goFromAToB Odometry after action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
+        Log.i(TAG, String.format("goFromAToBSubmap result: %d", result));
+        Log.i(TAG, String.format("goFromAToBSubmap Odometry after action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
         return result;
     }
 //

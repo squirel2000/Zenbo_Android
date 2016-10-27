@@ -39,7 +39,7 @@ public class AstarPathPlanning {
 
     // Motion control for the neck joint and the wheel base
     // private native int NativeReloadMapFile();                         // Initialization: Load the specific-action file
-    private native int[] NativeGoFromAToB(int initPose[], int targetPose[], String FilePath);
+    private native int[] NativeGoFromAToB2(int initPose[], int targetPose[], String FilePath);
     private native int[] NativeGetCorrectedDoorOrientation(int initPose[], int targetPose[], String FilePath);
 
     private final static float AwayDoorDistance = 0.4f;     // (m)
@@ -171,14 +171,13 @@ public class AstarPathPlanning {
         int[] Start, Target;
         for(int i = 0; i < mArrSection.size(); i++){
             FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mArrSection.get(i).session.ID) + "_" + Integer.toString(mArrSection.get(i).submap.ID) + ".bmp";
-            Log.i(TAG,String.format("i = %d, FilePath: %s, getCorrectedDoorOrientation", i, FilePath));
             // maybe check points in here
             Start = new int[]{Math.round(mArrSection.get(i).start.x/gridWidth), Math.round(mArrSection.get(i).start.y/gridWidth), Math.round(mArrSection.get(i).start.theta*1000)};
             Target = new int[]{Math.round(mArrSection.get(i).target.x/gridWidth), Math.round(mArrSection.get(i).target.y/gridWidth), Math.round(mArrSection.get(i).target.theta*1000)};
             Log.i(TAG,String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", i, Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
             result = NativeGetCorrectedDoorOrientation(Start, Target, FilePath);
-            if(result[0] > e_rtn.Initial){
-                Log.i(TAG,String.format("Error happened: %d",result));
+            if(result[0] < e_rtn.Initial){
+                Log.i(TAG,String.format("Error happened: %d",result[0]));
             }else{
                 if(result[1] != 1 && i > 0){
                     mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta + Math.PI);
@@ -343,10 +342,10 @@ public class AstarPathPlanning {
 
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
 //        int[] gridPath = null;
-        int[] gridPath = NativeGoFromAToB(Start, Target, FilePath);
+        int[] gridPath = NativeGoFromAToB2(Start, Target, FilePath);
 //        try {
 //            if(checkBitmapExist(mSubmap, mSession)){
-//                gridPath  = NativeGoFromAToB(Start, Target, FilePath);  // relative path reference to (xA, yA, thetaA) instead of global position
+//                gridPath  = NativeGoFromAToB2(Start, Target, FilePath);  // relative path reference to (xA, yA, thetaA) instead of global position
 //            }
 //            else{
 //                result = e_rtn.NoSLAMMap;

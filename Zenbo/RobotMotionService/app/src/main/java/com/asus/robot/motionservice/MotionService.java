@@ -805,6 +805,21 @@ public class MotionService extends Service implements SensorEventListener {
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
                 return e_rtn.Pass;
             }
+
+            /**
+             * Drive the robot at a given translational velocity (vx) and rotational velocity (wz)
+             *
+             * @param vx translational velocity (0.01 m/sec)
+             * @param wz (0.01 rad/sec)
+             * @param time interval for speeding up to the target velocities
+             * @return
+             */
+            @Override
+            public int ctrlBaseVel(float vx, float wz, float time) throws RemoteException {
+                return mMotionAPI.ctrlBaseVelBridge(vx, wz, time);
+            }
+
+
         };
     }
 
@@ -1009,6 +1024,7 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int goFromAToB(float ixA,float iyA, float ithetaA, float ixB, float iyB, float ithetaB) throws RemoteException {
+                firstLaunch();
                 int result = mMotionAPI.goFromAToBBridge(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
                 return result;
             }
@@ -1320,7 +1336,7 @@ public class MotionService extends Service implements SensorEventListener {
     @Override
     public void onCreate() {
         super.onCreate();
-        firstLaunch();
+        // firstLaunch();
         Log.i(TAG, "--onCreate()-->");
         mHandler.sendEmptyMessage(MotionAPI.BUMP_SENSOR);
         // noinspection ResourceType

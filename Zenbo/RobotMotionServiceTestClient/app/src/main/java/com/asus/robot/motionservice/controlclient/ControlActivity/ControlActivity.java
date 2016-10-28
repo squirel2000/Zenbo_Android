@@ -540,11 +540,11 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
         } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_BODY_ACCELEROMETER_RAW) {
             SensorData[e_Sensor.TimeStamp] = (float) event.timestamp*0.001f;      // The type of event.timestamp is long
             mBumpDetection.catlogSensorInformation(SensorStatus, SensorData);
-            SensorData[e_Sensor.AccelBody_X] = event.values[0];
+            SensorData[e_Sensor.AccelBody_X] = event.values[0];                     // Accelerometer in m/s^2
             SensorData[e_Sensor.AccelBody_Y] = event.values[1];
             SensorData[e_Sensor.AccelBody_Z] = event.values[2];
         } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_BODY_GYROSCOPE_RAW) {
-            SensorData[e_Sensor.GyroBody_X] = event.values[0];
+            SensorData[e_Sensor.GyroBody_X] = event.values[0];                      // Gyroscope in rad/s
             SensorData[e_Sensor.GyroBody_Y] = event.values[1];
             SensorData[e_Sensor.GyroBody_Z] = event.values[2];
         } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_MOTOR) {
@@ -560,11 +560,11 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
             SensorData[e_Sensor.DockIR_Right] = event.values[0];
             SensorData[e_Sensor.DockIR_Center] = event.values[1];
             SensorData[e_Sensor.DockIR_Left] = event.values[2];
-        } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_NECK_TRAJECTORY) {
+        } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_NECK_TRAJECTORY) {   // Ref. trajectory of yaw and pitch in rad
             SensorData[e_Sensor.RefTraj_Yaw] = event.values[0];
             SensorData[e_Sensor.RefTraj_Pitch] = event.values[1];
         } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_WHEEL_TRAJECTORY) {
-            SensorData[e_Sensor.RefSpeed_LeftWheel] = event.values[0];
+            SensorData[e_Sensor.RefSpeed_LeftWheel] = event.values[0];              // Ref. speed of wheels in m/s
             SensorData[e_Sensor.RefSpeed_RightWheel] = event.values[1];
         }
 

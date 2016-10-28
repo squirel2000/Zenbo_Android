@@ -905,7 +905,7 @@ public class MotionService extends Service implements SensorEventListener {
              *
              * @param vx translational velocity (0.01 m/sec)
              * @param wz (0.01 rad/sec)
-             * @param acceleration interval for speeding up to the target velocities
+             * @param time interval for speeding up to the target velocities
              * @return
              */
             @Override
@@ -1064,6 +1064,9 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int followUser(float cvYawAngle, float cvPitchAngle, float cvRadius) throws RemoteException {
+                if ( (PLUGGED & ( BatteryManager.BATTERY_PLUGGED_AC | BatteryManager.BATTERY_PLUGGED_USB | BatteryManager.BATTERY_PLUGGED_WIRELESS))>0 )
+                    return mMotionAPI.trackUserBridge(cvYawAngle, cvPitchAngle, cvRadius);
+                else
                 return mMotionAPI.followUserBridge(cvYawAngle, cvPitchAngle, cvRadius);
             }
 
@@ -1344,13 +1347,15 @@ public class MotionService extends Service implements SensorEventListener {
         this.initSensorManager();
     }
 
+    int PLUGGED;
     private BroadcastReceiver batteryInfoReceiver = new BroadcastReceiver(){
         @Override
         public void onReceive(Context ctxt, Intent intent) {
 
             String acOrUSB = "";
-            int plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED,0);
+            int plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
             int voltage = intent.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0);
+            PLUGGED = plugged;
 
             switch (plugged) {
                 case BatteryManager.BATTERY_PLUGGED_AC:

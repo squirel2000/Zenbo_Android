@@ -156,7 +156,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private final static int timeout_BaseCtrlMin = 200;
     private final float MinVelocity = 0.1f;
     private final static int timeout_NeckCtrl = 400;
-    private static float AvoidTargetX, AvoidTargetY;
     private float oldVelYaw = 0, oldVelPitch = 0, oldvl = 0, oldvr = 0;
 
     private static boolean docking_StatusBusy = true;
@@ -198,15 +197,16 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 result = sendCommand(cmdBytesToHex(e_CmdID.Vendor, new short[]{ 9<<8 | 2}));    // Release neck joints : 0x25, 2, 9 (Byte)
                 break;
             case e_MotorNo.ReleaseBase:
+                vx = wz = 0;
                 result = sendCommand(cmdBytesToHex(e_CmdID.Vendor, new short[]{ 9<<8 | 1}));    // Release base joints : 0x25, 1, 9
                 break;
             case e_MotorNo.AllWheel:
+                vx = wz = 0;
                 result = sendCommand(cmdBytesToHex(e_CmdID.WheelVelCtrl, new short[]{0, 0, (short) (stopTime * 1000), (short) (stopTime * 1000)} ));
                 break;
             case e_MotorNo.AllNeck:
                 result = sendCommand(cmdBytesToHex(e_CmdID.NeckVelCtrl, new short[]{0, 0, (short) (stopTime * 1000), (short) (stopTime * 1000)} ));
-                VelYaw = 0;
-                VelPitch = 0;
+                VelYaw = VelPitch = 0;
                 stopFlag = 1;
                 try {   // Update the current position for the neck joints
                     Thread.sleep((short) (stopTime * 1000));
@@ -1287,6 +1287,19 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return cmdHex;
     }
 
+
+    public int trackUserBridge(float cvYawAngle, float cvPitchAngle, float cvRadius) throws RemoteException {
+
+        String cmdTrackUser = followUser(cvYawAngle, cvPitchAngle, cvRadius, true);
+        // clear over current, temperature, and load flag
+        clearWheelProtectionFlag();
+        clearNeckProtectionFlag();
+        if (cmdTrackUser == null) {  // The cmd is the same with the previous once, so just ignore and pass it.
+            return e_rtn.Pass;
+        } else {
+            return sendCommand(cmdTrackUser);
+        }
+    }
     /**
      * Follow the user by moving the base instead of rotating its head
      *
@@ -1297,18 +1310,19 @@ public class MotionAPI extends Thread implements SensorEventListener {
      */
     public int followUserBridge(float cvYawAngle, float cvPitchAngle, float cvRadius) throws RemoteException {
 
-        String cmdFollowUser = followUser(cvYawAngle, cvPitchAngle, cvRadius);
+        String cmdFollowUser = followUser(cvYawAngle, cvPitchAngle, cvRadius, false);
         // clear over current, temperature, and load flag
         clearWheelProtectionFlag();
         clearNeckProtectionFlag();
-        if (cmdFollowUser == null) {  // The cmd is the same with the previous time, so just pass it.
+        if (cmdFollowUser == null) {  // The cmd is the same with the previous once, so just ignore and pass it.
             return e_rtn.Pass;
         } else {
             return sendCommand(cmdFollowUser);
         }
     }
 
-    private String followUser(float cvYawAngle, float cvPitchAngle, float cvRadius) {
+
+    private String followUser(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean ChargingFlag) {
 /*
         try {
 //            File dir = Environment.getExternalStorageDirectory();
@@ -1342,7 +1356,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         float[] minVel_followUser = {(float) Math.toRadians(minVelPitch_followUser), (float) Math.toRadians(minVelPitch_followUser), 0.001f, (float) Math.toRadians(3)};   // minVelPitch_followUser = 5 ~ 45 deg/sec
         float[] maxVel_followUser = {(float) Math.toRadians(maxVelPitch_followUser) * 5, (float) Math.toRadians(maxVelPitch_followUser), 0.500f, 0.500f};
         float[] Vel = {0, 0};                          // Vel = {vel, omega} = {m/s, rad/s}
-        float velYaw = 0, velPitch = 0;
+        float velYaw = 0, velPitch = 0, vl = 0, vr = 0, TranslationalVelocity = 0, AngularVelocity = 0;
 
         float Task_Velmax = 0.85f * Vmax;
         float Task_Omegamax = 1.143f * Vmax; // (rad/sec) Vmax/r
@@ -1352,23 +1366,25 @@ public class MotionAPI extends Thread implements SensorEventListener {
 //        float diffYaw = (cvYawAngle-SensorData[e_Sensor.NeckYawEnc]);
         cvYawAngle = Bound(cvYawAngle, (float) Math.toRadians(45), (float) Math.toRadians(-45));
         float diffYaw = (float) (0.735898 * Math.tanh(3 * (cvYawAngle - SensorData[e_Sensor.NeckYawEnc]) / 0.735898));
-//        if ( Math.abs(diffYaw) > ToleranceOfTrackFollowUser[0] )        velYaw = Bound( GainOfTrackFollowUser[0]*diffYaw, maxVel_followUser[0], -maxVel_followUser[0] );
         if (Math.abs(diffYaw) > ToleranceOfTrackFollowUser[0])
             velYaw = Bound(GainOfTrackFollowUser[0] * diffYaw, maxVel_followUser[0], -maxVel_followUser[0]);
         if (Math.abs(cvPitchAngle) > ToleranceOfTrackFollowUser[1])
             velPitch = Bound(GainOfTrackFollowUser[1] * cvPitchAngle, maxVel_followUser[1], -maxVel_followUser[1]);
+
+        // Calculate the translational and rotational speeds
+        if ( !ChargingFlag ) {
         if (Math.abs(cvRadius) > ToleranceOfTrackFollowUser[2])
             Vel[0] = Bound((float) (GainOfTrackFollowUser[2] * 2 * Task_Velmax * Math.sinh(3 * cvRadius / 3)), Task_Velmax, -Task_Velmax);    // Vel
         if (Math.abs(cvYawAngle) > ToleranceOfTrackFollowUser[3])
             Vel[1] = Bound((float) (GainOfTrackFollowUser[3] * 0.3927 * 0.1 * Math.sinh(4 * cvYawAngle / 0.3927)), Task_Omegamax, -Task_Omegamax);   // 3/180*pi = 0.052 (rad)
-//        if ( Math.abs(cvYawAngle) > ToleranceOfTrackFollowUser[3] )     Vel[1] = Bound( GainOfTrackFollowUser[3]*cvYawAngle, Vmax, -Vmax);   // 3/180*pi = 0.052 (rad)
 
         // Calculate the right and left wheel speed
-        float vl = Bound(Bound((Vel[0] - Vel[1] * WHEELBASEBy2_m), Vmax, -Vmax), oldvl + Amax * 0.1f, oldvl - Amax * 0.1f);      // maxVX = 500 mm/s, which should be modified
-        float vr = Bound(Bound((Vel[0] + Vel[1] * WHEELBASEBy2_m), Vmax, -Vmax), oldvr + Amax * 0.1f, oldvr - Amax * 0.1f);      //
+            vl = Bound(Bound((Vel[0] - Vel[1] * WHEELBASEBy2_m), Vmax, -Vmax), oldvl + Amax * 0.1f, oldvl - Amax * 0.1f);      // maxVX = 500 mm/s, which should be modified
+            vr = Bound(Bound((Vel[0] + Vel[1] * WHEELBASEBy2_m), Vmax, -Vmax), oldvr + Amax * 0.1f, oldvr - Amax * 0.1f);      //
         // convert to task space
-        float TranslationalVelocity = (vr + vl)/2;
-        float AngularVelocity = (vr - vl)/(2 * WHEELBASEBy2_m);
+            TranslationalVelocity = (vr + vl)/2;
+            AngularVelocity = (vr - vl)/(2 * WHEELBASEBy2_m);
+        }
 
         Log.i(TAG, String.format("followUser: %.3f (sec); cv = (%.3f, %.3f, %.3f); vel = (%.3f, %.3f, %.3f, %.3f); task = (%.3f, %.3f); Encoder = (%.3f, %.3f); Gain = (%.3f, %.3f)", SensorStatus[e_Status.TimeStamp] / 1000.0f, cvYawAngle, cvPitchAngle, cvRadius, velYaw, velPitch, vl, vr, Vel[0], Vel[1], SensorData[e_Sensor.NeckYawEnc], SensorData[e_Sensor.NeckPitchEnc], GainOfTrackFollowUser[0], GainOfTrackFollowUser[1]));
         // send the different command to MCU
@@ -1379,12 +1395,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
             oldvr = vr;
             byte[] CmdData = new byte[]{6, 12, 0, 2, 1, 0, 0, 0, 0, 0};
             try {
-                directSendBridge(0x1A, CmdData.length, CmdData);
+                directSendBridge(0x1A, CmdData.length, CmdData);    // What's the purpose?????
             } catch (RemoteException e) {
                 e.printStackTrace();
             }
             // e_MotorNo.followUser -> e_MotorNo.trackUser
-//            short[] targetPose = new short[]{(short) e_MotorNo.followUser, (short) (Math.toDegrees(velYaw) * 10), (short) (Math.toDegrees(velPitch) * 10), (short) (vl * 1000), (short) (vr * 1000)};   // w/o yaw joint
             short[] targetPose = new short[]{(short) e_MotorNo.followUser, (short) (Math.toDegrees(velYaw) * 10), (short) (Math.toDegrees(velPitch) * 10), (short) (TranslationalVelocity * 1000), (short) (Math.toDegrees(AngularVelocity)*10)};   // w/o yaw joint
             return cmdBytesToHex(e_CmdID.NeckJointCtrlTrk, targetPose);
         } else {

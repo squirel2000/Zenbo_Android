@@ -12,7 +12,7 @@ import com.asus.robot.motionservice.control.Class.SessionID;
 import com.asus.robot.motionservice.control.Class.SubmapID;
 import com.asus.robot.motionservice.control.Constant.e_AvoidMode;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
-import com.asus.robotmap.RobotMap;
+//import com.asus.robotmap.RobotMap;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -314,22 +314,22 @@ public class AstarPathPlanning {
         return result;
     }
 
-    private boolean checkBitmapExist(SubmapID mSubmap, SessionID mSession) throws IOException {
-
-        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mSubmap.ID) + "_" + Integer.toString(mSession.ID) + ".bmp";
-        File file = new File(FilePath);
-        if(!file.exists()){
-            Log.i(TAG,String.format("map does not exist in sdcard!"));
-            RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
-            mRobotMap.loadMapCreatedBySLAMService();
-            Log.i(TAG,String.format("All Session: %d, All SubmapKey: %d", mRobotMap.getAllSessionIds().size()-1, mRobotMap.getAllSubmapKeys(mRobotMap.getAllSessionIds().size()-1).size()));
-            Log.i(TAG,String.format("mSession.ID-1: %d, mSubmap.ID-1: %d", mSession.ID-1, mSubmap.ID-1));
-            Bitmap mBitmap = mRobotMap.getDilatedCorrectedOccupancyGrid(mSession.ID-1, mSubmap.ID-1);
-            return saveBitmapToBMP(mBitmap, FilePath);
-        }else{
-            return true;
-        }
-    }
+//    private boolean checkBitmapExist(SubmapID mSubmap, SessionID mSession) throws IOException {
+//
+//        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mSubmap.ID) + "_" + Integer.toString(mSession.ID) + ".bmp";
+//        File file = new File(FilePath);
+//        if(!file.exists()){
+//            Log.i(TAG,String.format("map does not exist in sdcard!"));
+//            RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
+//            mRobotMap.loadMapCreatedBySLAMService();
+//            Log.i(TAG,String.format("All Session: %d, All SubmapKey: %d", mRobotMap.getAllSessionIds().size()-1, mRobotMap.getAllSubmapKeys(mRobotMap.getAllSessionIds().size()-1).size()));
+//            Log.i(TAG,String.format("mSession.ID-1: %d, mSubmap.ID-1: %d", mSession.ID-1, mSubmap.ID-1));
+//            Bitmap mBitmap = mRobotMap.getDilatedCorrectedOccupancyGrid(mSession.ID-1, mSubmap.ID-1);
+//            return saveBitmapToBMP(mBitmap, FilePath);
+//        }else{
+//            return true;
+//        }
+//    }
 
     private boolean saveBitmapToBMP(Bitmap mBitmap, String FilePath) throws IOException {
 

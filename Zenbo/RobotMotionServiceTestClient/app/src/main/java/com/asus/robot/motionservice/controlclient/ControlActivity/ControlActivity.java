@@ -92,7 +92,7 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(R.layout.activity_control);
-
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         findView();
         bindServerService();
         setPermission();

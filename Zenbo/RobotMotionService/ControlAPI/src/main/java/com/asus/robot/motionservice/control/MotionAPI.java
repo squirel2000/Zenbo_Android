@@ -323,7 +323,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     public int ctrlBaseVel(float vx, float wz, float accTime) {      // { m/sec, rad/s }
-        float maxVX = 0.7f;   // 0.7 m/sec
+        float maxVX = 0.5f;   // 0.5 m/sec
         if (Math.abs(vx)>maxVX)                 vx = Math.signum(vx)*maxVX;
         if (Math.abs(wz)>maxVX/WHEELBASEBy2_m)  wz = Math.signum(wz)*maxVX/WHEELBASEBy2_m;
 
@@ -488,13 +488,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     private String ctrlBasePosition(short[] targetPose) {
-        float xSquare = (float) Math.pow(targetPose[0],2);
-        float ySquare = (float) Math.pow(targetPose[1],2);
-        float Distance = (float) Math.sqrt(xSquare + ySquare);
-        Distance = Distance*0.001f; // convert to m from mm
-        timeout_BaseCtrl  = Math.round(Distance*10/MinVelocity)*2;
-        if(timeout_BaseCtrl < timeout_BaseCtrlMin) timeout_BaseCtrl = timeout_BaseCtrlMin;
-        Log.i(TAG, String.format("ctrlBasePosition (X,Y,Theta,Time) = (%d, %d, %d, %d), Timeout(s): %.3f", targetPose[0], targetPose[1], targetPose[2], targetPose[3], (float)(timeout_BaseCtrl/10)));
+        float Distance = (float) Math.sqrt( Math.pow(targetPose[0],2) + Math.pow(targetPose[1],2) )* 0.001f;  // convert to m from mm
+        timeout_BaseCtrl  = Math.max(Math.round(Distance*10/MinVelocity)*2, timeout_BaseCtrlMin);
+        Log.i(TAG, String.format("ctrlBasePosition (X,Y,Theta,Time) = (%d, %d, %d, %d), Timeout(s): %f", targetPose[0], targetPose[1], targetPose[2], targetPose[3], (float)(timeout_BaseCtrl/10)));
         String cmdHex = cmdBytesToHex(e_CmdID.BasePosCtrl, targetPose);
         return cmdHex;
     }
@@ -1862,17 +1858,15 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     public int setOdometryBridge(float[] CmdData) throws RemoteException {
-        int CmdID = e_CmdID.SetOdometry, result = e_rtn.Initial;
-        result = sendCommand(setMCUPara(CmdID, (short) 0, (short) 0, CmdData));
+        int CmdID = e_CmdID.SetOdometry;
+        int result = sendCommand(setMCUPara(CmdID, (short) 0, (short) 0, CmdData));
         try {
             Thread.sleep(100); // communication time
         } catch (InterruptedException e) {
             e.printStackTrace();
         }
-        if ((SensorStatus[e_Status.BaseStatus] & e_Base.ErrSetOdometry) == e_Base.ErrSetOdometry) {
-            result = e_rtn.FailSetOdometry;
-        }
-        Log.i(TAG, String.format("setOdometry result: %d MobileStatus: %d", result, SensorStatus[e_Status.BaseStatus]));
+		
+        Log.i(TAG, String.format("setOdometry result: %d BaseStatus: %d", result, SensorStatus[e_Status.BaseStatus]));
         return result;
     }
 
@@ -2007,14 +2001,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return  >0 Pass; <0 Fail
      */
     private int checkLocomotionStatus() {
-        int status, count = 0;
+        int status = e_rtn.Initial, count = 0;
 
         do {
             try {
                 Thread.sleep(time_Sleep);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
             if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
                 status = e_rtn.FailDropIR_Lifted;     // All Drop_B60, Drop_L70 and Drop_R70 are detected.
             } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
@@ -2040,9 +2031,20 @@ public class MotionAPI extends Thread implements SensorEventListener {
             } else{
                 status = e_rtn.Pass;
             }
-            count++;
-        } while ((count < timeout_BaseCtrl) && (SensorStatus[e_Status.BaseStatus] & e_Base.Busy)>0 && status>=0);
 
+                // To check if the Drop IR sensor triggered is false alarm.
+                if ( status == e_rtn.FailDropIR_Lifted || status== e_rtn.FailDropIR_LR70 || status == e_rtn.FailDropIR_R70 || status == e_rtn.FailDropIR_L70 ) {
+                    int OldDropIRFlag = SensorStatus[e_Status.DropIRFlag];
+                    Thread.sleep(100);  // Since the update rate of drop IR sensors is 50 msec, so delay 100 msec and retrieve the status again for double confirm
+                    Log.i(TAG, String.format("checkLocomotionStatus: status = %d, OldDropIRFlag = %d, NewDropIRFlag (100 msec) = %d", status, OldDropIRFlag, SensorStatus[e_Status.DropIRFlag]));
+                }
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+            count++;
+        } while ((count < timeout_BaseCtrl) && (SensorStatus[e_Status.BaseStatus] & e_Base.Busy)>0 && status>e_rtn.Initial);
+
+        // Check and analyze the status
         if (count == timeout_BaseCtrl) {
             try {
                 Stop(e_MotorNo.AllWheel, 0.1f);
@@ -2051,11 +2053,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }
             Log.i(TAG,String.format("Time out BaseStatus: %d, OverCurrent: %d", SensorStatus[e_Status.BaseStatus], SensorStatus[e_Status.CurrentFlag]));
             status = e_rtn.FailTimeout;
-        }
-        if ((SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0) {
+        } else if ((SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0) {
             status = e_rtn.Avoidance;
+        } else if ((SensorStatus[e_Status.BaseStatus] & e_Base.AntiDrop) > 0) {
+            status = e_rtn.AntiDrop;
         }
-        Log.i(TAG, String.format("SensorStatus[e_Status.BaseStatus] %d ; checkLocoMotionStatus return: %d", SensorStatus[e_Status.BaseStatus], status));
+        Log.i(TAG, String.format("checkLocoMotionStatus : BaseStatus = %d ; return = %d", SensorStatus[e_Status.BaseStatus], status));
         return status;
     }
 

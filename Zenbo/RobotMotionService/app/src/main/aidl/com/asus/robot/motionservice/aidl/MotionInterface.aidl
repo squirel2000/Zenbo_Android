@@ -95,4 +95,8 @@ interface MotionInterface {
       * where the starting pose (ixA, iyA, ithetaA) is located in SubmapA in SessionA, and the target pose (ixB, iyB, ithetaB) is located in SubmapB in SessionB.
       */
      int goFromAToBSubmap(in int SessionA, in int SubmapA, in float ixA, in float iyA, in float ithetaA, in int SessionB, in int SubmapB, in float ixB, in float iyB, in float ithetaB);
+     /**
+      *  Drive the robot to a given translational velocity (vx) and rotational speed (wz) within an interval (time)
+      */
+     int ctrlBaseVel(in float vx, in float wz, in float time);
  }

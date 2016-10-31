@@ -301,9 +301,19 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                         e.printStackTrace();
                     }
 
-                    // relMove
+                    // relMove, backward
                     try {
                         mControlInterface.relMoveTo(-1.0f, 0.0f, 0.0f, 0.0f);
+                        Thread.sleep(200);
+                    } catch (RemoteException e) {
+                        e.printStackTrace();
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                    }
+
+                    // relMove, forward
+                    try {
+                        mControlInterface.relMoveTo(1.0f, 0.0f, 0.0f, 0.0f);
                         Thread.sleep(200);
                     } catch (RemoteException e) {
                         e.printStackTrace();
@@ -376,6 +386,16 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                     // relMove
                     try {
                         mControlInterface.relMoveTo(-1.0f, 0.0f, 0.0f, 0.0f);
+                        Thread.sleep(200);
+                    } catch (RemoteException e) {
+                        e.printStackTrace();
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                    }
+
+                    // relMove, forward
+                    try {
+                        mControlInterface.relMoveTo(1.0f, 0.0f, 0.0f, 0.0f);
                         Thread.sleep(200);
                     } catch (RemoteException e) {
                         e.printStackTrace();

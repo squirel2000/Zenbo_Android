@@ -11,17 +11,7 @@
         android:orientation="vertical"
         android:paddingTop="20dp">
 
-        <Button
-            android:text="CES Motion Test (50cm/s)"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:id="@+id/btnCESMotionTest50"/>
 
-        <Button
-            android:text="CES Motion Test (30cm/s)"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:id="@+id/btnCESMotionTest30"/>
 
         <TextView
             android:layout_width="match_parent"
@@ -64,6 +54,18 @@
                 android:src="@drawable/up_left"
                 android:id="@+id/btnMETestCCW"
                 android:layout_weight="1" />
+
+            <Button
+                android:text="CES Motion Test (50cm/s)"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:id="@+id/btnCESMotionTest50"/>
+
+            <Button
+                android:text="CES Motion Test (30cm/s)"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:id="@+id/btnCESMotionTest30"/>
         </TableRow>
 
         <TextView
@@ -725,7 +727,6 @@
         </TableRow>
 
     </LinearLayout>
-
 
 
 </FrameLayout>

@@ -68,7 +68,6 @@ public class MotionService extends Service implements SensorEventListener {
 
     // AC Flag
     public boolean ACFlag = false;
-
     // Mobile neck remote control
     public static float yawVel = 0, pitchVel = 0;
     public final static int UP = 1, DOWN = 2, LEFT = 3, RIGHT = 4;

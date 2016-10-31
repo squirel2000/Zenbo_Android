@@ -37,6 +37,7 @@ public class e_rtn {
     public static final int FailDropIR_LR70 = -115;
     public static final int FailDropIR_Lifted = -116;    // B60, R70 and L70 are detected at the same time
     public static final int FailDropIR_RecoverFail = -117;
+    public static final int FailDropIR_LR45 = -118;
 
     // ctrlBaseSP
     public static final int ExceedVelBound = -36;  // may cause time longer

@@ -1008,7 +1008,7 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int absMoveTo(float absX, float absY, float absTheta, float Time) throws RemoteException {
-                return mMotionAPI.absMoveToBridge(absX, absY, absTheta,Time);
+                return mMotionAPI.absMoveToBridge2(absX, absY, absTheta,Time);
             }
 
             /**
@@ -1024,7 +1024,6 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int goFromAToB(float ixA,float iyA, float ithetaA, float ixB, float iyB, float ithetaB) throws RemoteException {
-                firstLaunch();
                 int result = mMotionAPI.goFromAToBBridge(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
                 return result;
             }
@@ -1336,7 +1335,7 @@ public class MotionService extends Service implements SensorEventListener {
     @Override
     public void onCreate() {
         super.onCreate();
-        // firstLaunch();
+        firstLaunch();
         Log.i(TAG, "--onCreate()-->");
         mHandler.sendEmptyMessage(MotionAPI.BUMP_SENSOR);
         // noinspection ResourceType

@@ -79,7 +79,7 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
     int i = 0, j = 0, x = 0, y = 0, xdx = 0, ydy = 0;
     char c;
     int gridPath[512], gridPoint = 0;
-    int ResetStartPoint = -256, EndPointOutOfMap = -257, ResetEndPoint = -258, StartPointOutOfMap = -259;
+    int ResetStartPoint = -20, EndPointOutOfMap = -22, ResetEndPoint = -19, StartPointOutOfMap = -23;
     static int result[3] = {0, 0, 0};
     pqi = 0;
 

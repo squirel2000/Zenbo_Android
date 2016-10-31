@@ -16,7 +16,6 @@ import android.view.ViewDebug;
 import com.asus.android.robot.RobotControlManager;
 import com.asus.robot.motionservice.control.Class.Path2D;
 import com.asus.robot.motionservice.control.Class.Pose2D;
-import com.asus.robot.motionservice.control.Class.Section;
 import com.asus.robot.motionservice.control.Class.SessionID;
 import com.asus.robot.motionservice.control.Class.SubmapID;
 import com.asus.robot.motionservice.control.Constant.e_AvoidMode;
@@ -675,7 +674,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private int goFromAToBSubmap(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB, boolean execute) throws RemoteException {
         Pose2D PoseA = new Pose2D(ixA, iyA, ithetaA);   // (m, m, rad)
         Pose2D PoseB = new Pose2D(ixB, iyB, ithetaB);
-//        AstarPathPlanning AstarPathPlanning = new AstarPathPlanning(new SessionID(iSessionA), new SubmapID(iSubmapA), PoseA, new SessionID(iSessionB), new SubmapID(iSubmapB), PoseB);
         mAstarPathPlanning.setAstarPathPlanning(new SessionID(iSessionA), new SubmapID(iSubmapA), PoseA, new SessionID(iSessionB), new SubmapID(iSubmapB), PoseB);
         int result = e_rtn.Initial;
         while ( result == e_rtn.Initial || result == e_rtn.FailObstacle ) {
@@ -974,6 +972,27 @@ public class MotionAPI extends Thread implements SensorEventListener {
 //        }
 //    }
 
+    public int absMoveToBridge(float absX, float absY, float absTheta, float Time) throws RemoteException{
+        return absMoveTo(absX, absY, absTheta, Time);
+    }
+
+    private int absMoveTo (float absX, float absY, float absTheta, float Time) throws RemoteException{
+        int result = e_rtn.Initial;
+        float OdometryX = SensorData[e_Sensor.Odometry_X];
+        float OdometryY = SensorData[e_Sensor.Odometry_Y];
+        float OdometryTheta = SensorData[e_Sensor.Odometry_Theta];
+        float relX = (float) ((absX - OdometryX)*Math.cos(OdometryTheta) + (absY - OdometryY)*Math.sin(OdometryTheta));
+        float relY = (float) ((absY - OdometryY)*Math.cos(OdometryTheta) - (absX - OdometryX)*Math.sin(OdometryTheta));
+        float relTheta = absTheta - OdometryTheta;
+        Log.i(TAG,String.format("OdometryX: %.3f, OdometryY: %.3f, OdometryTheta: %.3f",OdometryX, OdometryY, Math.toDegrees(OdometryTheta)));
+        if(Time > 0){
+            result = basePosCtrlBridge(relX, relY, relTheta, Time);
+        }else{
+            result = relMoveToBridge(relX, relY, relTheta);
+
+        }
+        return result;
+    }
 
     public int createDummyCoordinateBridge(boolean DummyCoordinate){
         return createDummyCoordinate(DummyCoordinate);
@@ -983,7 +1002,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             DummyOdometryX = SensorData[e_Sensor.Odometry_X];
             DummyOdometryY = SensorData[e_Sensor.Odometry_Y];
             DummyOdometryTheta = SensorData[e_Sensor.Odometry_Theta];
-            Log.i(TAG,String.format("Dummy Coordinate(%.1f, %.1f, %.1f)",DummyOdometryX, DummyOdometryY, DummyOdometryTheta));
+            Log.i(TAG,String.format("Dummy Coordinate(%.3f, %.3f, %.3f)",DummyOdometryX, DummyOdometryY, DummyOdometryTheta));
         }else{
             DummyOdometryX = 0;
             DummyOdometryY = 0;
@@ -992,12 +1011,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return e_rtn.Pass;
     }
 
-
-    public int absMoveToBridge(float absX, float absY, float absTheta, float Time) throws RemoteException{
-        return absMoveTo(absX, absY, absTheta, Time);
+    public int absMoveToBridge2(float absX, float absY, float absTheta, float Time) throws RemoteException{
+        return absMoveTo2(absX, absY, absTheta, Time);
     }
 
-    private int absMoveTo (float absX, float absY, float absTheta, float Time) throws RemoteException{
+    private int absMoveTo2 (float absX, float absY, float absTheta, float Time) throws RemoteException{
         int result = e_rtn.Initial;
         float OdometryX = SensorData[e_Sensor.Odometry_X];
         float OdometryY = SensorData[e_Sensor.Odometry_Y];
@@ -1008,8 +1026,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
         float relX = (float) ((tempX - OdometryX)*Math.cos(OdometryTheta) + (tempY - OdometryY)*Math.sin(OdometryTheta));
         float relY = (float) ((tempY - OdometryY)*Math.cos(OdometryTheta) - (tempX - OdometryX)*Math.sin(OdometryTheta));
         float relTheta = tempTheta - OdometryTheta;
-        Log.i(TAG,String.format("absMoveTo(tempX, tempY, tempTheta, relX, relY, relTheta) = (%.2f, %.2f, %.2f, %.2f, %.2f, %.2f)",tempX, tempY, Math.toDegrees(tempTheta), relX, relY, Math.toDegrees(relTheta)));
-        Log.i(TAG,String.format("absMoveTo(%3.1f, %3.1f, %3.1f)",tempX, tempY, Math.toDegrees(tempTheta)));
+        Log.i(TAG,String.format("absMoveTo(tempX, tempY, tempTheta, relX, relY, relTheta) = (%.3f, %.3f, %.3f, %.3f, %.3f, %.3f)",tempX, tempY, Math.toDegrees(tempTheta), relX, relY, Math.toDegrees(relTheta)));
+        Log.i(TAG,String.format("absMoveTo(%3.3f, %3.3f, %3.3f)",tempX, tempY, Math.toDegrees(tempTheta)));
         if(Time > 0){
             result = basePosCtrlBridge(relX, relY, relTheta, Time);
         }else{
@@ -1987,31 +2005,31 @@ public class MotionAPI extends Thread implements SensorEventListener {
         do {
             try {
                 Thread.sleep(time_Sleep);
-            if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
-                status = e_rtn.FailDropIR_Lifted;     // All Drop_B60, Drop_L70 and Drop_R70 are detected.
-            } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
-                status = e_rtn.FailDropIR_LR70;     // Both Drop_L70 and Drop_R70 are detected.
-//            } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60)>0 ) {
-//                status = e_rtn.FailDropIR_B60;
-            } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 ) {
-                status = e_rtn.FailDropIR_R70;
-            } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
-                status = e_rtn.FailDropIR_L70;
-            } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_R) > 0) {
-                status = e_rtn.OverCurrent_Wheel_R;
-            } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_L) > 0) {
-                status = e_rtn.OverCurrent_Wheel_L;
-            } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OL_Wheel_R) > 0){
-                status = e_rtn.OverLoad_Wheel_R;
-            } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OL_Wheel_L) > 0){
-                status = e_rtn.OverLoad_Wheel_L;
-            } else if((SensorStatus[e_Status.TempFlag] & e_Status.OT_Wheel_R) > 0) {
-                status = e_rtn.OverTemperature_Wheel_R;
-            } else if((SensorStatus[e_Status.TempFlag] & e_Status.OT_Wheel_L) > 0) {
-                status = e_rtn.OverTemperature_Wheel_L;
-            } else{
-                status = e_rtn.Pass;
-            }
+                if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
+                    status = e_rtn.FailDropIR_Lifted;     // All Drop_B60, Drop_L70 and Drop_R70 are detected.
+                } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
+                    status = e_rtn.FailDropIR_LR70;     // Both Drop_L70 and Drop_R70 are detected.
+    //            } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60)>0 ) {
+    //                status = e_rtn.FailDropIR_B60;
+                } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 ) {
+                    status = e_rtn.FailDropIR_R70;
+                } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
+                    status = e_rtn.FailDropIR_L70;
+                } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_R) > 0) {
+                    status = e_rtn.OverCurrent_Wheel_R;
+                } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_L) > 0) {
+                    status = e_rtn.OverCurrent_Wheel_L;
+                } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OL_Wheel_R) > 0){
+                    status = e_rtn.OverLoad_Wheel_R;
+                } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OL_Wheel_L) > 0){
+                    status = e_rtn.OverLoad_Wheel_L;
+                } else if((SensorStatus[e_Status.TempFlag] & e_Status.OT_Wheel_R) > 0) {
+                    status = e_rtn.OverTemperature_Wheel_R;
+                } else if((SensorStatus[e_Status.TempFlag] & e_Status.OT_Wheel_L) > 0) {
+                    status = e_rtn.OverTemperature_Wheel_L;
+                } else{
+                    status = e_rtn.Pass;
+                }
                 // To check if the Drop IR sensor triggered is false alarm.
                 if ( status == e_rtn.FailDropIR_Lifted || status== e_rtn.FailDropIR_LR70 || status == e_rtn.FailDropIR_R70 || status == e_rtn.FailDropIR_L70 ) {
                     int OldDropIRFlag = SensorStatus[e_Status.DropIRFlag];

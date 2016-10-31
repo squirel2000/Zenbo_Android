@@ -93,9 +93,6 @@ public class AstarPathPlanning {
     private List<Section> shortestPath(SessionID sessionA, SubmapID submapA, Pose2D PoseA, SessionID sessionB, SubmapID submapB, Pose2D PoseB) {
         Log.i(TAG, "API, shortestPath, provided by CV team.");
         List<Section> arrSection = new ArrayList<>();
-//        arrSection.add(new Section(new SessionID(1), new SubmapID(1), new Pose2D(3.00f, 3.00f, (float) Math.toRadians(0)), new Pose2D(2.55f, 0.35f, (float) Math.toRadians(-45))));
-//        arrSection.add(new Section(new SessionID(1), new SubmapID(2), new Pose2D(0.55f, 2.00f, (float) Math.toRadians(90)), new Pose2D(5.45f, 2.00f, (float) Math.toRadians(90))));
-//        arrSection.add(new Section(new SessionID(1), new SubmapID(3), new Pose2D(3.95f, 2.25f, (float) Math.toRadians(-60)), new Pose2D(2.00f, 2.00f, (float) Math.toRadians(0))));
         arrSection.add(new Section(new SessionID(1), new SubmapID(1), new Pose2D(3.00f, 3.00f, (float) Math.toRadians(0)), new Pose2D(2.55f, 0.35f, (float) Math.toRadians(-45))));
         arrSection.add(new Section(new SessionID(1), new SubmapID(2), new Pose2D(0.55f, 2.00f, (float) Math.toRadians(90)), new Pose2D(5.45f, 2.00f, (float) Math.toRadians(90))));
         arrSection.add(new Section(new SessionID(1), new SubmapID(3), new Pose2D(3.95f, 2.25f, (float) Math.toRadians(-60)), new Pose2D(2.00f, 2.00f, (float) Math.toRadians(0))));
@@ -123,24 +120,15 @@ public class AstarPathPlanning {
             }
         } else {    // Pass through more than 2 sub-maps
 //            List<Section> arrSection = shortestPath(SessionA, SubmapA, start, SessionB, SubmapB, target);
-            Log.i(TAG,String.format("create RobotMap"));
             RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
             mRobotMap.loadMapCreatedBySLAMService();
-            Log.i(TAG,String.format("before computePathSections"));
-//            if(mRobotMap.includeDoorLabelsToMap())
             List<Section> arrSection = PathSection2Section(mRobotMap.computePathSections(SessionA.ID, SubmapA.ID, Pose2D2Motion2DPose(start), SessionB.ID, SubmapB.ID, Pose2D2Motion2DPose(target)));
             for(int i = 0;i < arrSection.size(); i++){
                 Log.i(TAG,String.format("arrSection(%d): StartPose(%3.3f, %3.3f, %3.3f) and TargetPose(%3.3f, %3.3f, %3.3f)", i, arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
                         , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
             }
-            Log.i(TAG,String.format("after computePathSections"));
             // Modified arrSection here
             arrSection = getCorrectedDoorOrientation(arrSection);
-//            for(int i = 0;i < arrSection.size(); i++){
-//                Log.i(TAG,String.format("arrSection(%d): StartPose(%3.3f, %3.3f, %3.3f) and TargetPose(%3.3f, %3.3f, %3.3f)", i, arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
-//                        , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
-//            }
-//            result = e_rtn.Pass;
             result = calculateRelSegPath(arrSection);
         }
 
@@ -184,14 +172,14 @@ public class AstarPathPlanning {
                     if(mArrSection.get(i).start.theta > 2*Math.PI){
                         mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta - 2*Math.PI);
                     }
-                    Log.i(TAG,String.format("StartPose.theta is wrong! It should be %3.3f", mArrSection.get(i).start.theta));
+                    Log.i(TAG,String.format("Submap_%d_%d: StartPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).start.theta));
                 }
                 if(result[2] != 1 && i < mArrSection.size()-1){
                     mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta + Math.PI);
                     if(mArrSection.get(i).target.theta > 2*Math.PI){
                         mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta - 2*Math.PI);
                     }
-                    Log.i(TAG,String.format("TargetPose.theta is wrong! It should be %3.3f", mArrSection.get(i).target.theta));
+                    Log.i(TAG,String.format("Submap_%d_%d: TargetPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).target.theta));
                 }
             }
         }
@@ -397,8 +385,7 @@ public class AstarPathPlanning {
             RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
             mRobotMap.loadMapCreatedBySLAMService();
             Log.i(TAG,String.format("All Session: %d, All SubmapKey: %d", mRobotMap.getAllSessionIds().size()-1, mRobotMap.getAllSubmapIds(mRobotMap.getAllSessionIds().size()-1).size()));
-            Log.i(TAG,String.format("mSession.ID-1: %d, mSubmap.ID-1: %d", mSession.ID-1, mSubmap.ID-1));
-            Bitmap mBitmap = mRobotMap.getDilatedCorrectedOccupancyGrid(mSession.ID-1, mSubmap.ID-1);
+            Bitmap mBitmap = mRobotMap.getDilatedCorrectedOccupancyGrid(mSession.ID, mSubmap.ID);
             return saveBitmapToBMP(mBitmap, FilePath);
         }else{
             return true;

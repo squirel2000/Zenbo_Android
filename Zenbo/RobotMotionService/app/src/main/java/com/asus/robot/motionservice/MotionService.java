@@ -1330,6 +1330,7 @@ public class MotionService extends Service implements SensorEventListener {
 
             String acOrUSB = "";
             int plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED,0);
+            int voltage = intent.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0);
 
             switch (plugged) {
                 case BatteryManager.BATTERY_PLUGGED_AC:
@@ -1346,8 +1347,11 @@ public class MotionService extends Service implements SensorEventListener {
                     break;
             }
 
-            Log.i(TAG, String.format("Battery status: %s %b", acOrUSB, ACFlag));
-
+            try {
+                mMotionAPI.requestBatteryInfo(acOrUSB, ACFlag, voltage);
+            } catch (RemoteException e) {
+                e.printStackTrace();
+            }
         }
     };
 

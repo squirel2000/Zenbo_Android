@@ -378,17 +378,22 @@ public class AstarPathPlanning {
 
     private boolean checkBitmapExist(SubmapID mSubmap, SessionID mSession) throws IOException {
 
-        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mSession.ID) + "_" + Integer.toString(mSubmap.ID) + ".bmp";
-        File file = new File(FilePath);
-        if(!file.exists()){
-            Log.i(TAG,String.format("map does not exist in sdcard!"));
-            RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
-            mRobotMap.loadMapCreatedBySLAMService();
-            Log.i(TAG,String.format("All Session: %d, All SubmapKey: %d", mRobotMap.getAllSessionIds().size()-1, mRobotMap.getAllSubmapIds(mRobotMap.getAllSessionIds().size()-1).size()));
-            Bitmap mBitmap = mRobotMap.getDilatedCorrectedOccupancyGrid(mSession.ID, mSubmap.ID);
-            return saveBitmapToBMP(mBitmap, FilePath);
+        RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
+        mRobotMap.loadMapCreatedBySLAMService();
+        // check sessionID and submapID are smaller than last sessionID and submapID
+        if(mSession.ID > mRobotMap.getAllSessionIds().size() || mSubmap.ID > mRobotMap.getAllSubmapIds(mRobotMap.getAllSessionIds().size()).size()){
+            return false;
         }else{
-            return true;
+            String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mSession.ID) + "_" + Integer.toString(mSubmap.ID) + ".bmp";
+            File file = new File(FilePath);
+            if(!file.exists()){
+                Log.i(TAG,String.format("map does not exist in sdcard!"));
+                Log.i(TAG,String.format("All Session: %d, All SubmapKey: %d", mRobotMap.getAllSessionIds().size()-1, mRobotMap.getAllSubmapIds(mRobotMap.getAllSessionIds().size()-1).size()));
+                Bitmap mBitmap = mRobotMap.getDilatedCorrectedOccupancyGrid(mSession.ID, mSubmap.ID);
+                return saveBitmapToBMP(mBitmap, FilePath);
+            }else{
+                return true;
+            }
         }
     }
 

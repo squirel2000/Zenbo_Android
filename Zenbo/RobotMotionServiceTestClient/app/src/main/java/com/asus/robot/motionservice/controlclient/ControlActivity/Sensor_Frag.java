@@ -222,7 +222,7 @@ public class Sensor_Frag extends Fragment {
 //                            " RSYaw: %3.2f(deg), RSPitch: %3.2f(deg), RSLeftWheel: %1.2f(m/s), RSRightWheel: %1.2f(m/s)\n" +
 //                            " PWMYaw: %4.0f(count), PWMPitch: %4.0f(count), PWMLeftWheel: %4.0f(count), PWMRightWheel: %4.0f(count)\n" +
                             " FW.No: %.0f.%.0f.%.0f.%.0f, Limit: %.0f.%.0f.%.0f.%.0f.%.0f.%.0f, Offset: %.0f.%.0f.%.0f.%.0f, PID: %.0f.%.0f.%.0f.%.0f.%.0f.%.0f.%.0f.%.0f\n",
-                    (float) mSensorStatus[e_Status.TimeStamp] * 0.001f,
+                    mSensorData[e_Sensor.TimeStamp],
                     mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.DropIRFlag], mSensorStatus[e_Status.SonarFlag], mSensorStatus[e_Status.TempFlag], mSensorStatus[e_Status.NeckStatus], mSensorStatus[e_Status.BaseStatus], mSensorStatus[e_Status.BatteryStatus], mSensorStatus[e_Status.DockingStatus], mSensorStatus[e_Status.NeckBufferFlag], mSensorStatus[e_Status.ExceedVelBound],
                     Math.toDegrees(mSensorData[e_Sensor.LeftWheelEnc]), Math.toDegrees(mSensorData[e_Sensor.RightWheelEnc]), Math.toDegrees(mSensorData[e_Sensor.NeckYawEnc]), Math.toDegrees(mSensorData[e_Sensor.NeckPitchEnc]),
                     mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]), mSensorData[e_Sensor.AvoidTarget_X], mSensorData[e_Sensor.AvoidTarget_Y],

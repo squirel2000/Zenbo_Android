@@ -4,6 +4,7 @@ import android.util.Log;
 
 import com.asus.robot.motionservice.controlclient.constant.e_Sensor;
 import com.asus.robot.motionservice.controlclient.constant.e_Status;
+import com.asus.robot.motionservice.controlclient.constant.e_rtn;
 
 /**
  * Created by TingYing_Wu on 2016/10/13.
@@ -51,7 +52,24 @@ public class BumpDetection {
             );
             Log.i(TAG, SensorInfo);
         }
+    }
 
+    public void Calculation(int[] mSensorStatus, float[] mSensorData) {
+        int Status = e_rtn.Initial;
+
+        if ( checkKidnap(mSensorData) ) {
+            Status = e_rtn.BumpDetect_Kidnap;
+        } else if (  ) {
+
+        }
+
+    }
+
+
+    float DropIR_Dist_Kidnap = 150;     // mm
+    private boolean checkKidnap(float[] mSensorData) {
+        if ( mSensorData[e_Sensor.DropIR_Dist_L70]> DropIR_Dist_Kidnap && mSensorData[e_Sensor.DropIR_Dist_R70]> DropIR_Dist_Kidnap && mSensorData[e_Sensor.DropIR_Dist_B60]> DropIR_Dist_Kidnap )
+            return true;
     }
 
 }

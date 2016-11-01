@@ -87,4 +87,9 @@ public class e_rtn {
     public static final int OverLoad_Neck_Pitch = -77;
     public static final int OverLoad_Neck_Yaw = -78;
 
+
+
+    // BumpDetection
+    public static final int BumpDetect_Kidnap = -500;
+
 }

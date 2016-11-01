@@ -665,12 +665,17 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
     private View.OnClickListener mBtnPathFindingOnClick = new View.OnClickListener() {
         @Override
         public void onClick(View v) {
+            final int iSessionA = 99;
+            final int iSubmapA = 99;
             final float ixA = Float.parseFloat(mEdt_xA.getText().toString());   // Integer.parseInt
             final float iyA = Float.parseFloat(mEdt_yA.getText().toString());
             final float ithetaA = (float) Math.toRadians(Float.parseFloat(mEdt_thetaA.getText().toString()));
+            final int iSessionB = 99;
+            final int iSubmapB = 99;
             final float ixB = Float.parseFloat(mEdt_xB.getText().toString());
             final float iyB = Float.parseFloat(mEdt_yB.getText().toString());
             final float ithetaB = (float) Math.toRadians(Float.parseFloat(mEdt_thetaB.getText().toString()));
+            final boolean execute = true;
             Toast.makeText(ControlActivity3.this, String.format("Find path from (%3.1f m, %3.1f m, %3.1f deg) to (%3.1f m, %3.1f m, %3.1f deg)", ixA, iyA, Math.toDegrees(ithetaA), ixB, iyB, Math.toDegrees(ithetaB)), Toast.LENGTH_LONG).show();
 
             new Thread(new Runnable() {

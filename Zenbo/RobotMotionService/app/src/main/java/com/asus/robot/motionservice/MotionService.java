@@ -811,15 +811,13 @@ public class MotionService extends Service implements SensorEventListener {
              *
              * @param vx translational velocity (0.01 m/sec)
              * @param wz (0.01 rad/sec)
-             * @param time interval for speeding up to the target velocities
+             * @param acceleration interval for speeding up to the target velocities
              * @return
              */
             @Override
             public int ctrlBaseVel(float vx, float wz, float time) throws RemoteException {
                 return mMotionAPI.ctrlBaseVelBridge(vx, wz, time);
             }
-
-
         };
     }
 
@@ -920,7 +918,7 @@ public class MotionService extends Service implements SensorEventListener {
              *
              * @param vx translational velocity (0.01 m/sec)
              * @param wz (0.01 rad/sec)
-             * @param time interval for speeding up to the target velocities
+             * @param acceleration interval for speeding up to the target velocities
              * @return
              */
             @Override
@@ -992,6 +990,11 @@ public class MotionService extends Service implements SensorEventListener {
                 return mMotionAPI.relMoveToPolarBridge(relRho, relAlpha, relBeta);
             }
 
+            @Override
+            public int createDummyCoordinate(boolean DummyCoordinate) throws RemoteException {
+                return mMotionAPI.createDummyCoordinateBridge(DummyCoordinate);
+            }
+
             /**
              * Move to a certain position according to the coordinate where Zenbo locates for minimizing the accumulated error.
              * @param absX the position (m) in x-axis direction of the Zenbo's coordinate
@@ -1003,7 +1006,7 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int absMoveTo(float absX, float absY, float absTheta, float Time) throws RemoteException {
-                return mMotionAPI.absMoveToBridge(absX, absY, absTheta,Time);
+                return mMotionAPI.absMoveToBridge2(absX, absY, absTheta,Time);
             }
 
             /**
@@ -1019,8 +1022,13 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int goFromAToB(float ixA,float iyA, float ithetaA, float ixB, float iyB, float ithetaB) throws RemoteException {
-                // firstLaunch();
                 int result = mMotionAPI.goFromAToBBridge(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
+                return result;
+            }
+
+            @Override
+            public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB, boolean execute) throws RemoteException {
+                int result = mMotionAPI.goFromAToBSubmapBridge(SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB, execute);
                 return result;
             }
 

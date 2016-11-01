@@ -139,7 +139,7 @@ std::vector< std::vector<int> > readIn2dData(const char* filename)
     /* Function takes a char* filename argument and returns a 2D dynamic array containing the data
     */
     std::vector< std::vector<int> > table;
-    bitmap_image image(_FilePath);
+    bitmap_image image(filename);
     /*  open file  */
 
     if (!image) {

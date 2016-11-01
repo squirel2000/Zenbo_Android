@@ -399,23 +399,21 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                             mControlInterface.setBaseVelocity(0.3f);
                             mControlInterface.relMoveTo(-0.1f, 0, (float) Math.toRadians(90), 0);
                             Thread.sleep(1000);
-                            mControlInterface.resetOdometry( 1.3f, targetPoseB[1], 0 );
+                            mControlInterface.resetOdometry( targetPoseA[0], targetPoseB[1], 0 );
                             msgs_QTRBase = String.format("Recover from FailTimeout or ResetStartPoint state at (%.3f, %.3f, 0)", targetPoseA[0], targetPoseB[1]);
                             msgs = msgs_QTRBase + " ; " + msgs_QTRNeck;
                             activity.runOnUiThread(updateThread);
                             Log.i(TAG, msgs);
-                        } else if ( result == e_rtn.FailObstacle ) {
-                            msgs_QTRBase = "Zenbo is stopped due to the StopCondition -> Check A and B locations";
-                            msgs = msgs_QTRBase + " ; " + msgs_QTRNeck;
-                            activity.runOnUiThread(updateThread);
-                            Log.i(TAG, msgs);
-                            break;
-                        } else if ( result == e_rtn.FailLoadMap) {
-                            msgs_QTRBase = String.format("Error(%d): Fail to load map.bmp, and please check the map.", result);
+                        } else if ( result == e_rtn.FailLoadMap || result == e_rtn.FailObstacle ) {
+                            msgs_QTRBase = String.format("Error(%d): Fail to load map.bmp / fail to avoid obstacle.", result);
                             msgs = msgs_QTRBase + " ; " + msgs_QTRNeck;
                             activity.runOnUiThread(updateThread);
                             Log.i(TAG, String.format("Stop QTR at %d times with ", QTRCount) + msgs);
+                            break;
                         } else {    // result < 0
+                            QTRCount--;
+                            enableAntiDropping(true);
+                            mControlInterface.resetOdometry( targetPoseA[0], targetPoseB[1], 0);
                             msgs_QTRBase = String.format("QTR testing is failed with error code: %d", result);
                             msgs = msgs_QTRBase + " ; " + msgs_QTRNeck;
                             activity.runOnUiThread(updateThread);
@@ -719,10 +717,6 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
 
                 try {
                     msgs = String.format("Go Away Docking Station:");
-
-                    byte[] iCmdData = {00, 00};    // 00: Disable the Docking Charger
-                    mControlInterface.directSend(e_CmdID.DockingChargingCtrl, iCmdData.length, iCmdData);
-
                     activity.runOnUiThread(updateThread);
                     mControlInterface.goBackAwayStation(e_Docking.Mode_Away);
                 } catch (RemoteException e) {
@@ -752,19 +746,6 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                         msgs = String.format("Retry Near-Field Docking more than 3 times ...");
                     } else {
                         msgs = String.format("Near-Field searching algorithm with Result: %d ", result );
-
-                        if ( result==e_rtn.Pass ) {
-                            byte[] iCmdData = {01, 00};    // 01: Enable the Docking Charger
-                            mControlInterface.directSend(e_CmdID.DockingChargingCtrl, iCmdData.length, iCmdData);
-                            try {
-                                Thread.sleep(4000);
-                            } catch (InterruptedException e) {
-                                e.printStackTrace();
-                            }
-                            iCmdData = new byte[] {00, 00};    // 00: Disable the Docking Charger
-                            mControlInterface.directSend(e_CmdID.DockingChargingCtrl, iCmdData.length, iCmdData);
-                        }
-
                     }
                     activity.runOnUiThread(updateThread);
                     Log.i(TAG, msgs);

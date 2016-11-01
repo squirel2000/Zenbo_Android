@@ -1,4 +1,4 @@
-package com.asus.robot.motionservice.control;
+package com.asus.robot.motionservice;
 
 import android.Manifest;
 import android.app.Activity;
@@ -8,12 +8,16 @@ import android.os.Bundle;
 import android.support.annotation.NonNull;
 import android.util.Log;
 
+import com.asus.robotframework.API.RobotAPI;
+import com.asus.robotframework.API.RobotFace;
+
 /**
  * Created by Justin_Liang on 2016/9/8.
  */
 public class GetPermissionGranted extends Activity{
 
     private final String TAG = getClass().getName();
+
     private static final int REQUEST_READ_EXTERNAL_PERMISSION = 1;
     private String[] permissions = new String[] {
             Manifest.permission.READ_EXTERNAL_STORAGE,
@@ -23,6 +27,9 @@ public class GetPermissionGranted extends Activity{
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        RobotAPI mRobotAPI = new RobotAPI(getApplicationContext());
+        mRobotAPI.robot.setExpression(RobotFace.HIDEFACE);
+
         Log.i(TAG, "onCreate: ");
 
     }

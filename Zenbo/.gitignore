@@ -24,7 +24,7 @@
 *.orig
 *.sct
 
-.gradle
+
 /local.properties
 /.idea/libraries
 .DS_Store

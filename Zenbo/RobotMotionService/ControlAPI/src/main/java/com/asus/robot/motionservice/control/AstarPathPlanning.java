@@ -329,23 +329,25 @@ public class AstarPathPlanning {
         String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mSession.ID) + "_" + Integer.toString(mSubmap.ID) + ".bmp";
 
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
-//        int[] gridPath = null;
-        int[] gridPath = NativeGoFromAToB2(Start, Target, FilePath);
-//        try {
-//            if(checkBitmapExist(mSubmap, mSession)){
-//                gridPath  = NativeGoFromAToB2(Start, Target, FilePath);  // relative path reference to (xA, yA, thetaA) instead of global position
-//            }
-//            else{
-//                result = e_rtn.NoSLAMMap;
-//            }
-//        } catch (IOException e) {
-//            e.printStackTrace();
-//        }
+        int[] gridPath = null;
+//        int[] gridPath = NativeGoFromAToB2(Start, Target, FilePath);
+        try {
+            if(checkBitmapExist(mSubmap, mSession)){
+                gridPath  = NativeGoFromAToB2(Start, Target, FilePath);  // relative path reference to (xA, yA, thetaA) instead of global position
+            }
+            else{
+                result = e_rtn.NoSLAMMap;
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
 
         // Check the points if not in the map or in the obstacle
-        if (gridPath == null && result != e_rtn.NoSLAMMap) {
-            Log.i(TAG, String.format("No route found from (%d, %d, %3.3f) to (%d, %d, %3.3f)!", Start[0], Start[1], mStart.theta, Target[0], Target[1], mTarget.theta));
-            result = e_rtn.NoRoute;
+        if (gridPath == null) {
+            if(result != e_rtn.NoSLAMMap){
+                Log.i(TAG, String.format("No route found from (%d, %d, %3.3f) to (%d, %d, %3.3f)!", Start[0], Start[1], mStart.theta, Target[0], Target[1], mTarget.theta));
+                result = e_rtn.NoRoute;
+            }
         } else if ( gridPath[0] == FailMap ) {
             result = e_rtn.FailLoadMap;
         } else if ( gridPath[0] == ResetStartPoint ) {
@@ -378,11 +380,12 @@ public class AstarPathPlanning {
 
     private boolean checkBitmapExist(SubmapID mSubmap, SessionID mSession) throws IOException {
 
+        boolean result = true;
         RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
         mRobotMap.loadMapCreatedBySLAMService();
         // check sessionID and submapID are smaller than last sessionID and submapID
-        if(mSession.ID > mRobotMap.getAllSessionIds().size() || mSubmap.ID > mRobotMap.getAllSubmapIds(mRobotMap.getAllSessionIds().size()).size()){
-            return false;
+        if(mSession.ID > mRobotMap.getAllSessionIds().size() || mSubmap.ID > mRobotMap.getAllSubmapIds(mSession.ID).size()){
+            result = false;
         }else{
             String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mSession.ID) + "_" + Integer.toString(mSubmap.ID) + ".bmp";
             File file = new File(FilePath);
@@ -390,11 +393,10 @@ public class AstarPathPlanning {
                 Log.i(TAG,String.format("map does not exist in sdcard!"));
                 Log.i(TAG,String.format("All Session: %d, All SubmapKey: %d", mRobotMap.getAllSessionIds().size()-1, mRobotMap.getAllSubmapIds(mRobotMap.getAllSessionIds().size()-1).size()));
                 Bitmap mBitmap = mRobotMap.getDilatedCorrectedOccupancyGrid(mSession.ID, mSubmap.ID);
-                return saveBitmapToBMP(mBitmap, FilePath);
-            }else{
-                return true;
+                result = saveBitmapToBMP(mBitmap, FilePath);
             }
         }
+        return result;
     }
 
     private boolean saveBitmapToBMP(Bitmap mBitmap, String FilePath) throws IOException {

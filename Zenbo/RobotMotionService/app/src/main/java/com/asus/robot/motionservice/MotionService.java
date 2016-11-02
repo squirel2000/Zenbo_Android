@@ -24,14 +24,10 @@ import com.asus.robot.motionservice.control.Constant.e_AvoidMode;
 import com.asus.robot.motionservice.control.Constant.e_MotorNo;
 import com.asus.robot.motionservice.control.Constant.e_Sensor;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
-import com.asus.robot.motionservice.control.GetPermissionGranted;
 import com.asus.robot.motionservice.control.MotionAPI;
 import com.asus.robot.motionservice.aidl.ICallBack;
 import com.asus.robot.motionservice.aidl.MotionControl;
 import com.asus.robot.motionservice.aidl.MotionInterface;
-
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
 
 import android.os.BatteryManager;
 import android.content.BroadcastReceiver;

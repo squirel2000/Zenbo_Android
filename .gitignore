@@ -23,11 +23,11 @@
 .#*
 *.orig
 *.sct
-*.iml
+# *.iml (註解掉)
 
 
 
-*.gradle
+# *.gradle (註解掉)
 /Zenbo/RobotMotionService/.idea
 /Zenbo/RobotMotionService/gradle
 /Zenbo/RobotMotionServiceTestClient/.idea

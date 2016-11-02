@@ -7,8 +7,8 @@
 #include <stdio.h>
 #include <unistd.h>
 #include "DriverInterface.h"
-#include <com_asus_robot_motionservice_control_MotionAPI.h>
 #include <com_asus_robot_motionservice_control_AstarPathPlanning.h>
+#include <com_asus_robot_motionservice_control_MotionAPI.h>
 #include "include/DebugMessage.h"
 
 #define LOG_TAG  "DriverInterface.cpp"

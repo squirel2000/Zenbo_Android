@@ -22,6 +22,7 @@ typedef struct {
 	int TmpSize;             // size of the route
 	int Tmp[4][256];         // each segment of the calculated path
 }_ROUTE;
+
 class node {
     // current position
     int xPos;
@@ -53,6 +54,8 @@ public:
 // const char * pathFind( int xStart, int yStart, int xFinish, int yFinish );
 // _ROUTE pathFind( int init[], int target[] );
 _ROUTE pathFind( int init[], int target[] );
+int* getCorrectedDoorOrientation(int init[], int target[]);
+bool operator<(const node & a, const node & b);
 
 
 #endif //ASUSBOT_PATHFINDING_H

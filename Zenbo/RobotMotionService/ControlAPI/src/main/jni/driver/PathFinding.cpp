@@ -119,7 +119,9 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     }
 
     // initialize structure elements
-    Route = { 0, {0}, 0, {0}, 0, {0}};
+    Route.sizeSeg = 0;
+    Route.sizeNewSeg = 0;
+    Route.TmpSize = 0;
     memset(Route.relPathPt, 0, sizeof(Route.relPathPt));
     memset(Route.shortCut, 0, sizeof(Route.shortCut));
     memset(Route.Tmp, 0, sizeof(Route.Tmp));
@@ -157,7 +159,6 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
         // mark it on the closed nodes map
         closed_nodes_map[x][y] = 1;
         // quit searching when the goal state is reached
-        //LOGI("NativeGoFromAToB: Check point");
         if( xStart > n || yStart > m || xStart < 0 || yStart < 0){
             Route.sizeNewSeg = StartPointOutOfMap;
             return Route;

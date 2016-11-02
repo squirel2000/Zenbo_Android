@@ -717,10 +717,6 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
 
                 try {
                     msgs = String.format("Go Away Docking Station:");
-
-                    byte[] iCmdData = {00, 00};    // 00: Disable the Docking Charger
-                    mControlInterface.directSend(e_CmdID.DockingChargingCtrl, iCmdData.length, iCmdData);
-
                     activity.runOnUiThread(updateThread);
                     mControlInterface.goBackAwayStation(e_Docking.Mode_Away);
                 } catch (RemoteException e) {
@@ -750,19 +746,6 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                         msgs = String.format("Retry Near-Field Docking more than 3 times ...");
                     } else {
                         msgs = String.format("Near-Field searching algorithm with Result: %d ", result );
-
-                        if ( result==e_rtn.Pass ) {
-                            byte[] iCmdData = {01, 00};    // 01: Enable the Docking Charger
-                            mControlInterface.directSend(e_CmdID.DockingChargingCtrl, iCmdData.length, iCmdData);
-                            try {
-                                Thread.sleep(4000);
-                            } catch (InterruptedException e) {
-                                e.printStackTrace();
-                            }
-                            iCmdData = new byte[] {00, 00};    // 00: Disable the Docking Charger
-                            mControlInterface.directSend(e_CmdID.DockingChargingCtrl, iCmdData.length, iCmdData);
-                        }
-
                     }
                     activity.runOnUiThread(updateThread);
                     Log.i(TAG, msgs);

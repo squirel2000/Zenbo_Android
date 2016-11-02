@@ -17,10 +17,18 @@ extern "C" {
 #define com_asus_robot_motionservice_control_AstarPathPlanning_BYTE_PER_PIXEL 3L
 /*
  * Class:     com_asus_robot_motionservice_control_AstarPathPlanning
- * Method:    NativeGoFromAToB
+ * Method:    NativeGoFromAToB2
  * Signature: ([I[ILjava/lang/String;)[I
  */
-JNIEXPORT jintArray JNICALL Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFromAToB
+JNIEXPORT jintArray JNICALL Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFromAToB2
+  (JNIEnv *, jobject, jintArray, jintArray, jstring);
+
+/*
+ * Class:     com_asus_robot_motionservice_control_AstarPathPlanning
+ * Method:    NativeGetCorrectedDoorOrientation
+ * Signature: ([I[ILjava/lang/String;)[I
+ */
+JNIEXPORT jintArray JNICALL Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrectedDoorOrientation
   (JNIEnv *, jobject, jintArray, jintArray, jstring);
 
 #ifdef __cplusplus

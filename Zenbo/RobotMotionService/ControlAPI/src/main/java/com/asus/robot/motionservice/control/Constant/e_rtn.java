@@ -28,6 +28,7 @@ public class e_rtn {
     public static final int StartPointOutOfMap = -23;
     public static final int NoRoute = -24;
     public static final int NoSLAMMap = -25;
+
     // Drop IR
     public static final int FailDropIR_B60 = -110;
     public static final int FailDropIR_R70 = -111;
@@ -86,4 +87,3 @@ public class e_rtn {
     public static final int OverLoad_Neck_Yaw = -78;
 
 }
-

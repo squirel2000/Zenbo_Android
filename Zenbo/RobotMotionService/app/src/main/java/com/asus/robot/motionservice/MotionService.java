@@ -24,14 +24,10 @@ import com.asus.robot.motionservice.control.Constant.e_AvoidMode;
 import com.asus.robot.motionservice.control.Constant.e_MotorNo;
 import com.asus.robot.motionservice.control.Constant.e_Sensor;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
-import com.asus.robot.motionservice.control.GetPermissionGranted;
 import com.asus.robot.motionservice.control.MotionAPI;
 import com.asus.robot.motionservice.aidl.ICallBack;
 import com.asus.robot.motionservice.aidl.MotionControl;
 import com.asus.robot.motionservice.aidl.MotionInterface;
-
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
 
 import android.os.BatteryManager;
 import android.content.BroadcastReceiver;
@@ -818,8 +814,6 @@ public class MotionService extends Service implements SensorEventListener {
             public int ctrlBaseVel(float vx, float wz, float time) throws RemoteException {
                 return mMotionAPI.ctrlBaseVelBridge(vx, wz, time);
             }
-
-
         };
     }
 
@@ -1008,7 +1002,7 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int absMoveTo(float absX, float absY, float absTheta, float Time) throws RemoteException {
-                return mMotionAPI.absMoveToBridge(absX, absY, absTheta,Time);
+                return mMotionAPI.absMoveToBridge2(absX, absY, absTheta,Time);
             }
 
             /**
@@ -1024,7 +1018,6 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int goFromAToB(float ixA,float iyA, float ithetaA, float ixB, float iyB, float ithetaB) throws RemoteException {
-                firstLaunch();
                 int result = mMotionAPI.goFromAToBBridge(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
                 return result;
             }
@@ -1080,9 +1073,6 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int followUser(float cvYawAngle, float cvPitchAngle, float cvRadius) throws RemoteException {
-                if ( (PLUGGED & ( BatteryManager.BATTERY_PLUGGED_AC | BatteryManager.BATTERY_PLUGGED_USB | BatteryManager.BATTERY_PLUGGED_WIRELESS))>0 )
-                    return mMotionAPI.trackUserBridge(cvYawAngle, cvPitchAngle, cvRadius);
-                else
                 return mMotionAPI.followUserBridge(cvYawAngle, cvPitchAngle, cvRadius);
             }
 
@@ -1178,7 +1168,7 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             /**
-             * Reset the odometry of the Zenbo
+             * Reset the odometry of the Zenbo as a given value (X, Y, Theta)
              * @param X The new odometry in x-axis direction
              * @param Y The new odometry in y-axis direction
              * @param Theta The new odometry(rotational angle) in z-axis direction
@@ -1192,7 +1182,7 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             /**
-             * Set Zenbo's upper bound of the velocity
+             * Set the upper/lower bound of speed for both wheels
              * @param velocityMax Upper bound of the velocity
              * @return >0 Pass; <0 Fail
              * @throws RemoteException
@@ -1213,7 +1203,7 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             /**
-             * Set velocity of a motor
+             * Set a specific parameter for a motor's speed
              * @param MotorNo yaw: 0, pitch: 1, left wheel: 2, right wheel: 3
              * @param CmdData the first element is upper bound, the second one is lower bound
              * @return >0 Pass; <0 Fail
@@ -1225,7 +1215,7 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             /**
-             * Set acceleration of a motor
+             * Set a specific parameter for a motor's acceleration
              * @param MotorNo yaw: 0, pitch: 1, left wheel: 2, right wheel: 3
              * @param CmdData the first element is upper bound, the second one is lower bound
              * @return >0 Pass; <0 Fail
@@ -1339,7 +1329,7 @@ public class MotionService extends Service implements SensorEventListener {
     @Override
     public void onCreate() {
         super.onCreate();
-        // firstLaunch();
+        firstLaunch();
         Log.i(TAG, "--onCreate()-->");
         mHandler.sendEmptyMessage(MotionAPI.BUMP_SENSOR);
         // noinspection ResourceType

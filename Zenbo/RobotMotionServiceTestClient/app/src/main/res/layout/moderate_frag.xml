@@ -270,6 +270,42 @@
                     android:text=" From A:"
                     android:textSize="20dp"/>
 
+                <CheckBox
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:id="@+id/CB_Execute"
+                    android:checked="true"
+                    android:layout_gravity="center_vertical"
+                    android:scaleX="1.50"
+                    android:scaleY="1.50"
+                    android:paddingLeft="3dp"
+                    android:paddingRight="3dp"/>
+
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text=" From A:"
+                    android:textSize="20dp"/>
+
+                <EditText
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:id="@+id/edt_SessionA"
+                    android:inputType="numberDecimal"
+                    android:text="0"
+                    android:textAlignment="center"
+                    android:layout_weight="1" />
+
+                <EditText
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:id="@+id/edt_SubmapA"
+                    android:inputType="numberDecimal"
+                    android:text="0"
+                    android:textAlignment="center"
+                    android:layout_weight="1" />
+
                 <EditText
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
@@ -293,7 +329,7 @@
                     android:layout_height="wrap_content"
                     android:id="@+id/edt_xA"
                     android:inputType="numberDecimal|numberSigned"
-                    android:text="6.5"
+                    android:text="9.85"
                     android:textAlignment="center"
                     android:layout_weight="1" />
 
@@ -302,7 +338,7 @@
                     android:layout_height="wrap_content"
                     android:id="@+id/edt_yA"
                     android:inputType="numberDecimal|numberSigned"
-                    android:text="9.5"
+                    android:text="12.8"
                     android:singleLine="true"
                     android:textAlignment="center"
                     android:layout_weight="1" />
@@ -327,7 +363,7 @@
                     android:layout_height="wrap_content"
                     android:id="@+id/edt_SessionB"
                     android:inputType="numberDecimal"
-                    android:text="1"
+                    android:text="0"
                     android:textAlignment="center"
                     android:layout_weight="1" />
 
@@ -336,7 +372,7 @@
                     android:layout_height="wrap_content"
                     android:id="@+id/edt_SubmapB"
                     android:inputType="numberDecimal"
-                    android:text="3"
+                    android:text="2"
                     android:textAlignment="center"
                     android:layout_weight="1" />
 
@@ -345,7 +381,7 @@
                     android:layout_height="wrap_content"
                     android:id="@+id/edt_xB"
                     android:inputType="numberDecimal|numberSigned"
-                    android:text="6.5"
+                    android:text="10.65"
                     android:textAlignment="center"
                     android:layout_weight="1" />
 
@@ -354,7 +390,7 @@
                     android:layout_height="wrap_content"
                     android:id="@+id/edt_yB"
                     android:inputType="numberDecimal|numberSigned"
-                    android:text="6.8"
+                    android:text="11.7"
                     android:textAlignment="center"
                     android:layout_weight="1" />
 
@@ -374,6 +410,19 @@
                     android:id="@+id/btnPathFinding"
                     android:padding="2dp"
                     android:layout_weight="1" />
+
+            </TableRow>
+
+        <TableRow
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="10dp">
+                <ImageButton
+                    android:src="@drawable/pokemon"
+                    android:id="@+id/btnPocketMon"
+                    android:padding="2dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
 
             </TableRow>
 

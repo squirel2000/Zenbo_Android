@@ -57,20 +57,21 @@ public class BumpDetection {
     public void Calculation(int[] mSensorStatus, float[] mSensorData) {
         int Status = e_rtn.Initial;
 
-        if ( checkKidnap(mSensorData) ) {
+        if ( checkKidnap(mSensorData) ) {       // Kidnap
             Status = e_rtn.BumpDetect_Kidnap;
-//        } else if (  ) {
-//
+        } else if (  ) {    // OverLoad, OverCurrent, OverTemperature
+
         }
 
     }
 
 
-    float DropIR_Dist_Kidnap = 150;     // mm
+    float DropIR_Dist_Kidnap = 150;     // if all distances of L70/R70/B60 are larger than 150 mm, then kidnap
     private boolean checkKidnap(float[] mSensorData) {
         if ( mSensorData[e_Sensor.DropIR_Dist_L70]> DropIR_Dist_Kidnap && mSensorData[e_Sensor.DropIR_Dist_R70]> DropIR_Dist_Kidnap && mSensorData[e_Sensor.DropIR_Dist_B60]> DropIR_Dist_Kidnap )
             return true;
-        return true;
+        else
+            return false;
     }
 
 }

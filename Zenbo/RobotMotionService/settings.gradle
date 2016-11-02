@@ -1,1 +1,1 @@
-include ':app', ':ControlAPI', ':transformation-debug', ':transformation-release'
+include ':app', ':ControlAPI', ':transformation-debug', ':transformation-release', ':RobotAPI'

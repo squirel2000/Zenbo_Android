@@ -135,6 +135,59 @@ public class AstarPathPlanning {
 
         return result;
     }
+
+    private Motion2DPose Pose2D2Motion2DPose(Pose2D a){
+        return new Motion2DPose(a.x, a.y, a.theta);
+    }
+
+    private Pose2D Motion2DPose2Pose2D(Motion2DPose a){
+        return new Pose2D((float)a.tx, (float)a.ty, (float)a.theta);
+    }
+
+    private List<Section> PathSection2Section(List<PathSection> a){
+        List<Section> arrSection  = new ArrayList<>();
+        for(int i = 0; i < a.size(); i++){
+            SessionID mSession = new SessionID(a.get(i).getSessionId());
+            SubmapID mSubmap = new SubmapID(a.get(i).getSubmapId());
+            Section mSection = new Section(mSession, mSubmap, Motion2DPose2Pose2D(a.get(i).getStartPose()), Motion2DPose2Pose2D(a.get(i).getEndPose()));
+            arrSection.add(mSection);
+        }
+        return arrSection;
+    }
+
+    private List<Section> getCorrectedDoorOrientation(List<Section> mArrSection){
+        int result[];
+        String FilePath;
+        int[] Start, Target;
+        for(int i = 0; i < mArrSection.size(); i++){
+            FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mArrSection.get(i).session.ID) + "_" + Integer.toString(mArrSection.get(i).submap.ID) + ".bmp";
+            // maybe check points in here
+            Start = new int[]{Math.round(mArrSection.get(i).start.x/gridWidth), Math.round(mArrSection.get(i).start.y/gridWidth), Math.round(mArrSection.get(i).start.theta*1000)};
+            Target = new int[]{Math.round(mArrSection.get(i).target.x/gridWidth), Math.round(mArrSection.get(i).target.y/gridWidth), Math.round(mArrSection.get(i).target.theta*1000)};
+            Log.i(TAG,String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", i, Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
+            result = NativeGetCorrectedDoorOrientation(Start, Target, FilePath);
+            if(result[0] < e_rtn.Initial){
+                Log.i(TAG,String.format("Error happened: %d",result[0]));
+            }else{
+                if(result[1] != 1 && i > 0){
+                    mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta + Math.PI);
+                    if(mArrSection.get(i).start.theta > 2*Math.PI){
+                        mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta - 2*Math.PI);
+                    }
+                    Log.i(TAG,String.format("Submap_%d_%d: StartPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).start.theta));
+                }
+                if(result[2] != 1 && i < mArrSection.size()-1){
+                    mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta + Math.PI);
+                    if(mArrSection.get(i).target.theta > 2*Math.PI){
+                        mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta - 2*Math.PI);
+                    }
+                    Log.i(TAG,String.format("Submap_%d_%d: TargetPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).target.theta));
+                }
+            }
+        }
+        return mArrSection;
+    }
+
 	
     /**
      * Plan the shortest route, in case the start and target points are located in different sub-maps, that is, mSection.size()>=2

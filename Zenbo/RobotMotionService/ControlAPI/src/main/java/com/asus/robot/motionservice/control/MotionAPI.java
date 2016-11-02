@@ -647,23 +647,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         }
     }
 
-    public int goFromAToBSubmapBridge(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
-        boolean execute = true;   // 0: Only calculate the path but bypass the locomotion ; 1: Execute the locomotion
-        Log.i(TAG, String.format("goFromAToBSubmapBridge(%d, %d, %.3f, %.3f, %.3f, %d, %d, %.3f, %.3f, %.3f)", iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB, execute));
-        Log.i(TAG, String.format("goFromAToBSubmapBridge Odometry before action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
-        // clear over current, temperature, and load flag
-        clearWheelProtectionFlag();
-        return goFromAToBSubmap(iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB, execute);
-    }
-
-    public int goFromAToBSubmapBridge(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB, boolean execute) throws RemoteException {
-        Log.i(TAG, String.format("goFromAToBSubmapBridge(%d, %d, %.3f, %.3f, %.3f, %d, %d, %.3f, %.3f, %.3f)", iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB, execute));
-        Log.i(TAG, String.format("goFromAToBSubmapBridge Odometry before action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
-        // clear over current, temperature, and load flag
-        clearWheelProtectionFlag();
-        return goFromAToBSubmap(iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB, execute);
-    }
-
     /**
      * Move from current position (xA, yA, thetaA) to a target (xB, yB, thetaB) based on the path-finding algorithm.
      *
@@ -675,65 +658,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @param ithetaB target heading direction of the robot (radian)
      * @return >0 Pass; <0 FailsendCommand
      */
-
-    private int goFromAToBSubmap(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB, boolean execute) throws RemoteException {
-        Pose2D PoseA = new Pose2D(ixA, iyA, ithetaA);   // (m, m, rad)
-        Pose2D PoseB = new Pose2D(ixB, iyB, ithetaB);
-        mAstarPathPlanning.setAstarPathPlanning(new SessionID(iSessionA), new SubmapID(iSubmapA), PoseA, new SessionID(iSessionB), new SubmapID(iSubmapB), PoseB);
-        int result = e_rtn.Initial;
-        while ( result == e_rtn.Initial || result == e_rtn.FailObstacle ) {
-            result = mAstarPathPlanning.calculatePathFromAToB();
-            if ( result>e_rtn.Initial ) {
-                List<Path2D> RelSegPath = mAstarPathPlanning.getRelSegPath();
-                short Volume = (short) RelSegPath.size(); // remove the (0, 0)
-                Log.i(TAG, String.format("A* is calculated with volume = %d", Volume));
-
-                if ( execute ) {   // If the flag is false, execute the motion.
-                    // Check the buffer size and feed the gridPath to the system
-                    for (int index = 0; index < Volume; index++) {      // interpolate points in unit : (m, m, rad)
-                        if (index == 0) {                               // Send the data size of the following relMoveTo()
-                            result = sendCommand(MoveToSize(Volume));
-                        }
-                        float[] mInterPose = {RelSegPath.get(index).x, RelSegPath.get(index).y, RelSegPath.get(index).theta};
-                        short AvoidMode = (short) Math.round(RelSegPath.get(index).Mode);      // Note that currently the mode is set as gAvoidMode. However, in the future the value should be calculated by getAstarPath.
-                        if ( gAvoidanceMode==e_AvoidMode.ByPass )   AvoidMode = e_AvoidMode.ByPass;
-
-                        if ( sendCommand(relMoveTo(Volume, (short) index, mInterPose, AvoidMode)) > 0 ) {
-                            result = checkLocomotionBuffer(e_Status.BaseStatus);
-                            Log.i(TAG, String.format("result: %d", result));
-                            if (result == e_rtn.FailObstacle) {
-                                // Go back to re-calculate the A* path-finding algorithm
-//                                initPose[0] = AvoidTargetX + ixA;  // rel. position (mm) to gridPoint
-//                                initPose[1] = AvoidTargetY + iyA;  //
-//                                Log.i(TAG, String.format("(AvoidTargetX,AvoidTargetY):(%3.2f,%3.2f)", AvoidTargetX, AvoidTargetY));
-                                break;
-                            }
-                        } else {
-                            result = e_rtn.FailSendCmdData;    //
-                        }
-                    }
-
-                    // Wait for the robot finishing the least five points
-                    if (result == e_rtn.Pass) {
-                        result = checkLocomotionStatus();
-                        if (result == e_rtn.FailObstacle) {               // Go back to re-calculate the A* path-finding algorithm
-//                            initPose[0] = AvoidTargetX + ixA;  // rel. position (mm) to gridPoint
-//                            initPose[1] = AvoidTargetY + iyA;  //
-                        }else if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70){
-                            Log.i(TAG,String.format("There is a cliff in front of me"));
-                            result = recoverFromAntiDrop(result);
-                        }
-                    }
-
-                }
-
-            }
-        }
-        Log.i(TAG, String.format("goFromAToBSubmap result: %d", result));
-        Log.i(TAG, String.format("goFromAToBSubmap Odometry after action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
-        return result;
-    }
-
 
     public int goFromAToBSubmapBridge(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
         boolean execute = true;   // 0: Only calculate the path but bypass the locomotion ; 1: Execute the locomotion
@@ -815,88 +739,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
             }
         }
-
-
-//
-//        if ((Math.abs(targetPose[0] - initPose[0]) < gridWidth) && (Math.abs(targetPose[1] - initPose[1]) < gridWidth)) {
-//            result = relMoveToBridge(targetPose[0] - initPose[0], targetPose[1] - initPose[1], ithetaB - ithetaA);
-//        }
-//
-//        if(ixA < 0 || iyA < 0) result = e_rtn.StartPointOutOfMap;
-//        else if(ixB < 0 || iyB < 0) result = e_rtn.EndPointOutOfMap;
-//
-//        while (result == e_rtn.Initial || result == e_rtn.FailObstacle) {
-//            Log.i(TAG, String.format("NativeGoFromAToB: A(%.3f, %.3f, %.3f) To B(%.3f, %.3f, %.3f)", initPose[0], initPose[1], initPose[2], targetPose[0], targetPose[1], targetPose[2]));
-//            if ( iMapIDA==iMapIDB ) {
-//                SessionID iSessionID = new SessionID(1);
-//                SubmapID iMapID = new SubmapID(1);
-//                interPose = getAstarPath(initPose, targetPose, iMapID, iSessionID);    // (mm, mm, 0.1 deg)
-//            } else {
-//                Pose2D PoseA = new Pose2D(ixA, iyA, ithetaA);
-//                Pose2D PoseB = new Pose2D(ixB, iyB, ithetaB);
-//                SessionID sessionA = new SessionID(iSessionA);
-//                SessionID sessionB = new SessionID(iSessionB);
-//                SubmapID submapA = new SubmapID(iMapIDA);
-//                SubmapID submapB = new SubmapID(iMapIDB);
-//
-//                List<Pose2D> relPose = getRelSegPath( shortestPath(sessionA, submapA, PoseA, sessionB, submapB, PoseB) );
-//            }
-//
-//
-//            if (interPose != null) {
-//                if (interPose[0][0] == ResetStartPoint) {
-//                    result = e_rtn.ResetStartPoint;
-//                } else if (interPose[0][0] == FailMap) {
-//                    result = e_rtn.FailLoadMap;
-//                } else if(interPose[0][0] == EndPointOutOfMap){
-//                    result = e_rtn.EndPointOutOfMap;
-//                }else if(interPose[0][0] == ResetEndPoint){
-//                    result = e_rtn.ResetEndPoint;
-//                } else if(interPose[0][0] == StartPointOutOfMap){
-//                    result = e_rtn.StartPointOutOfMap;
-//                }else{
-//                    short Volume = (short) interPose.length; // remove the (0, 0)
-//                    Log.i(TAG, String.format("A* is calculated with volume = %d", Volume));
-//                    // Check the buffer size and feed the gridPath to the system
-//                    for (int index = 0; index < Volume; index++) {      // interpolate points in unit : (m, m, rad)
-//                        if (index == 0) {                               // Send the data size of the following relMoveTo()
-//                            result = sendCommand(MoveToSize((short) interPose.length));
-//                        }
-//                        float[] mInterPose = {interPose[index][0], interPose[index][1], interPose[index][2]};
-//                        short AvoidMode = (short) Math.round(interPose[index][3]);      // Note that currently the mode is set as gAvoidMode. However, in the future the value should be calculated by getAstarPath.
-//                        if ( gAvoidanceMode==e_AvoidMode.ByPass )   AvoidMode = e_AvoidMode.ByPass;
-//
-//                        if ( sendCommand(relMoveTo(Volume, (short) index, mInterPose, AvoidMode)) > 0 ) {
-//                            result = checkLocomotionBuffer(e_Status.BaseStatus);
-//                            Log.i(TAG, String.format("result: %d", result));
-//                            if (result == e_rtn.FailObstacle) {
-//                                // Go back to re-calculate the A* path-finding algorithm
-////                                initPose[0] = AvoidTargetX + ixA;  // rel. position (mm) to gridPoint
-////                                initPose[1] = AvoidTargetY + iyA;  //
-////                                Log.i(TAG, String.format("(AvoidTargetX,AvoidTargetY):(%3.2f,%3.2f)", AvoidTargetX, AvoidTargetY));
-//                                break;
-//                            }
-//                        } else {
-//                            result = e_rtn.FailSendCmdData;    //
-//                        }
-//                    }
-//
-//                    // Wait for the robot finishing the least five points
-//                    if (result == e_rtn.Pass) {
-//                        result = checkLocomotionStatus();
-//                        if (result == e_rtn.FailObstacle) {               // Go back to re-calculate the A* path-finding algorithm
-////                            initPose[0] = AvoidTargetX + ixA;  // rel. position (mm) to gridPoint
-////                            initPose[1] = AvoidTargetY + iyA;  //
-//                        }else if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70){
-//                            Log.i(TAG,String.format("There is a cliff in front of me"));
-//                            result = recoverFromAntiDrop(result);
-//                        }
-//                    }
-//                }
-//            } else {
-//                result = e_rtn.NoRoute;
-//            }
-//        }
         Log.i(TAG, String.format("goFromAToBSubmap result: %d", result));
         Log.i(TAG, String.format("goFromAToBSubmap Odometry after action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
         return result;
@@ -2102,7 +1944,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     status = e_rtn.FailDropIR_Lifted;     // All Drop_B60, Drop_L70 and Drop_R70 are detected.
                 } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
                     status = e_rtn.FailDropIR_LR70;     // Both Drop_L70 and Drop_R70 are detected.
-<<<<<<< HEAD
 //            } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60)>0 ) {
 //                status = e_rtn.FailDropIR_B60;
                 } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 ) {

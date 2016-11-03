@@ -34,7 +34,6 @@ import com.asus.robot.motionservice.control.Constant.e_Status;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
 import com.asus.robot.motionservice.control.Constant.e_MCUPara;
 import com.asus.robot.motionservice.control.Constant.e_DropIR;
-import com.asus.transformation.RobotMap;
 
 import java.io.BufferedWriter;
 import java.io.File;

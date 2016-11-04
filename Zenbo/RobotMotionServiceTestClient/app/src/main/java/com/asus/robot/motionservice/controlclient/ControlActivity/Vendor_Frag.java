@@ -9,7 +9,6 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -249,170 +248,6 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                     } catch (RemoteException e) {
                         e.printStackTrace();
                     }
-                }
-            }).start();
-        }
-    };
-
-    private View.OnClickListener mBtnCESMotionTest50OnClick = new View.OnClickListener() {
-        @Override
-        public void onClick(View v) {
-            new Thread(new Runnable() {
-                @Override
-                public void run() {
-
-                    try {
-                        float MaxBaseVel = 0.5f;
-                        mControlInterface.setBaseVelocity(MaxBaseVel);
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    }
-
-                    // disable drop mechanism
-                    try {
-                        byte SelDropIR = 5;
-                        final byte[] iCmdData = {00, 03, 00, 01, 01, SelDropIR, 01, 00};    // 00: Disable the Andi-Dropping mechanism
-                        mControlInterface.directSend(e_CmdID.VendorCmd, iCmdData.length, iCmdData);
-                        Thread.sleep(100);
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-
-                    // disable obstacle avoidance
-                    try {
-                        int Mode = 0;
-                        mControlInterface.setAvoidanceMode(Mode);
-                        Thread.sleep(100);
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-
-                    // set neck posture
-                    try {
-                        mControlInterface.ctrlNeckJoint(0.0f, 3.0f, 0.0f, 3.0f);
-                        Thread.sleep(200);
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-
-                    // relMove, backward
-                    try {
-                        mControlInterface.relMoveTo(-1.0f, 0.0f, 0.0f, 0.0f);
-                        Thread.sleep(200);
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-
-                    // relMove, forward
-                    try {
-                        mControlInterface.relMoveTo(1.0f, 0.0f, 0.0f, 0.0f);
-                        Thread.sleep(200);
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-
-                    // set neck posture
-                    try {
-                        mControlInterface.ctrlNeckJoint(0.0f, 3.0f, (float) Math.toDegrees(40.0f), 3.0f);
-                        Thread.sleep(200);
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-
-                }
-            }).start();
-        }
-    };
-
-    private View.OnClickListener mBtnCESMotionTest30OnClick = new View.OnClickListener() {
-        @Override
-        public void onClick(View v) {
-            new Thread(new Runnable() {
-                @Override
-                public void run() {
-
-                    try {
-                        float MaxBaseVel = 0.3f;
-                        mControlInterface.setBaseVelocity(MaxBaseVel);
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    }
-
-                    // disable drop mechanism
-                    try {
-                        byte SelDropIR = 5;
-                        final byte[] iCmdData = {00, 03, 00, 01, 01, SelDropIR, 01, 00};    // 00: Disable the Andi-Dropping mechanism
-                        mControlInterface.directSend(e_CmdID.VendorCmd, iCmdData.length, iCmdData);
-                        Thread.sleep(100);
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-
-                    // disable obstacle avoidance
-                    try {
-                        int Mode = 0;
-                        mControlInterface.setAvoidanceMode(Mode);
-                        Thread.sleep(100);
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-
-                    // set neck posture
-                    try {
-                        mControlInterface.ctrlNeckJoint(0.0f, 3.0f, 0.0f, 3.0f);
-                        Thread.sleep(200);
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-
-                    // relMove
-                    try {
-                        mControlInterface.relMoveTo(-1.0f, 0.0f, 0.0f, 0.0f);
-                        Thread.sleep(200);
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-
-                    // relMove, forward
-                    try {
-                        mControlInterface.relMoveTo(1.0f, 0.0f, 0.0f, 0.0f);
-                        Thread.sleep(200);
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-
-                    // set neck posture
-                    try {
-                        mControlInterface.ctrlNeckJoint(0.0f, 3.0f, (float) Math.toDegrees(40.0f), 3.0f);
-                        Thread.sleep(200);
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-
                 }
             }).start();
         }
@@ -755,8 +590,6 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
     private ImageView mImageViewJoker_L45, mImageViewJoker_L70, mImageViewJoker_R45, mImageViewJoker_R70, mImageViewJoker_B60;
     // Q / SQ / QTC Test
     private ImageButton mBtnGoAwayDockingStation_Q, mBtnGoBackDockingStation_Q, mBtnStopDocking_Q, mBtnReleaseBase_Q, mBtnResetOdometry_Q, mBtnGoFromAToB_Q, mBtnAntiDrop_Q;
-    // CES ME Test
-    private Button mBtnCESMotionTest50, mBtnCESMotionTest30;
 
     private void findViews() {
         mTxtStatusUpdate = (TextView) mVendorView.findViewById(R.id.txtVendor_StatusUpdate);
@@ -818,10 +651,6 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
         // ME test
         mBtnMETestCW = (ImageButton) mVendorView.findViewById(R.id.btnMETestCW);
         mBtnMETestCCW = (ImageButton) mVendorView.findViewById(R.id.btnMETestCCW);
-
-        // CES ME test
-        mBtnCESMotionTest50 = (Button) mVendorView.findViewById(R.id.btnCESMotionTest50);
-        mBtnCESMotionTest30 = (Button) mVendorView.findViewById(R.id.btnCESMotionTest30);
     }
 
     private void setButtonOnClick() {
@@ -841,10 +670,6 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
         // ME
         mBtnMETestCW.setOnClickListener(mBtnMETestCWOnClick);
         mBtnMETestCCW.setOnClickListener(mBtnMETestCCWOnClick);
-
-        // CES ME test
-        mBtnCESMotionTest50.setOnClickListener(mBtnCESMotionTest50OnClick);
-        mBtnCESMotionTest30.setOnClickListener(mBtnCESMotionTest30OnClick);
     }
 
     @Override

@@ -1646,8 +1646,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 //hcchou
                 if(cv_request == true) {
                     Log.d(TAG, Float.toString(v_obstacle[0]) + ", " + Float.toString(v_obstacle[1]));
-                    setBaseTurningCoeff(v_obstacle[0], v_obstacle[1]);
-                }-
+                    setBaseTurningCoeff(v_obstacle[0] * 0.03125f, v_obstacle[1]);
+                }
 
                 // To check if the Drop IR sensor triggered is false alarm.
                 if ( status == e_rtn.FailDropIR_Lifted || status== e_rtn.FailDropIR_LR70 || status == e_rtn.FailDropIR_R70 || status == e_rtn.FailDropIR_L70 ) {
@@ -1659,6 +1659,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 e.printStackTrace();
             }
             count++;
+
         } while ((count < timeout_BaseCtrl) && (SensorStatus[e_Status.BaseStatus] & e_Base.Busy)>0 && status>e_rtn.Initial);
 
         if (count == timeout_BaseCtrl) {

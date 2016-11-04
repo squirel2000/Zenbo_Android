@@ -98,9 +98,6 @@ public class Moderate_Frag extends Fragment {
             mSensorData = activity.getSensorData();
             mSensorStatus = activity.getSensorStatus();
 
-//            if ( countSensorInfo >= 5) {
-//                countSensorInfo = 0;
-
                 SensorInfo = String.format(" TimeStamp: %.2f(sec), OverCurrent: %d, OverTemp: %d, Drop: %d, Sonar: %d, Neck: %d, Mobile: %d, Power: %d, Buffer: %d, EVB: %d\n" +
                                 " Task.x: %3.3f(m), y: %3.3f(m), theta: %3.1f(deg), IR_Dist: R45: %.3f(m), R70: %.3f(m), L45: %.3f(m), L70: %.3f(m), B60: %.3f(m)",
                         mSensorData[e_Sensor.TimeStamp],
@@ -110,8 +107,7 @@ public class Moderate_Frag extends Fragment {
                 mTxtSensorInfo.setText(SensorInfo);
                 displaySonarBar(mSensorData);
                 displayDropIRImage();
-//            }
-//            countSensorInfo++;
+
         }
     };
 

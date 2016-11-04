@@ -2,6 +2,7 @@ package com.asus.robot.motionservice.controlclient.ControlActivity;
 
 import android.util.Log;
 
+import com.asus.robot.motionservice.controlclient.constant.e_MotorNo;
 import com.asus.robot.motionservice.controlclient.constant.e_Sensor;
 import com.asus.robot.motionservice.controlclient.constant.e_Status;
 import com.asus.robot.motionservice.controlclient.constant.e_rtn;
@@ -54,19 +55,55 @@ public class BumpDetection {
         }
     }
 
-    public void Calculation(int[] mSensorStatus, float[] mSensorData) {
+
+
+    private final static int Statics = 0, Dynamics = 1;
+    private final static float DropIR_Dist_Kidnap = 150;
+    private float Threshold_MotorPWMSingle = 2300;
+    private float Threshold_MotorPWMBoth = 2000;
+    private float[][] Threshold_MotorPWM = new float[][]{{400, 400, 400, 400}, {1500, 1500, 1800, 1800}};   // [Statics/Dynamics][Yaw/Pitch/Left/Right]
+    private final float[] TH_BumpSonar = {0.30f, 0.30f, 0.30f, 0.20f, 0.20f};   // Order: FL / FC / FR / Left / Right (/ Rear)
+    private final float TH_BumpVirtualBump = 0.15f;                             // DropIR_Dist_R45, DropIR_Dist_L45
+
+    private int Counter_StaticPWMNeck = 0, Counter_StaticPWMWheel = 0, Counter_DynamicPWMNeck = 0, Counter_DynamicPWMWheel = 0;
+    private byte BumpCandidate = 0, SonarCandidate = 0, VirtualBumpCandidate = 0;
+    /**
+     * Check the following cases, Kidnap, OverProtection,
+     * Bumping Detection:
+     * @param mSensorStatus
+     * @param mSensorData
+     * @return
+     */
+    public int BumpCalculation(int[] mSensorStatus, float[] mSensorData) {
         int Status = e_rtn.Initial;
 
-        if ( checkKidnap(mSensorData) ) {       // Kidnap
-            Status = e_rtn.BumpDetect_Kidnap;
-        } else if (  ) {    // OverLoad, OverCurrent, OverTemperature
+        // Initialization: shift one bit for the SonarCandidate and VirtualBumpCandidate (Only consider vel==0 ???)
+        BumpCandidate = (byte) (BumpCandidate >>> 1);
+        SonarCandidate = (byte) (SonarCandidate >>> 1);
+        VirtualBumpCandidate = (byte) (VirtualBumpCandidate >>> 1);
 
+        if ( checkKidnap(mSensorData) ) {                   // Kidnap
+            Status = e_rtn.BumpDetect_Kidnap;
+        } else if ( checkOverProtection(mSensorStatus) ) {  // OverLoad, OverCurrent, OverTemperature
+            Status = e_rtn.BumpDetect_OverProtection;
+        } else if ( mSensorData[e_Sensor.RefSpeed_LeftWheel]==0 && mSensorData[e_Sensor.RefSpeed_RightWheel]==0 ) {     // Static state
+            // Clear dynamic counters
+            Counter_DynamicPWMNeck = Counter_DynamicPWMWheel = 0;
+            Status = checkStaticPWM(mSensorData);
+
+        } else {    // ( mSensorData[e_Sensor.RefSpeed_LeftWheel]!=0 || mSensorData[e_Sensor.RefSpeed_RightWheel]!=0 ) {     // Dynamics
+            // Clear static counters
+            Counter_StaticPWMNeck = Counter_StaticPWMWheel = 0;
+            Status = analizeNeuralNetwork(mSensorData);
         }
 
+        return Status;
     }
 
 
-    float DropIR_Dist_Kidnap = 150;     // if all distances of L70/R70/B60 are larger than 150 mm, then kidnap
+    /**
+     *  Check if all distances of L70/R70/B60 are larger than 150 mm, then kidnap is triggered.
+     */
     private boolean checkKidnap(float[] mSensorData) {
         if ( mSensorData[e_Sensor.DropIR_Dist_L70]> DropIR_Dist_Kidnap && mSensorData[e_Sensor.DropIR_Dist_R70]> DropIR_Dist_Kidnap && mSensorData[e_Sensor.DropIR_Dist_B60]> DropIR_Dist_Kidnap )
             return true;
@@ -74,4 +111,119 @@ public class BumpDetection {
             return false;
     }
 
+    /**
+     * Check OCP, OLP, OTP status in mSensorStatus[]; The corresponding OCP/OLP/OTP status are defined in e_Status.java
+     * @return
+     */
+    private boolean checkOverProtection(int[] mSensorStatus) {
+        if ( (mSensorStatus[e_Status.CurrentFlag]!=0) || (mSensorStatus[e_Status.TempFlag]!=0))     // OCP / OLP / OTP
+            return true;
+        else
+            return false;
+    }
+
+
+
+    private int analizeNeuralNetwork(float[] mSensorData) {
+
+        int result = checkDynamicPWM(mSensorData);
+        if ( result>e_rtn.Initial && ( checkSonarCase(mSensorData) || checkVirtualBumpCase(mSensorData) ||
+                mSensorData[e_Sensor.MotorPWM_LeftWheel]>Threshold_MotorPWM[Dynamics][e_MotorNo.Wheel_L] || mSensorData[e_Sensor.MotorPWM_RightWheel]>Threshold_MotorPWM[Dynamics][e_MotorNo.Wheel_R]) ) {
+            if ( ANNEstimation(mSensorData))
+                BumpCandidate |= 0x10;
+            if ( sumBytes(BumpCandidate) )
+                result = e_rtn.BumpDetect_Bump;
+        }
+
+        return result;
+    }
+
+
+    private int checkStaticPWM(float[] mSensorData) {
+        // 1. Over current for a while -> Warning!
+        if ( mSensorData[e_Sensor.MotorPWM_Yaw]>Threshold_MotorPWM[Statics][e_MotorNo.NeckYaw] || mSensorData[e_Sensor.MotorPWM_Pitch]>Threshold_MotorPWM[Statics][e_MotorNo.NeckPitch])
+            Counter_StaticPWMNeck++;
+        else
+            Counter_StaticPWMNeck = 0;
+        if ( mSensorData[e_Sensor.MotorPWM_LeftWheel]>Threshold_MotorPWM[Statics][e_MotorNo.Wheel_L] || mSensorData[e_Sensor.MotorPWM_RightWheel]>Threshold_MotorPWM[Statics][e_MotorNo.Wheel_R])
+            Counter_StaticPWMWheel++;
+        else
+            Counter_StaticPWMWheel = 0;
+
+        int result = e_rtn.Pass;
+        if ( Counter_StaticPWMWheel>=5 )
+            result = e_rtn.BumpDetect_StaticOverPWMWheel;
+        else if ( Counter_StaticPWMNeck>=5 ) {
+            result = e_rtn.BumpDetect_StaticOverPWMNeck;
+        }
+        return result;
+    }
+
+    // Replace the status with moving average or average (3 mean values)
+    private int checkDynamicPWM(float[] mSensorData) {
+
+        // 1. Over current for a while -> Warning!
+        if ( mSensorData[e_Sensor.MotorPWM_Yaw]>Threshold_MotorPWM[Dynamics][e_MotorNo.NeckYaw] || mSensorData[e_Sensor.MotorPWM_Pitch]>Threshold_MotorPWM[Dynamics][e_MotorNo.NeckPitch])
+            Counter_DynamicPWMNeck++;
+        else
+            Counter_DynamicPWMNeck = 0;
+
+        if ( (mSensorData[e_Sensor.MotorPWM_LeftWheel]>Threshold_MotorPWMBoth && mSensorData[e_Sensor.MotorPWM_RightWheel]>Threshold_MotorPWMBoth) ||
+             (mSensorData[e_Sensor.MotorPWM_LeftWheel]>Threshold_MotorPWMSingle || mSensorData[e_Sensor.MotorPWM_RightWheel]>Threshold_MotorPWMSingle) )
+            Counter_DynamicPWMWheel++;
+        else
+            Counter_DynamicPWMWheel = 0;
+
+        int result = e_rtn.Pass;
+        if ( Counter_DynamicPWMWheel>=5 )
+            result = e_rtn.BumpDetect_DynamicOverPWMWheel;
+        else if ( Counter_DynamicPWMNeck>=5 )
+            result = e_rtn.BumpDetect_DynamicOverPWMNeck;
+
+        return result;
+    }
+
+    /**
+     * 5 bits (sample times) are used to determine the bumping candidate. Note that SonarCandidate is possibly update to 0x10 only when Ref. vel!=0
+     * @param mSensorData
+     * @return
+     */
+    private boolean checkSonarCase(float[] mSensorData) {
+
+        for (int i = 0; i<TH_BumpSonar.length; i++) {
+            if ( mSensorData[e_Sensor.Sonar_FL+i]<TH_BumpSonar[i] ) {
+                SonarCandidate |= 0x10;
+                break;
+            }
+        }
+
+        if ( SonarCandidate != 0 )  return true;
+        else return false;
+    }
+
+    private boolean checkVirtualBumpCase(float[] mSensorData) {
+
+        if ( mSensorData[e_Sensor.DropIR_Dist_L45]<TH_BumpVirtualBump || mSensorData[e_Sensor.DropIR_Dist_R45]<TH_BumpVirtualBump )
+            VirtualBumpCandidate |= 0x10;
+
+        if ( VirtualBumpCandidate != 0 ) return true;
+        else                             return false;
+    }
+
+    private boolean ANNEstimation(float[] mSensorData) {
+        if ( (checkSonarCase(mSensorData) || checkVirtualBumpCase(mSensorData)) &&
+                (mSensorData[e_Sensor.MotorPWM_LeftWheel]>Threshold_MotorPWM[Dynamics][e_MotorNo.Wheel_L] || mSensorData[e_Sensor.MotorPWM_RightWheel]>Threshold_MotorPWM[Dynamics][e_MotorNo.Wheel_R]) )
+            return true;
+        else
+            return false;
+    }
+
+    private boolean sumBytes(int mBumpCandidate) {
+        int size = 5, sum = 0;
+        for (int i = 1; i<=size; i++)
+            sum += (mBumpCandidate>>i) & 0x01;
+
+        if (sum>=4) return true;
+        else return false;
+    }
 }

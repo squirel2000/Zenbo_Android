@@ -32,6 +32,7 @@ import com.asus.robot.motionservice.controlclient.constant.e_CmdID;
 import com.asus.robot.motionservice.controlclient.constant.e_Sensor;
 import com.asus.robot.motionservice.controlclient.constant.e_SensorManager;
 import com.asus.robot.motionservice.controlclient.constant.e_Socket;
+import com.asus.robot.motionservice.controlclient.constant.e_rtn;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -566,6 +567,9 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
         } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_WHEEL_TRAJECTORY) {
             SensorData[e_Sensor.RefSpeed_LeftWheel] = event.values[0];              // Ref. speed of wheels in m/s
             SensorData[e_Sensor.RefSpeed_RightWheel] = event.values[1];
+
+//            if (mBumpDetection.BumpCalculation(SensorStatus, SensorData) < e_rtn.Initial)
+//
         }
 
     }

@@ -22,7 +22,6 @@ public class e_Status {
     public final static int DropIR_Flag_R45 = 0x04;
     public final static int DropIR_Flag_R70 = 0x08;
     public final static int DropIR_Flag_B60 = 0x10;
-    public final static int DropIR_Flag_RegionB = 0x20;
 
     // Over Current
     public final static int OC_Neck_Yaw = 0x01;

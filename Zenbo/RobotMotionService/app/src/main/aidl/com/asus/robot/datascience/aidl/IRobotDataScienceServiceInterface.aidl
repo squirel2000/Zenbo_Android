@@ -1,6 +1,6 @@
-package com.asus.robot.motionservice.aidl;
+package com.asus.robot.datascience.aidl;
 
-import com.asus.robot.motionservice.aidl.IRobotDataScienceServiceCallBack;
+import com.asus.robot.datascience.aidl.IRobotDataScienceServiceCallBack;
 
 interface IRobotDataScienceServiceInterface {
 

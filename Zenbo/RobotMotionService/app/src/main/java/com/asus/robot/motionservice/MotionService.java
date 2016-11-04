@@ -35,8 +35,8 @@ import android.os.BatteryManager;
 import android.content.BroadcastReceiver;
 import android.content.IntentFilter;
 
-import com.asus.robot.motionservice.aidl.IRobotDataScienceServiceCallBack;
-import com.asus.robot.motionservice.aidl.IRobotDataScienceServiceInterface;
+import com.asus.robot.datascience.aidl.IRobotDataScienceServiceCallBack;
+import com.asus.robot.datascience.aidl.IRobotDataScienceServiceInterface;
 
 
 /**
@@ -1521,22 +1521,23 @@ public class MotionService extends Service implements SensorEventListener {
         @Override
         public void reportDetectionStatus(int detectionStatus) throws RemoteException {
             Log.d(TAG, "Detection Status: " + detectionStatus);
-            switch (detectionStatus) {
-                // Trapping
-                case 1:
-                    Log.d(TAG, "Detection Status: " + "Trapping");
-                    break;
-                // Bumping
-                case 2:
-                    Log.d(TAG, "Detection Status: " + "Bumping");
-                    break;
-                // Nothing
-                case 3:
-                    Log.d(TAG, "Detection Status: " + "Nothing");
-                    break;
-                default:
-                    break;
-            }
+            mMotionAPI.DataScienceDetectionStatus = detectionStatus;
+//            switch (detectionStatus) {
+//                // Trapping
+//                case 1:
+//                    Log.i(TAG, String.format("Detection Status: Trapping!"));
+//                    break;
+//                // Bumping
+//                case 2:
+//                    Log.i(TAG, String.format("Detection Status: Bumping!"));
+//                    break;
+//                // Nothing
+//                case 3:
+//                    Log.i(TAG, String.format("Detection Status: Nothing!"));
+//                    break;
+//                default:
+//                    break;
+//            }
         }
     };
 

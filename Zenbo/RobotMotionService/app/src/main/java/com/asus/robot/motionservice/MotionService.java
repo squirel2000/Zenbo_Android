@@ -64,7 +64,6 @@ public class MotionService extends Service implements SensorEventListener {
 
     // AC Flag
     public boolean ACFlag = false;
-
     // Mobile neck remote control
     public static float yawVel = 0, pitchVel = 0;
     public final static int UP = 1, DOWN = 2, LEFT = 3, RIGHT = 4;
@@ -1351,6 +1350,7 @@ public class MotionService extends Service implements SensorEventListener {
 
             String acOrUSB = "";
             int plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED,0);
+            int voltage = intent.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0);
 
             switch (plugged) {
                 case BatteryManager.BATTERY_PLUGGED_AC:
@@ -1367,8 +1367,11 @@ public class MotionService extends Service implements SensorEventListener {
                     break;
             }
 
-            Log.i(TAG, String.format("Battery status: %s %b", acOrUSB, ACFlag));
-
+            try {
+                mMotionAPI.requestBatteryInfo(acOrUSB, ACFlag, voltage);
+            } catch (RemoteException e) {
+                e.printStackTrace();
+            }
         }
     };
 

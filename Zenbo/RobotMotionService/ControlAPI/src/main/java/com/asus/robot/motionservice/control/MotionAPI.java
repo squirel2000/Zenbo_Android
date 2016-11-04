@@ -161,6 +161,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
     // DropIR recover
     private final static float BackwardDist = 0.095f, RotateAngle = 10;
 
+    //requestBatteryInfo
+    private int preVoltage = 0;
+    static final int BatteryThreshold = 100; //100mV
+    private boolean isListenByMCU = true;
 
     /**
      *  Basic functions, including remoteCtrlNeck and remoteCtrlBase
@@ -2084,6 +2088,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     count++;
                     Thread.sleep(100);
                 }
+                Log.i(TAG,String.format("Recover & Stop"));
                 Stop(e_MotorNo.AllWheel, 0.1f);     // remoteCtrlBaseBridge(Stop);
                 if (sendCommand(MoveToSize(Volume)) > 0) {                  // Move backward about -0.095 m
                     sendCommand(relMoveTo(Volume, Index, new float[] {0, 0, (float) (turnDir*Math.toRadians(RotateAngle))}, (short) 0));   // Disable the obstacle avoidance for preventing from interfereing the backward movement.
@@ -2471,4 +2476,51 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 mFirmwareInfo[e_MCUIndex.Firmware0], mFirmwareInfo[e_MCUIndex.Firmware1], mFirmwareInfo[e_MCUIndex.Firmware2], mFirmwareInfo[e_MCUIndex.Firmware3], mFirmwareInfo[e_MCUIndex.Limit0], mFirmwareInfo[e_MCUIndex.Limit1], mFirmwareInfo[e_MCUIndex.Limit2], mFirmwareInfo[e_MCUIndex.Limit3], mFirmwareInfo[e_MCUIndex.Limit4], mFirmwareInfo[e_MCUIndex.Limit5], mFirmwareInfo[e_MCUIndex.Offset0], mFirmwareInfo[e_MCUIndex.Offset1], mFirmwareInfo[e_MCUIndex.Offset2], mFirmwareInfo[e_MCUIndex.Offset3], mFirmwareInfo[e_MCUIndex.PID0], mFirmwareInfo[e_MCUIndex.PID1], mFirmwareInfo[e_MCUIndex.PID2], mFirmwareInfo[e_MCUIndex.PID3],
                 mFirmwareInfo[e_MCUIndex.PID4], mFirmwareInfo[e_MCUIndex.PID5], mFirmwareInfo[e_MCUIndex.PID6], mFirmwareInfo[e_MCUIndex.PID7]));
     }
+
+    /**
+     * Request Battery Information
+     *
+     */
+    public void requestBatteryInfo(String acOrUSB, boolean ACFlag, int voltage) throws RemoteException {
+
+        boolean isRequestVoltage;
+
+        if (acOrUSB == "AC" && ACFlag == true) voltage = 19000; //adapter
+
+        if (Math.abs(voltage - preVoltage) >= BatteryThreshold){ //Thershold = 100mV
+            isRequestVoltage = true;
+            preVoltage = voltage;
+        }
+        else isRequestVoltage = false;
+
+        if (isListenByMCU) {
+            double TimeStamp = SensorStatus[e_Status.TimeStamp] / 1000.0;
+
+            if (TimeStamp > 0) {
+                isListenByMCU = false;
+                isRequestVoltage = true;
+            }
+        }
+
+        if (isRequestVoltage)
+        {
+            Log.i(TAG, String.format("Battery status: %s %b", acOrUSB, ACFlag));
+            Log.i(TAG, String.format("Battery voltage = %d mV", voltage));
+
+            byte ac_flag;
+            if(ACFlag) ac_flag = 0x01; else ac_flag = 0x00;
+            byte type = 0x00;
+            int voltageLow = voltage&0xff; //low byte
+            int voltageHigh = voltage>>8; //high byte
+
+            byte[] CmdData;
+            CmdData = new byte[]{ac_flag, type, (byte)voltageLow, (byte)voltageHigh};
+            try {
+                directSendBridge(e_CmdID.RequestBatteryInfo, CmdData.length, CmdData);
+            } catch (RemoteException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
 }

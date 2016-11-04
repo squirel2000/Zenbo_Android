@@ -1485,7 +1485,7 @@ public class MotionService extends Service implements SensorEventListener {
                     if(mMotionAPI.cv_request == true) mMotionAPI.cv_request = bindObstacleLoc();
                     if(mMotionAPI.cv_request == true) {
                         try {
-                            outputs_ObstacleLoc = mObstacleLocInterface.requestObstacleLoc(3, 0.05f, 1.0f, 0.05f, 0.7f);
+                            outputs_ObstacleLoc = mObstacleLocInterface.requestObstacleLoc(0.0f, 0.0f);
                         } catch (RemoteException e) {
                             e.printStackTrace();
                         }

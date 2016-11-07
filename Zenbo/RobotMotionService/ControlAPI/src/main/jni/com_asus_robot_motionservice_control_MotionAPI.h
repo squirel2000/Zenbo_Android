@@ -103,7 +103,7 @@ JNIEXPORT jint JNICALL Java_com_asus_robot_motionservice_control_MotionAPI_Nativ
  * Signature: ([I[I)[I
  */
 JNIEXPORT jintArray JNICALL Java_com_asus_robot_motionservice_control_MotionAPI_NativeGoFromAToB
-  (JNIEnv *, jobject, jintArray, jintArray);
+  (JNIEnv *, jobject, jintArray, jintArray, jstring);
 
 #ifdef __cplusplus
 }

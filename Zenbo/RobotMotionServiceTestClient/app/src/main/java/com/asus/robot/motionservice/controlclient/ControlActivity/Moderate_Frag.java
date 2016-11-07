@@ -327,6 +327,7 @@ public class Moderate_Frag extends Fragment {
     private TextView mTxtSonarRight, mTxtSonarFR, mTxtSonarFC, mTxtSonarFL, mTxtSonarLeft, mTxtSonarRear, mTxtBumpStatus;
     private ImageView mImageViewJoker_L45, mImageViewJoker_L70, mImageViewJoker_R45, mImageViewJoker_R70, mImageViewJoker_B60;
 
+
     private View.OnClickListener btnPocketMonOnClick = new View.OnClickListener() {
         @Override
         public void onClick(View v) {

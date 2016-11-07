@@ -180,7 +180,7 @@
 
             </TableRow>
 
-<TableRow
+			<TableRow
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingBottom="10dp">
@@ -311,7 +311,7 @@
                     android:layout_height="wrap_content"
                     android:id="@+id/edt_SessionA"
                     android:inputType="numberDecimal"
-                    android:text="1"
+                    android:text="0"
                     android:textAlignment="center"
                     android:layout_weight="1" />
 
@@ -320,7 +320,7 @@
                     android:layout_height="wrap_content"
                     android:id="@+id/edt_SubmapA"
                     android:inputType="numberDecimal"
-                    android:text="1"
+                    android:text="0"
                     android:textAlignment="center"
                     android:layout_weight="1" />
 
@@ -413,7 +413,7 @@
 
             </TableRow>
 
-        <TableRow
+            <TableRow 
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingBottom="10dp">

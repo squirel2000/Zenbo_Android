@@ -34,7 +34,7 @@ import com.asus.robot.motionservice.control.Constant.e_Status;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
 import com.asus.robot.motionservice.control.Constant.e_MCUPara;
 import com.asus.robot.motionservice.control.Constant.e_DropIR;
-import com.asus.transformation.RobotMap;
+import com.asus.robot.motionservice.control.Constant.e_BumpingStatus;
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -161,6 +161,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
     // DropIR recover
     private final static float BackwardDist = 0.095f, RotateAngle = 10;
 
+    // Data science
+    public int DataScienceDetectionStatus = 0;
 
     /**
      *  Basic functions, including remoteCtrlNeck and remoteCtrlBase
@@ -392,6 +394,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     // Not declare yet
                 }else if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70){
                     result = recoverFromAntiDrop(result);
+                }else if(result == e_rtn.Bumping){
+                    result = recoverFromBumping(result);
                 }
             } else {
                 result = e_rtn.FailSendCmdData;
@@ -465,6 +469,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
             result = checkLocomotionStatus();
             if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70){
                 result = recoverFromAntiDrop(result);
+                Log.i(TAG, String.format("There is a cliff in front of me!"));
+            }else if(result == e_rtn.Bumping){
+                result = recoverFromBumping(result);
             }
         }else if(SensorStatus[e_Status.ExceedVelBound] > 0){
             result = e_rtn.ExceedVelBound;
@@ -561,6 +568,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                         }else if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70){
                             Log.i(TAG,String.format("There is a cliff in front of me"));
                             result = recoverFromAntiDrop(result);
+                        }else if(result == e_rtn.Bumping) {
+                            result = recoverFromBumping(result);
                         }
                     }
                 }
@@ -705,6 +714,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                         }else if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70){
                             Log.i(TAG,String.format("There is a cliff in front of me"));
                             result = recoverFromAntiDrop(result);
+                        }else if(result == e_rtn.Bumping) {
+                            result = recoverFromBumping(result);
                         }
                     }
 
@@ -1766,6 +1777,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     status = e_rtn.OverTemperature_Wheel_R;
                 } else if((SensorStatus[e_Status.TempFlag] & e_Status.OT_Wheel_L) > 0) {
                     status = e_rtn.OverTemperature_Wheel_L;
+                } else if(DataScienceDetectionStatus == e_BumpingStatus.Trapping){
+                    status = e_rtn.Trapping;
+                } else if(DataScienceDetectionStatus == e_BumpingStatus.Bumping){
+                    status = e_rtn.Bumping;
                 } else{
                     status = e_rtn.Pass;
                 }
@@ -2095,6 +2110,34 @@ public class MotionAPI extends Thread implements SensorEventListener {
         }
         Log.i(TAG,String.format("Recover from FailDropIR: %d", status));
 
+        CmdData = new float[]{0.5f, 0.5f};
+        setMotorVelocityBridge(e_MotorNo.Wheel_L, CmdData);
+        setMotorVelocityBridge(e_MotorNo.Wheel_R, CmdData);
+        return status;
+    }
+
+    private int recoverFromBumping(int status) throws RemoteException {
+
+        Log.i(TAG, String.format("I hit something!"));
+        short Volume = 1, Index = 0;
+        float[] CmdData = {0.2f, 0.2f};
+        float[] targetPose = new float[]{-BackwardDist, 0, 0};
+        Stop(e_MotorNo.AllWheel, 0.1f);
+        setMotorVelocityBridge(e_MotorNo.Wheel_L, CmdData);
+        setMotorVelocityBridge(e_MotorNo.Wheel_R, CmdData);
+        try {
+            Thread.sleep(2000);
+            if (sendCommand(MoveToSize(Volume)) > 0) {                  // Move backward about -0.095 m
+                sendCommand(relMoveTo(Volume, Index, targetPose, (short) 0));   // Disable the obstacle avoidance for preventing from interfereing the backward movement.
+            }
+            Thread.sleep(1000);
+            if((SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60) > 0){
+                Stop(e_MotorNo.AllWheel, 0.1f);     // remoteCtrlBaseBridge(Stop);
+                status = e_rtn.Bumping_RecoverFail;
+            }
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
         CmdData = new float[]{0.5f, 0.5f};
         setMotorVelocityBridge(e_MotorNo.Wheel_L, CmdData);
         setMotorVelocityBridge(e_MotorNo.Wheel_R, CmdData);

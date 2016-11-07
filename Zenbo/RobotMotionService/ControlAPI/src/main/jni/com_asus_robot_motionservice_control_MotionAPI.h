@@ -105,7 +105,6 @@ JNIEXPORT jint JNICALL Java_com_asus_robot_motionservice_control_MotionAPI_Nativ
  */
 JNIEXPORT jintArray JNICALL Java_com_asus_robot_motionservice_control_MotionAPI_NativeGoFromAToB
   (JNIEnv *, jobject, jintArray, jintArray, jstring);
->>>>>>> DoorOrientation
 
 #ifdef __cplusplus
 }

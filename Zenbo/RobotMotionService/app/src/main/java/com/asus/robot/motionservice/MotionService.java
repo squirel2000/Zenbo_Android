@@ -1,8 +1,10 @@
 package com.asus.robot.motionservice;
 
 import android.app.Service;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -32,6 +34,10 @@ import com.asus.robot.motionservice.aidl.MotionInterface;
 import android.os.BatteryManager;
 import android.content.BroadcastReceiver;
 import android.content.IntentFilter;
+
+import com.asus.robot.datascience.aidl.IRobotDataScienceServiceCallBack;
+import com.asus.robot.datascience.aidl.IRobotDataScienceServiceInterface;
+
 
 /**
  * Input data unit table:
@@ -274,7 +280,7 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int goFromAToB(float ixA,float iyA, float ithetaA, float ixB, float iyB, float ithetaB) throws RemoteException {
-
+                firstLaunch();
                 Log.i(TAG, String.format("Start -- goFromAToB(float ixA, float iyA, float ithetaA, float ixB, float iyB, float ithetaB)"));
                 Log.i(TAG, String.format("ixA: %3.5f iyA: %3.5f ithetaA: %3.5f ixB: %3.5f iyB: %3.5f ithetaB: %3.5f ACFlag: %b", ixA , iyA, ithetaA, ixB, iyB, ithetaB, ACFlag));
 
@@ -798,6 +804,7 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
+                firstLaunch();
                 return e_rtn.Pass;
             }
 
@@ -1017,12 +1024,14 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int goFromAToB(float ixA,float iyA, float ithetaA, float ixB, float iyB, float ithetaB) throws RemoteException {
+                firstLaunch();
                 int result = mMotionAPI.goFromAToBBridge(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
                 return result;
             }
 
             @Override
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB, boolean execute) throws RemoteException {
+                firstLaunch();
                 int result = mMotionAPI.goFromAToBSubmapBridge(SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB, execute);
                 return result;
             }
@@ -1328,7 +1337,7 @@ public class MotionService extends Service implements SensorEventListener {
     @Override
     public void onCreate() {
         super.onCreate();
-        firstLaunch();
+        // firstLaunch();
         Log.i(TAG, "--onCreate()-->");
         mHandler.sendEmptyMessage(MotionAPI.BUMP_SENSOR);
         // noinspection ResourceType
@@ -1350,6 +1359,9 @@ public class MotionService extends Service implements SensorEventListener {
         // Init Parameter
         mMotionAPI.initParameter();
         this.initSensorManager();
+
+        // bind data science service
+        bindDataScienceService();
     }
 
     int PLUGGED;
@@ -1390,6 +1402,7 @@ public class MotionService extends Service implements SensorEventListener {
         Log.i(TAG, "--onDestroy()-->");
         mServerCallBacks.kill();
         mHandler.removeMessages(MotionAPI.BUMP_SENSOR);
+        unbindDataScienceService();
         super.onDestroy();
     }
 
@@ -1496,5 +1509,81 @@ public class MotionService extends Service implements SensorEventListener {
                 Log.i(TAG,String.format("Fail to get permission from user!"));
             }
         }
+    }
+
+    private IRobotDataScienceServiceInterface robotDataScienceServiceInterface = null;
+    private ServiceConnection mConnection = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder service) {
+            Log.i(TAG,String.format("Data Science Service Connected!"));
+            robotDataScienceServiceInterface = IRobotDataScienceServiceInterface.Stub.asInterface(service);
+            try {
+                robotDataScienceServiceInterface.registerCallback(robotDataScienceServiceCallBack);
+                robotDataScienceServiceInterface.main("test");
+
+            } catch (RemoteException e) {
+                e.printStackTrace();
+            }
+
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            Log.i(TAG,String.format("Data Science Service Disconnected!"));
+        }
+    };
+
+    private IRobotDataScienceServiceCallBack robotDataScienceServiceCallBack = new IRobotDataScienceServiceCallBack.Stub() {
+        @Override
+        public void reportDetectionStatus(int detectionStatus) throws RemoteException {
+            Log.d(TAG, "Detection Status: " + detectionStatus);
+            mMotionAPI.DataScienceDetectionStatus = detectionStatus;
+//            switch (detectionStatus) {
+//                // Trapping
+//                case 1:
+//                    Log.i(TAG, String.format("Detection Status: Trapping!"));
+//                    break;
+//                // Bumping
+//                case 2:
+//                    Log.i(TAG, String.format("Detection Status: Bumping!"));
+//                    break;
+//                // Nothing
+//                case 3:
+//                    Log.i(TAG, String.format("Detection Status: Nothing!"));
+//                    break;
+//                default:
+//                    break;
+//            }
+        }
+    };
+
+    public void bindDataScienceService(){
+
+        // open data science service
+        Intent startIntent = new Intent("android.intent.action.RobotDataScienceService");
+        startIntent.setPackage("com.asus.robot.datascience");
+        startService(startIntent);
+        Log.i(TAG,String.format("open data science service"));
+
+        // bind data science service
+        Intent bindIntent = new Intent("android.intent.action.RobotDataScienceService");
+        bindIntent.setPackage("com.asus.robot.datascience");
+        bindService(bindIntent, mConnection, BIND_AUTO_CREATE);
+        Log.i(TAG,String.format("bind data science service"));
+    }
+
+    public void unbindDataScienceService(){
+        Intent stopIntent = new Intent("android.intent.action.RobotDataScienceService");
+        stopIntent.setPackage("com.asus.robot.datascience");
+        stopService(stopIntent);
+        if (robotDataScienceServiceInterface != null) {
+            try {
+                robotDataScienceServiceInterface.unregisterCallback(robotDataScienceServiceCallBack);
+            } catch (RemoteException e) {
+                e.printStackTrace();
+            }
+        }
+        unbindService(mConnection);
+        Log.i(TAG,String.format("unbind data science service"));
     }
 }

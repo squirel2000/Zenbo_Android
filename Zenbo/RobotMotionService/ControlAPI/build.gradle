@@ -23,6 +23,6 @@ android {
 
 dependencies {
     compile fileTree(include: ['*.jar'], dir: 'libs')
-    compile project(':transformation-release')
+    compile project(':transformation-debug')
     compile 'com.android.support:support-annotations:23.4.0'
 }

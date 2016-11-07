@@ -27,6 +27,7 @@ import com.asus.robot.motionservice.aidl.MotionControl;
 import com.asus.robot.motionservice.controlclient.R;
 import com.asus.robot.motionservice.controlclient.constant.e_Sensor;
 import com.asus.robot.motionservice.controlclient.constant.e_Status;
+import com.asus.robot.motionservice.controlclient.constant.e_rtn;
 
 /**
  * A simple {@link Fragment} subclass.
@@ -36,6 +37,7 @@ public class Moderate_Frag extends Fragment {
     private static String msgs = "";
     private View mModerateView;
     private MotionControl mControlInterface;
+    private BumpDetection mBumpDetection;
     private static float [] mSensorData;
     private static int[] mSensorStatus;
     ControlActivity activity = new ControlActivity();
@@ -98,15 +100,17 @@ public class Moderate_Frag extends Fragment {
             mSensorData = activity.getSensorData();
             mSensorStatus = activity.getSensorStatus();
 
-                SensorInfo = String.format(" TimeStamp: %.2f(sec), OverCurrent: %d, OverTemp: %d, Drop: %d, Sonar: %d, Neck: %d, Mobile: %d, Power: %d, Buffer: %d, EVB: %d\n" +
-                                " Task.x: %3.3f(m), y: %3.3f(m), theta: %3.1f(deg), IR_Dist: R45: %.3f(m), R70: %.3f(m), L45: %.3f(m), L70: %.3f(m), B60: %.3f(m)",
-                        mSensorData[e_Sensor.TimeStamp],
-                        mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.TempFlag], mSensorStatus[e_Status.DropIRFlag], mSensorStatus[e_Status.SonarFlag], mSensorStatus[e_Status.NeckStatus], mSensorStatus[e_Status.BaseStatus], mSensorStatus[e_Status.BatteryStatus], mSensorStatus[e_Status.NeckBufferFlag], mSensorStatus[e_Status.ExceedVelBound],
-                        mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]),
-                        mSensorData[e_Sensor.DropIR_Dist_R45], mSensorData[e_Sensor.DropIR_Dist_R70], mSensorData[e_Sensor.DropIR_Dist_L45], mSensorData[e_Sensor.DropIR_Dist_L70], mSensorData[e_Sensor.DropIR_Dist_B60]);
-                mTxtSensorInfo.setText(SensorInfo);
-                displaySonarBar(mSensorData);
-                displayDropIRImage();
+
+            SensorInfo = String.format(" TimeStamp: %.2f(sec), OverCurrent: %d, OverTemp: %d, Drop: %d, Sonar: %d, Neck: %d, Mobile: %d, Power: %d, Buffer: %d, EVB: %d\n" +
+                            " Task.x: %3.3f(m), y: %3.3f(m), theta: %3.1f(deg), IR_Dist: R45: %.3f(m), R70: %.3f(m), L45: %.3f(m), L70: %.3f(m), B60: %.3f(m)",
+                    mSensorData[e_Sensor.TimeStamp],
+                    mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.TempFlag], mSensorStatus[e_Status.DropIRFlag], mSensorStatus[e_Status.SonarFlag], mSensorStatus[e_Status.NeckStatus], mSensorStatus[e_Status.BaseStatus], mSensorStatus[e_Status.BatteryStatus], mSensorStatus[e_Status.NeckBufferFlag], mSensorStatus[e_Status.ExceedVelBound],
+                    mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]),
+                    mSensorData[e_Sensor.DropIR_Dist_R45], mSensorData[e_Sensor.DropIR_Dist_R70], mSensorData[e_Sensor.DropIR_Dist_L45], mSensorData[e_Sensor.DropIR_Dist_L70], mSensorData[e_Sensor.DropIR_Dist_B60]);
+            mTxtSensorInfo.setText(SensorInfo);
+            displaySonarBar(mSensorData);
+            displayDropIRImage();
+            displayBumpDetection(mBumpDetection.getBumpDetectionResult());
 
         }
     };
@@ -154,6 +158,14 @@ public class Moderate_Frag extends Fragment {
         }else{
             mImageViewJoker_B60.setVisibility(View.INVISIBLE);
         }
+    }
+
+    private void displayBumpDetection(int BumpStatus) {
+        mTxtBumpStatus.setText(String.format("%d", BumpStatus));
+        if (BumpStatus >= e_rtn.Initial)
+            mTxtBumpStatus.setTextColor(Color.LTGRAY);
+        else
+            mTxtBumpStatus.setTextColor(Color.RED);
     }
 
     Runnable updateThread = new Runnable() {
@@ -312,7 +324,7 @@ public class Moderate_Frag extends Fragment {
     private EditText mEdt_absX, mEdt_absY, mEdt_absTheta, mEdt_absTime;
     private Switch mSwt_dummyCoordinate;
     private ProgressBar mProgressBar_SonarLeft, mProgressBar_SonarFL, mProgressBar_SonarFC, mProgressBar_SonarFR, mProgressBar_SonarRight, mProgressBar_SonarRear;
-    private TextView mTxtSonarRight, mTxtSonarFR, mTxtSonarFC, mTxtSonarFL, mTxtSonarLeft, mTxtSonarRear;
+    private TextView mTxtSonarRight, mTxtSonarFR, mTxtSonarFC, mTxtSonarFL, mTxtSonarLeft, mTxtSonarRear, mTxtBumpStatus;
     private ImageView mImageViewJoker_L45, mImageViewJoker_L70, mImageViewJoker_R45, mImageViewJoker_R70, mImageViewJoker_B60;
 
     private View.OnClickListener btnPocketMonOnClick = new View.OnClickListener() {
@@ -399,6 +411,7 @@ public class Moderate_Frag extends Fragment {
         mImageViewJoker_R45 = (ImageView) mModerateView.findViewById(R.id.imageView_Joker_R45);
         mImageViewJoker_R70 = (ImageView) mModerateView.findViewById(R.id.imageView_Joker_R70);
         mImageViewJoker_B60 = (ImageView) mModerateView.findViewById(R.id.imageView_Joker_B60);
+        mTxtBumpStatus = (TextView) mModerateView.findViewById(R.id.txtBumpStatus);
 
         // test
         mPocketMon = (ImageButton) mModerateView.findViewById(R.id.btnPocketMon);

@@ -57,11 +57,19 @@ public class BumpDetection {
 
 
 
+    private int BumpDisplayCounter = 0;
+    private static int BumpStatus = e_rtn.Initial;
+    public static int getBumpDetectionResult() {
+        return BumpStatus;
+    }
+
+
+    // Declare constants
     private final static int Statics = 0, Dynamics = 1;
     private final static float DropIR_Dist_Kidnap = 150;
-    private float Threshold_MotorPWMSingle = 2300;
-    private float Threshold_MotorPWMBoth = 2000;
-    private float[][] Threshold_MotorPWM = new float[][]{{400, 400, 400, 400}, {1500, 1500, 1800, 1800}};   // [Statics/Dynamics][Yaw/Pitch/Left/Right]
+    private final float Threshold_MotorPWMSingle = 2300;
+    private final float Threshold_MotorPWMBoth = 2000;
+    private final float[][] Threshold_MotorPWM = new float[][]{{400, 400, 400, 400}, {1500, 1500, 1800, 1800}};   // [Statics/Dynamics][Yaw/Pitch/Left/Right]
     private final float[] TH_BumpSonar = {0.30f, 0.30f, 0.30f, 0.20f, 0.20f};   // Order: FL / FC / FR / Left / Right (/ Rear)
     private final float TH_BumpVirtualBump = 0.15f;                             // DropIR_Dist_R45, DropIR_Dist_L45
 
@@ -90,13 +98,24 @@ public class BumpDetection {
             // Clear dynamic counters
             Counter_DynamicPWMNeck = Counter_DynamicPWMWheel = 0;
             Status = checkStaticPWM(mSensorData);
-
         } else {    // ( mSensorData[e_Sensor.RefSpeed_LeftWheel]!=0 || mSensorData[e_Sensor.RefSpeed_RightWheel]!=0 ) {     // Dynamics
             // Clear static counters
             Counter_StaticPWMNeck = Counter_StaticPWMWheel = 0;
             Status = analizeNeuralNetwork(mSensorData);
         }
 
+
+        // Post-processing for displaying the result on the screen
+        if ( Status < e_rtn.Initial) {
+            BumpStatus = Status;
+            BumpDisplayCounter = 0;
+        } else if ( BumpDisplayCounter<=250 ) {    // Pass, 250*20 = 5000 msec
+            BumpDisplayCounter++;
+        } else {
+            BumpStatus = e_rtn.Pass;
+        }
+
+        Log.i(TAG, String.format("Counter=%d, Status=%d, BumpStatus = %d", BumpDisplayCounter, Status, BumpStatus));
         return Status;
     }
 

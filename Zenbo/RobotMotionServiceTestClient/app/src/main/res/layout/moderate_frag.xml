@@ -613,6 +613,16 @@
                 android:src="@drawable/joker"
                 android:layout_weight="0.02" />
 
+            <TextView
+                android:layout_height="68dp"
+                android:layout_width="200dp"
+                android:id="@+id/txtBumpStatus"
+                android:text="0"
+                android:paddingLeft="60dp"
+                android:textSize="50dp"
+                android:textStyle="normal|bold|italic"
+                android:textAllCaps="true"
+                android:textAlignment="center" />
         </TableRow>
         <TableRow
             android:layout_width="match_parent"
@@ -622,31 +632,37 @@
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
                 android:text="L45"
-                android:paddingLeft="115dp"
+                android:paddingLeft="105dp"
                 android:layout_weight="1" />
             <TextView
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
                 android:text="L70"
-                android:paddingLeft="115dp"
+                android:paddingLeft="105dp"
                 android:layout_weight="1"/>
             <TextView
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
                 android:text="R45"
-                android:paddingLeft="115dp"
+                android:paddingLeft="105dp"
                 android:layout_weight="1"/>
             <TextView
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
                 android:text="R70"
-                android:paddingLeft="115dp"
+                android:paddingLeft="105dp"
                 android:layout_weight="1"/>
             <TextView
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
                 android:text="B60"
-                android:paddingLeft="115dp"
+                android:paddingLeft="105dp"
+                android:layout_weight="1"/>
+            <TextView
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:text="   "
+                android:paddingLeft="105dp"
                 android:layout_weight="1"/>
         </TableRow>
 

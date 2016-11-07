@@ -499,7 +499,6 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
     }
 
 
-
     BumpDetection mBumpDetection = new BumpDetection();
     @Override
     public void onSensorChanged(SensorEvent event) {
@@ -568,8 +567,8 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
             SensorData[e_Sensor.RefSpeed_LeftWheel] = event.values[0];              // Ref. speed of wheels in m/s
             SensorData[e_Sensor.RefSpeed_RightWheel] = event.values[1];
 
-//            if (mBumpDetection.BumpCalculation(SensorStatus, SensorData) < e_rtn.Initial)
-//
+            // Bump detection
+            mBumpDetection.BumpCalculation(SensorStatus, SensorData);
         }
 
     }

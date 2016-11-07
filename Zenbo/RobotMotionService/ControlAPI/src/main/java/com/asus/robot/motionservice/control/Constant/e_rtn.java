@@ -65,7 +65,6 @@ public class e_rtn {
 
     // Android internal error code
     public static final int RemoteException = -900;
-
     // Battery Plugged AC
     public static final int FailBatteryPluggedAC = -905;
 

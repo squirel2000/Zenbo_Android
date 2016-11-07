@@ -526,7 +526,7 @@ public class MotionService extends Service implements SensorEventListener {
 
             @Override
             public int  setBaseVelocity(float velocityMax) throws RemoteException {
-                Log.i(TAG, String.format("setBaseVelocity(%3.1f)", velocityMax));
+                Log.i(TAG, String.format("setBaseVelocity(%3.3f)", velocityMax));
                 float [] CmdData = new float [2];
                 CmdData[0] = velocityMax;
                 CmdData[1] = velocityMax;
@@ -1167,7 +1167,7 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             /**
-             * Reset the odometry of the Zenbo as a given value (X, Y, Theta)
+             * Reset the odometry of the Zenbo
              * @param X The new odometry in x-axis direction
              * @param Y The new odometry in y-axis direction
              * @param Theta The new odometry(rotational angle) in z-axis direction
@@ -1181,14 +1181,14 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             /**
-             * Set the upper/lower bound of speed for both wheels
+             * Set Zenbo's upper bound of the velocity
              * @param velocityMax Upper bound of the velocity
              * @return >0 Pass; <0 Fail
              * @throws RemoteException
              */
             @Override
             public int  setBaseVelocity(float velocityMax) throws RemoteException {
-                Log.i(TAG, String.format("setBaseVelocity(%3.1f)", velocityMax));
+                Log.i(TAG, String.format("setBaseVelocity(%3.3f)", velocityMax));
                 float [] CmdData = new float [2];
                 CmdData[0] = velocityMax;   // Upper
                 CmdData[1] = velocityMax;   // Lower
@@ -1202,7 +1202,7 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             /**
-             * Set a specific parameter for a motor's speed
+             * Set velocity of a motor
              * @param MotorNo yaw: 0, pitch: 1, left wheel: 2, right wheel: 3
              * @param CmdData the first element is upper bound, the second one is lower bound
              * @return >0 Pass; <0 Fail
@@ -1214,7 +1214,7 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             /**
-             * Set a specific parameter for a motor's acceleration
+             * Set acceleration of a motor
              * @param MotorNo yaw: 0, pitch: 1, left wheel: 2, right wheel: 3
              * @param CmdData the first element is upper bound, the second one is lower bound
              * @return >0 Pass; <0 Fail
@@ -1248,6 +1248,12 @@ public class MotionService extends Service implements SensorEventListener {
                 return mMotionAPI.setBaseTurningCoeffBridge(velocity, omega);
             }
 
+            /**
+             * Set the tempo of the specific action
+             * @param tempo if tempo smaller than 1, Zenbo will do specific action fast.
+             * @return >0 Pass; <0 Fail
+             * @throws RemoteException
+             */
             @Override
             public int adjustTempo(float tempo) throws RemoteException {
                 if(tempo < 0){
@@ -1341,6 +1347,8 @@ public class MotionService extends Service implements SensorEventListener {
         }
         // Init Sensor Manager
         mMotionAPI.initSensorManager();
+        // Init Parameter
+        mMotionAPI.initParameter();
         this.initSensorManager();
     }
 
@@ -1366,7 +1374,7 @@ public class MotionService extends Service implements SensorEventListener {
                     ACFlag = false;
                     break;
             }
-
+            Log.i(TAG, String.format("Battery status: %s %b", acOrUSB, ACFlag));
             try {
                 mMotionAPI.requestBatteryInfo(acOrUSB, ACFlag, voltage);
             } catch (RemoteException e) {

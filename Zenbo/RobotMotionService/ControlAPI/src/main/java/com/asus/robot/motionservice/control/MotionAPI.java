@@ -11,8 +11,13 @@ import android.os.Environment;
 import android.os.RemoteException;
 import android.util.Log;
 import android.Manifest;
+import android.view.ViewDebug;
 
 import com.asus.android.robot.RobotControlManager;
+import com.asus.robot.motionservice.control.Class.Path2D;
+import com.asus.robot.motionservice.control.Class.Pose2D;
+import com.asus.robot.motionservice.control.Class.SessionID;
+import com.asus.robot.motionservice.control.Class.SubmapID;
 import com.asus.robot.motionservice.control.Constant.e_AvoidMode;
 import com.asus.robot.motionservice.control.Class.Path2D;
 import com.asus.robot.motionservice.control.Class.Pose2D;
@@ -34,7 +39,7 @@ import com.asus.robot.motionservice.control.Constant.e_Status;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
 import com.asus.robot.motionservice.control.Constant.e_MCUPara;
 import com.asus.robot.motionservice.control.Constant.e_DropIR;
-import com.asus.transformation.RobotMap;
+import com.asus.robotmap.RobotMap;
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -73,11 +78,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     // Motion control for the neck joint and the wheel base
     private native int NativeReloadMapFile();                         // Initialization: Load the specific-action file
-    private native int[] NativeGoFromAToB(int initPose[], int targetPose[]);
+    private native int[] NativeGoFromAToB(int initPose[], int targetPose[], String FilePath);
 
     //  ++ Benjamin ++
     public void setContext(Context context) {
         this.mSpecificAction.setContext(context);
+        this.mParameterXML.setContext(context);
         this.mAstarPathPlanning.setContext(context);
     }
 
@@ -86,6 +92,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     SpecificAction mSpecificAction = new SpecificAction();
     TrajectoryPlanning mTrajectoryPlanning = new TrajectoryPlanning();
+    ParameterXML mParameterXML = new ParameterXML();
     AstarPathPlanning mAstarPathPlanning = new AstarPathPlanning();
     public RobotControlManager motionAPIRobotControlManager;
     public SensorManager motionAPISensorManager;
@@ -160,6 +167,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     // DropIR recover
     private final static float BackwardDist = 0.095f, RotateAngle = 10;
+    public void initParameter(){
+        mParameterXML.getMotionParameter();
+    }
 
     //requestBatteryInfo
     private int preVoltage = 0;
@@ -388,7 +398,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         clearWheelProtectionFlag();
 
         float[] targetPose = {relX, relY, relTheta};
-        Log.i(TAG, String.format("relMoveTo Odometry before action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
+        Log.i(TAG, String.format("relMoveToBridge Odometry before action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
         if (sendCommand(MoveToSize(Volume)) > 0) {
             if (sendCommand(relMoveTo(Volume, Index, targetPose, gAvoidanceMode)) > 0) {
                 result = checkLocomotionStatus();
@@ -403,7 +413,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         } else {
             result = e_rtn.FailSendCmdSize;
         }
-        Log.i(TAG, String.format("relMoveTo Odometry after action(%.3f, %.3f, %.3f) and result: %d",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta]), result));
+        Log.i(TAG, String.format("relMoveToBridge Odometry after action(%.3f, %.3f, %.3f) and result: %d",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta]), result));
         return result;
     }
 
@@ -460,11 +470,13 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     public int basePosCtrlBridge(float X, float Y, float Theta, float Time) throws RemoteException {
         int result = e_rtn.Initial;
-        Log.i(TAG, String.format("ctrlBasePosition(%f, %f, %f, %f)", X, Y, Theta, Time));
+        Log.i(TAG, String.format("ctrlBasePosition(%.3f, %.3f, %.3f, %.3f)", X, Y, Theta, Time));
         short[] targetPose = new short[]{(short) (1000 * X), (short) (1000 * Y), (short) (Math.toDegrees(Theta) * 10), (short) (Time * 1000)};
         Log.i(TAG, String.format("ctrlBasePosition Odometry before action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
+
         // clear over current, temperature, and load flag
         clearWheelProtectionFlag();
+
         if(sendCommand(ctrlBasePosition(targetPose)) > 0){
             result = checkLocomotionStatus();
             if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70){
@@ -484,6 +496,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         String cmdHex = cmdBytesToHex(e_CmdID.BasePosCtrl, targetPose);
         return cmdHex;
     }
+
 
     public int goFromAToBBridge(float ixA, float iyA, float ithetaA, float ixB, float iyB, float ithetaB) throws RemoteException {
         Log.i(TAG, String.format("goFromAToBBridge(%.3f, %.3f, %.3f, %.3f, %.3f, %.3f)", ixA, iyA, ithetaA, ixB, iyB, ithetaB));
@@ -510,7 +523,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         if ((Math.abs(targetPose[0] - initPose[0]) < gridWidth) && (Math.abs(targetPose[1] - initPose[1]) < gridWidth)) {
             result = relMoveToBridge(targetPose[0] - initPose[0], targetPose[1] - initPose[1], ithetaB - ithetaA);
         }
-        // check the input is positive
         if(ixA < 0 || iyA < 0) result = e_rtn.StartPointOutOfMap;
         else if(ixB < 0 || iyB < 0) result = e_rtn.EndPointOutOfMap;
 
@@ -594,7 +606,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         int[] gridPath;
         Log.i(TAG, String.format("getAstarPath From (%d, %d, %.3f deg) to (%d, %d, %.3f deg)", initPose[0], initPose[1], Math.toDegrees(mInitPose[2]), targetPose[0], targetPose[1], Math.toDegrees(mTargetPose[2])));
-        gridPath = NativeGoFromAToB(initPose, targetPose);  // relative path reference to (xA, yA, thetaA) instead of global position
+//        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(1) + "_" + Integer.toString(1) + ".bmp";
+        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "map.bmp";
+        gridPath = NativeGoFromAToB(initPose, targetPose, FilePath);  // relative path reference to (xA, yA, thetaA) instead of global position
         if (gridPath != null) {
             if (gridPath[0] == ResetStartPoint) {  // start point is obstacle
                 float[][] gridPathArray = new float[1][4];
@@ -634,15 +648,26 @@ public class MotionAPI extends Thread implements SensorEventListener {
         }
     }
 
+    /**
+     * Move from current position (xA, yA, thetaA) to a target (xB, yB, thetaB) based on the path-finding algorithm.
+     *
+     * @param ixA     current location of the robot in x-axis direction (m)
+     * @param iyA     current location of the robot in y-axis direction (m)
+     * @param ithetaA current heading direction of the robot (radian)
+     * @param ixB     target position of the robot in x-axis direction (m)
+     * @param iyB     target position of the robot in y-axis direction (m)
+     * @param ithetaB target heading direction of the robot (radian)
+     * @return >0 Pass; <0 FailsendCommand
+     */
+
     public int goFromAToBSubmapBridge(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
         boolean execute = true;   // 0: Only calculate the path but bypass the locomotion ; 1: Execute the locomotion
-        Log.i(TAG, String.format("goFromAToBSubmapBridge(%d, %d, %.3f, %.3f, %.3f, %d, %d, %.3f, %.3f, %.3f)", iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB, execute));
-        Log.i(TAG, String.format("goFromAToBSubmapBridge Odometry before action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
+        Log.i(TAG, String.format("goFromAToBBridge(%d, %d, %.3f, %.3f, %.3f, %d, %d, %.3f, %.3f, %.3f)", iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB, execute));
+        Log.i(TAG, String.format("goFromAToB Odometry before action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
         // clear over current, temperature, and load flag
         clearWheelProtectionFlag();
         return goFromAToBSubmap(iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB, execute);
     }
-
     public int goFromAToBSubmapBridge(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB, boolean execute) throws RemoteException {
         Log.i(TAG, String.format("goFromAToBSubmapBridge(%d, %d, %.3f, %.3f, %.3f, %d, %d, %.3f, %.3f, %.3f)", iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB, execute));
         Log.i(TAG, String.format("goFromAToBSubmapBridge Odometry before action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
@@ -662,7 +687,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @param ithetaB target heading direction of the robot (radian)
      * @return >0 Pass; <0 FailsendCommand
      */
-
     private int goFromAToBSubmap(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB, boolean execute) throws RemoteException {
         Pose2D PoseA = new Pose2D(ixA, iyA, ithetaA);   // (m, m, rad)
         Pose2D PoseB = new Pose2D(ixB, iyB, ithetaB);
@@ -720,7 +744,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         Log.i(TAG, String.format("goFromAToBSubmap Odometry after action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
         return result;
     }
-
 
     public int absMoveToBridge(float absX, float absY, float absTheta, float Time) throws RemoteException{
         return absMoveTo(absX, absY, absTheta, Time);
@@ -994,6 +1017,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public int trackUserBridge(float cvYawAngle, float cvPitchAngle) throws RemoteException {
 
         Log.i(TAG, String.format("trackUser(cvYawAngle, cvPitchAngle) = (%3.3f, %3.3f)", cvYawAngle, cvPitchAngle));
+        // clear over current, temperature, and load flag
+        clearWheelProtectionFlag();
+
+        clearNeckProtectionFlag();
         String cmdTrackUser = trackUser(cvYawAngle, cvPitchAngle);
         if ((cmdTrackUser) == null) {
             return e_rtn.Pass;
@@ -1055,6 +1082,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public int followUserBridge(float cvYawAngle, float cvPitchAngle, float cvRadius) throws RemoteException {
 
         String cmdFollowUser = followUser(cvYawAngle, cvPitchAngle, cvRadius);
+        // clear over current, temperature, and load flag
+        clearWheelProtectionFlag();
+        clearNeckProtectionFlag();
         if (cmdFollowUser == null) {  // The cmd is the same with the previous time, so just pass it.
             return e_rtn.Pass;
         } else {
@@ -1206,7 +1236,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                         CmdData = new float[]{(float) Math.toRadians(120), (float) Math.toRadians(120)};
                         sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckYaw, e_MCUPara.Acceleration, CmdData));
                         Log.i(TAG,String.format("setMCUPara Neck Yaw Acceleration: %3.3f",CmdData[0]));
-                    }
+					}	
                     if(ActionArray_N[index_N + e_SpecificAction.Acceleration_Pitch] != -1){
                         CmdData = new float[]{(float) Math.toRadians(ActionArray_N[index_N + e_SpecificAction.Acceleration_Pitch]), (float) Math.toRadians(ActionArray_N[index_N + e_SpecificAction.Acceleration_Pitch])};
                         sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckPitch, e_MCUPara.Acceleration, CmdData));
@@ -1215,7 +1245,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                         CmdData = new float[]{(float) Math.toRadians(500), (float) Math.toRadians(500)};
                         sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckPitch, e_MCUPara.Acceleration, CmdData));
                         Log.i(TAG,String.format("setMCUPara Neck Pitch Acceleration: %3.3f",CmdData[0]));
-                    }
+					}
                     Log.i(TAG, String.format("Neck(%d, %d) in %d (ms) and delay time: %d(ms), index_N: %d, tempo: %.3f", targetPose_N[0] / 10, targetPose_N[1] / 10, targetPose_N[2], delay_N, index_N, TempoGain));
                     sendCommand(ctrlNeckJoint(targetPose_N));
                     JointAngle[e_Encoder.Yaw] = (float) Math.toRadians(targetPose_N[0] / 10);
@@ -1250,7 +1280,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                         sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_L, e_MCUPara.Acceleration, CmdData));
                         sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_R, e_MCUPara.Acceleration, CmdData));
                         Log.i(TAG,String.format("setMCUPara Base Acceleration: %3.3f",CmdData[0]));
-                    }
+					}
                     Log.i(TAG,String.format("Base(%d, %d, %d) in %d (ms) and delay time: %d(ms), index_B: %d, tempo: %.3f", targetPose_B[0], targetPose_B[1], targetPose_B[2]/10, targetPose_B[3], delay_B, index_B, TempoGain));
                     if(!chargingStatus) sendCommand(ctrlBasePosition(targetPose_B));
                     index_B = index_B + unit_B;
@@ -1279,7 +1309,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 targetPose_N = new short[]{(short) (Config_Yaw*10), (short) (Config_Pitch*10), duration_N, duration_N};
                 sendCommand(ctrlNeckJoint(targetPose_N));
                 // Base reset to original configuration
-                duration_B = 2000;
+                duration_B = 4000;
                 targetPose_B = new short[]{0, 0, (short) (((Config_Theta - Math.toDegrees(SensorData[e_Sensor.Odometry_Theta]))%360)*10), duration_B};
                 Log.i(TAG,String.format("Config_Theta_i: %.3f, Config_Theta_f: %.3f, back to %d", Config_Theta, Math.toDegrees(SensorData[e_Sensor.Odometry_Theta]), targetPose_B[2]));
                 sendCommand(ctrlBasePosition(targetPose_B));
@@ -1383,7 +1413,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public int goBackAwayStationBridge(int Mode) throws RemoteException {
         int result = e_rtn.Initial;
         docking_StatusBusy = true;
-
+        // clear over current, temperature, and load flag
+        clearWheelProtectionFlag();
         // Switch to a slow speed 0.2 m/sec in the near-field region : (maxVel, maxAcc)
         setMotorVelocityBridge(e_MotorNo.Wheel_L, new float[]{0.2f, 0.2f});
         setMotorVelocityBridge(e_MotorNo.Wheel_R, new float[]{0.2f, 0.2f});
@@ -1609,7 +1640,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         } catch (InterruptedException e) {
             e.printStackTrace();
         }
-        Log.i(TAG, String.format("setOdometry result: %d BaseStatus: %d", result, SensorStatus[e_Status.BaseStatus]));
+        Log.i(TAG, String.format("setOdometry result: %d MobileStatus: %d", result, SensorStatus[e_Status.BaseStatus]));
         return result;
     }
 
@@ -1678,6 +1709,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return sendCommand(cmdBytesToHex(CmdID, targetPose));
     }
 
+
     private int requestPeripheralInfo(short SensorType) {   // 0x01: Drop IR , 0x02: IMU, 0x04: Sonar On, 0x08: Sonar Off
 
         Log.i(TAG, String.format("requestPeripheralInfo( %d)", SensorType));
@@ -1700,6 +1732,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         }
         return result;
     }
+
 
     public String getVersionNOBridge() throws RemoteException {
         return getVersionNO();
@@ -1729,7 +1762,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         return sendCommand(cmdBytesToHex(CmdID, targetPose));
     }
-
 
 
     /**
@@ -1773,7 +1805,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 } else{
                     status = e_rtn.Pass;
                 }
-
                 // To check if the Drop IR sensor triggered is false alarm.
                 if ( status == e_rtn.FailDropIR_Lifted || status== e_rtn.FailDropIR_LR70 || status == e_rtn.FailDropIR_R70 || status == e_rtn.FailDropIR_L70 ) {
                     int OldDropIRFlag = SensorStatus[e_Status.DropIRFlag];
@@ -2502,8 +2533,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }
         }
 
-        if (isRequestVoltage)
-        {
+        if (isRequestVoltage){
+        
             Log.i(TAG, String.format("Battery status: %s %b", acOrUSB, ACFlag));
             Log.i(TAG, String.format("Battery voltage = %d mV", voltage));
 
@@ -2522,5 +2553,4 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }
         }
     }
-
 }

@@ -504,9 +504,14 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
     public void onSensorChanged(SensorEvent event) {
         // Notice that the timestamp is placed in "e_sensorManger.TYPE_WHEEL_EnCoder", that is because the burden in this case is lower
 
+//        if ()
+//        event.values.wait(20);
+//        event.timestamp
         if (event.sensor.getType() == e_SensorManager.TYPE_CAPACITY) {
 //            Log.d(TAG, String.format("Cap touch: %d", (int)event.values[0]));
         } else if (event.sensor.getType() == e_SensorManager.TYPE_DROP_LASER) {
+            SensorData[e_Sensor.TimeStamp] = (float) event.timestamp*0.001f;      // The type of event.timestamp is long
+            mBumpDetection.catlogSensorInformation(SensorStatus, SensorData);
             SensorData[e_Sensor.DropIR_Dist_B60] = event.values[0];    // Distance of the drop IR
             SensorData[e_Sensor.DropIR_Dist_R70] = event.values[1];
             SensorData[e_Sensor.DropIR_Dist_R45] = event.values[2];
@@ -517,6 +522,8 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
             SensorData[e_Sensor.DropIR_Rate_R45] = event.values[7];
             SensorData[e_Sensor.DropIR_Rate_L70] = event.values[8];
             SensorData[e_Sensor.DropIR_Rate_L45] = event.values[9];
+            // Bump detection (Since the event is set as OnChanged, the BumpDetection should be placed in a case of the sensor values changed at each sample time.)
+            mBumpDetection.BumpCalculation(SensorStatus, SensorData);
         } else if (event.sensor.getType() == e_SensorManager.TYPE_SONAR) {
             SensorData[e_Sensor.Sonar_FC] = event.values[5];    // The original unit is meter.
             SensorData[e_Sensor.Sonar_FL] = event.values[4];
@@ -538,8 +545,6 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
             SensorData[e_Sensor.AvoidTarget_X] = event.values[0];
             SensorData[e_Sensor.AvoidTarget_Y] = event.values[1];
         } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_BODY_ACCELEROMETER_RAW) {
-            SensorData[e_Sensor.TimeStamp] = (float) event.timestamp*0.001f;      // The type of event.timestamp is long
-            mBumpDetection.catlogSensorInformation(SensorStatus, SensorData);
             SensorData[e_Sensor.AccelBody_X] = event.values[0];                     // Accelerometer in m/s^2
             SensorData[e_Sensor.AccelBody_Y] = event.values[1];
             SensorData[e_Sensor.AccelBody_Z] = event.values[2];
@@ -566,9 +571,6 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
         } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_WHEEL_TRAJECTORY) {
             SensorData[e_Sensor.RefSpeed_LeftWheel] = event.values[0];              // Ref. speed of wheels in m/s
             SensorData[e_Sensor.RefSpeed_RightWheel] = event.values[1];
-
-            // Bump detection
-            mBumpDetection.BumpCalculation(SensorStatus, SensorData);
         }
 
     }

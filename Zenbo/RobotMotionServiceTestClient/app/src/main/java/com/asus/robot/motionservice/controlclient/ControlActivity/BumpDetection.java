@@ -109,7 +109,7 @@ public class BumpDetection {
         if ( Status < e_rtn.Initial) {
             BumpStatus = Status;
             BumpDisplayCounter = 0;
-        } else if ( BumpDisplayCounter<=250 ) {    // Pass, 250*20 = 5000 msec
+        } else if ( BumpDisplayCounter<=150 ) {    // Pass, 150*20 = 3000 msec
             BumpDisplayCounter++;
         } else {
             BumpStatus = e_rtn.Pass;

@@ -92,7 +92,6 @@ public class Moderate_Frag extends Fragment {
 
     // For updating sensor information every 100 msec
     private static String SensorInfo;
-    private static int countSensorInfo = 0;
     private Runnable SensorRunnable = new Runnable(){
         @Override
         public void run() {
@@ -100,13 +99,13 @@ public class Moderate_Frag extends Fragment {
             mSensorData = activity.getSensorData();
             mSensorStatus = activity.getSensorStatus();
 
-
-            SensorInfo = String.format(" TimeStamp: %.2f(sec), OverCurrent: %d, OverTemp: %d, Drop: %d, Sonar: %d, Neck: %d, Mobile: %d, Power: %d, Buffer: %d, EVB: %d\n" +
-                            " Task.x: %3.3f(m), y: %3.3f(m), theta: %3.1f(deg), IR_Dist: R45: %.3f(m), R70: %.3f(m), L45: %.3f(m), L70: %.3f(m), B60: %.3f(m)",
+            SensorInfo = String.format(" Time: %.2f(sec), OCP: %d, OTP: %d, Drop: %d, Sonar: %d, Neck: %d, Mobile: %d, EVB: %d, PWM(Y/P): %d, %d, (L/R): %d, %d\n" +
+                            " Task.x/y/theta: %.3f(m), %.3f(m), %.1f(deg), IR_45/70: R: %.3f(%.2f), %.3f(%.2f); L: %.3f(%.2f), %.3f(%.2f); B: %.3f(%.2f)",
                     mSensorData[e_Sensor.TimeStamp],
-                    mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.TempFlag], mSensorStatus[e_Status.DropIRFlag], mSensorStatus[e_Status.SonarFlag], mSensorStatus[e_Status.NeckStatus], mSensorStatus[e_Status.BaseStatus], mSensorStatus[e_Status.BatteryStatus], mSensorStatus[e_Status.NeckBufferFlag], mSensorStatus[e_Status.ExceedVelBound],
+                    mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.TempFlag], mSensorStatus[e_Status.DropIRFlag], mSensorStatus[e_Status.SonarFlag], mSensorStatus[e_Status.NeckStatus], mSensorStatus[e_Status.BaseStatus], mSensorStatus[e_Status.ExceedVelBound],
+                    (int) mSensorData[e_Sensor.MotorPWM_Yaw], (int) mSensorData[e_Sensor.MotorPWM_Pitch], (int) mSensorData[e_Sensor.MotorPWM_LeftWheel], (int) mSensorData[e_Sensor.MotorPWM_RightWheel],
                     mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]),
-                    mSensorData[e_Sensor.DropIR_Dist_R45], mSensorData[e_Sensor.DropIR_Dist_R70], mSensorData[e_Sensor.DropIR_Dist_L45], mSensorData[e_Sensor.DropIR_Dist_L70], mSensorData[e_Sensor.DropIR_Dist_B60]);
+                    mSensorData[e_Sensor.DropIR_Dist_R45], mSensorData[e_Sensor.DropIR_Rate_R45], mSensorData[e_Sensor.DropIR_Dist_R70], mSensorData[e_Sensor.DropIR_Rate_R70], mSensorData[e_Sensor.DropIR_Dist_L45], mSensorData[e_Sensor.DropIR_Rate_L45], mSensorData[e_Sensor.DropIR_Dist_L70], mSensorData[e_Sensor.DropIR_Rate_L70], mSensorData[e_Sensor.DropIR_Dist_B60], mSensorData[e_Sensor.DropIR_Rate_B60]);
             mTxtSensorInfo.setText(SensorInfo);
             displaySonarBar(mSensorData);
             displayDropIRImage();
@@ -161,11 +160,23 @@ public class Moderate_Frag extends Fragment {
     }
 
     private void displayBumpDetection(int BumpStatus) {
-        mTxtBumpStatus.setText(String.format("%d", BumpStatus));
-        if (BumpStatus >= e_rtn.Initial)
+
+        if (BumpStatus >= e_rtn.Initial) {
+            mTxtBumpStatus.setText("None");
             mTxtBumpStatus.setTextColor(Color.LTGRAY);
-        else
+        } else if ( BumpStatus == e_rtn.BumpDetect_Kidnap ) {
+            mTxtBumpStatus.setText("KN");
+            mTxtBumpStatus.setTextColor(Color.BLACK);
+        } else if ( BumpStatus >= e_rtn.BumpDetect_OverProtection ) {       // Note that e_rtn.BumpDetect_OverProtection = -501
+            mTxtBumpStatus.setText("OP");
+            mTxtBumpStatus.setTextColor(Color.BLUE);
+        } else if ( BumpStatus >= e_rtn.BumpDetect_DynamicOverPWMWheel ) {
+            mTxtBumpStatus.setText("PWM");
+            mTxtBumpStatus.setTextColor(Color.GREEN);
+        } else {
+            mTxtBumpStatus.setText("Bump");
             mTxtBumpStatus.setTextColor(Color.RED);
+        }
     }
 
     Runnable updateThread = new Runnable() {

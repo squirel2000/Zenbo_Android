@@ -200,10 +200,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         switch (motorNo) {
             case e_MotorNo.ReleaseNeck:
+                clearNeckProtectionFlag();
                 result = sendCommand(cmdBytesToHex(e_CmdID.Vendor, new short[]{ 9<<8 | 2}));    // Release neck joints : 0x25, 2, 9 (Byte)
                 break;
             case e_MotorNo.ReleaseBase:
                 vx = wz = 0;
+                clearWheelProtectionFlag();
                 result = sendCommand(cmdBytesToHex(e_CmdID.Vendor, new short[]{ 9<<8 | 1}));    // Release base joints : 0x25, 1, 9
                 break;
             case e_MotorNo.AllWheel:

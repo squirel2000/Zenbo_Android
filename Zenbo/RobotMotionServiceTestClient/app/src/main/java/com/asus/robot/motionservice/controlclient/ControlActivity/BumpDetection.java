@@ -57,8 +57,8 @@ public class BumpDetection {
 
 
 
-    private int BumpDisplayCounter = 0;
-    private static int BumpStatus = e_rtn.Initial;
+    private int BumpDisplayCounter = 160;
+    private static int BumpStatus = e_rtn.Pass;
     public static int getBumpDetectionResult() {
         return BumpStatus;
     }
@@ -66,10 +66,10 @@ public class BumpDetection {
 
     // Declare constants
     private final static int Statics = 0, Dynamics = 1;
-    private final static float DropIR_Dist_Kidnap = 150;
+    private final static float DropIR_Dist_Kidnap = 0.150f; // 0.15 (m)
     private final float Threshold_MotorPWMSingle = 2300;
-    private final float Threshold_MotorPWMBoth = 2000;
-    private final float[][] Threshold_MotorPWM = new float[][]{{400, 400, 400, 400}, {1500, 1500, 1800, 1800}};   // [Statics/Dynamics][Yaw/Pitch/Left/Right]
+    private final float Threshold_MotorPWMBoth = 2100;
+    private final float[][] Threshold_MotorPWM = new float[][]{{400, 400, 400, 400}, {1500, 1500, 1900, 1900}};   // [Statics/Dynamics][Yaw/Pitch/Left/Right]
     private final float[] TH_BumpSonar = {0.30f, 0.30f, 0.30f, 0.20f, 0.20f};   // Order: FL / FC / FR / Left / Right (/ Rear)
     private final float TH_BumpVirtualBump = 0.15f;                             // DropIR_Dist_R45, DropIR_Dist_L45
 
@@ -115,7 +115,7 @@ public class BumpDetection {
             BumpStatus = e_rtn.Pass;
         }
 
-        Log.i(TAG, String.format("Counter=%d, Status=%d, BumpStatus = %d", BumpDisplayCounter, Status, BumpStatus));
+        // Log.i(TAG, String.format("Counter=%d, Status=%d, BumpStatus = %d", BumpDisplayCounter, Status, BumpStatus));
         return Status;
     }
 
@@ -160,11 +160,11 @@ public class BumpDetection {
 
     private int checkStaticPWM(float[] mSensorData) {
         // 1. Over current for a while -> Warning!
-        if ( mSensorData[e_Sensor.MotorPWM_Yaw]>Threshold_MotorPWM[Statics][e_MotorNo.NeckYaw] || mSensorData[e_Sensor.MotorPWM_Pitch]>Threshold_MotorPWM[Statics][e_MotorNo.NeckPitch])
+        if ( Math.abs(mSensorData[e_Sensor.MotorPWM_Yaw])>Threshold_MotorPWM[Statics][e_MotorNo.NeckYaw] || Math.abs(mSensorData[e_Sensor.MotorPWM_Pitch])>Threshold_MotorPWM[Statics][e_MotorNo.NeckPitch])
             Counter_StaticPWMNeck++;
         else
             Counter_StaticPWMNeck = 0;
-        if ( mSensorData[e_Sensor.MotorPWM_LeftWheel]>Threshold_MotorPWM[Statics][e_MotorNo.Wheel_L] || mSensorData[e_Sensor.MotorPWM_RightWheel]>Threshold_MotorPWM[Statics][e_MotorNo.Wheel_R])
+        if ( Math.abs(mSensorData[e_Sensor.MotorPWM_LeftWheel])>Threshold_MotorPWM[Statics][e_MotorNo.Wheel_L] || Math.abs(mSensorData[e_Sensor.MotorPWM_RightWheel])>Threshold_MotorPWM[Statics][e_MotorNo.Wheel_R])
             Counter_StaticPWMWheel++;
         else
             Counter_StaticPWMWheel = 0;
@@ -182,13 +182,13 @@ public class BumpDetection {
     private int checkDynamicPWM(float[] mSensorData) {
 
         // 1. Over current for a while -> Warning!
-        if ( mSensorData[e_Sensor.MotorPWM_Yaw]>Threshold_MotorPWM[Dynamics][e_MotorNo.NeckYaw] || mSensorData[e_Sensor.MotorPWM_Pitch]>Threshold_MotorPWM[Dynamics][e_MotorNo.NeckPitch])
+        if ( Math.abs(mSensorData[e_Sensor.MotorPWM_Yaw])>Threshold_MotorPWM[Dynamics][e_MotorNo.NeckYaw] || Math.abs(mSensorData[e_Sensor.MotorPWM_Pitch])>Threshold_MotorPWM[Dynamics][e_MotorNo.NeckPitch])
             Counter_DynamicPWMNeck++;
         else
             Counter_DynamicPWMNeck = 0;
 
-        if ( (mSensorData[e_Sensor.MotorPWM_LeftWheel]>Threshold_MotorPWMBoth && mSensorData[e_Sensor.MotorPWM_RightWheel]>Threshold_MotorPWMBoth) ||
-             (mSensorData[e_Sensor.MotorPWM_LeftWheel]>Threshold_MotorPWMSingle || mSensorData[e_Sensor.MotorPWM_RightWheel]>Threshold_MotorPWMSingle) )
+        if ( (Math.abs(mSensorData[e_Sensor.MotorPWM_LeftWheel])>Threshold_MotorPWMBoth && Math.abs(mSensorData[e_Sensor.MotorPWM_RightWheel])>Threshold_MotorPWMBoth) ||
+             (Math.abs(mSensorData[e_Sensor.MotorPWM_LeftWheel])>Threshold_MotorPWMSingle || Math.abs(mSensorData[e_Sensor.MotorPWM_RightWheel])>Threshold_MotorPWMSingle) )
             Counter_DynamicPWMWheel++;
         else
             Counter_DynamicPWMWheel = 0;

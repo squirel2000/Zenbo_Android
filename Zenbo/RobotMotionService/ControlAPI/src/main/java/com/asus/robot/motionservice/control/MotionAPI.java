@@ -162,7 +162,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     private static boolean docking_StatusBusy = true;
     private static int LogCount;
+    // Specific Action
     private float TempoGain = 1;
+    private float SP_stoptime = 1.0f;
+    // absMoveTo
     private float DummyOdometryX = 0, DummyOdometryY = 0, DummyOdometryTheta = 0;
 
     // DropIR recover
@@ -1288,6 +1291,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     timeStamp1 = System.currentTimeMillis();
                 }
                 if(System.currentTimeMillis() - timeStamp1 > delay_B){
+                    if(SensorStatus[e_Status.ExceedVelBound] > 0){
+                        Log.i(TAG,String.format("ctrlBasePos is over Spec. !"));
+                    }
                     if(index_B > ActionArray_B.length-1) stop_B = 1;
                     else flag_B = 1;
                 }
@@ -1304,6 +1310,17 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 }
             }
             if(CanStopFlag == 1){
+                // stop current action
+                Log.i(TAG,String.format("Stop Specific Action!"));
+                StopBridge(e_MotorNo.AllWheel, SP_stoptime);
+                timeStamp0 = System.currentTimeMillis();
+                while(System.currentTimeMillis() - timeStamp0 < SP_stoptime*1000){
+                    try {
+                        Thread.sleep(100);
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                    }
+                }
                 // Neck reset to original configuration
                 duration_N = 2000;
                 targetPose_N = new short[]{(short) (Config_Yaw*10), (short) (Config_Pitch*10), duration_N, duration_N};

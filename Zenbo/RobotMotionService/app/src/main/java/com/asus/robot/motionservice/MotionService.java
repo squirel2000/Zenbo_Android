@@ -1350,8 +1350,9 @@ public class MotionService extends Service implements SensorEventListener {
         // Init Parameter
         mMotionAPI.initParameter();
         this.initSensorManager();
-        // make double check to connect to sensor manager
+        // Register Sensor Manager
         mMotionAPI.sensorManagerRegister();
+        this.sensorManagerRegister();
     }
 
     private BroadcastReceiver batteryInfoReceiver = new BroadcastReceiver(){
@@ -1388,6 +1389,9 @@ public class MotionService extends Service implements SensorEventListener {
     @Override
     public void onDestroy() {
         Log.i(TAG, "--onDestroy()-->");
+        // Unregiester Sensor Manager
+        robotControlManager.unregisterFeedbackPacketCallback(robotControlCallback);
+        mSensorManager.unregisterListener(mMotionAPI);
         mServerCallBacks.kill();
         mHandler.removeMessages(MotionAPI.BUMP_SENSOR);
         super.onDestroy();
@@ -1396,11 +1400,6 @@ public class MotionService extends Service implements SensorEventListener {
     @Override
     public IBinder onBind(Intent intent) {
         Log.i(TAG, "--onBind()-->IService | intent.getAction() = " + intent.getAction());
-
-        // Register Sensor Manager
-        mMotionAPI.sensorManagerRegister();
-        this.sensorManagerRegister();
-
         // Activate the obstacle-avoidance and anti-dropping mechanisms for K.L. test
         mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
         mMotionAPI.enableAntiDropping((byte) 5, true);
@@ -1416,9 +1415,7 @@ public class MotionService extends Service implements SensorEventListener {
     @Override
     public boolean onUnbind(Intent intent) {
         Log.i(TAG, "--onUnbind()-->");
-        // Unregiester Sensor Manager
-        robotControlManager.unregisterFeedbackPacketCallback(robotControlCallback);
-        mSensorManager.unregisterListener(mMotionAPI);
+
         return true;
     }
 

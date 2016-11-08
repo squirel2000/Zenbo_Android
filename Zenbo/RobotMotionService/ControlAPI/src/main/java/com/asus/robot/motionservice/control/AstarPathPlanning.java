@@ -12,9 +12,9 @@ import com.asus.robot.motionservice.control.Class.SessionID;
 import com.asus.robot.motionservice.control.Class.SubmapID;
 import com.asus.robot.motionservice.control.Constant.e_AvoidMode;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
-//import com.asus.robotmap.PathSection;
-//import com.asus.robotmap.RobotMap;
-//import com.asus.transformation.Motion2DPose;
+import com.asus.robotmap.PathSection;
+import com.asus.robotmap.RobotMap;
+import com.asus.transformation.Motion2DPose;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -119,8 +119,8 @@ public class AstarPathPlanning {
                 }
             }
         } else {    // Pass through more than 2 sub-maps
-            List<Section> arrSection = shortestPath(SessionA, SubmapA, start, SessionB, SubmapB, target);
-			/*
+			
+//            List<Section> arrSection = shortestPath(SessionA, SubmapA, start, SessionB, SubmapB, target);
             RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
             mRobotMap.loadMapCreatedBySLAMService();
             List<Section> arrSection = PathSection2Section(mRobotMap.computePathSections(SessionA.ID, SubmapA.ID, Pose2D2Motion2DPose(start), SessionB.ID, SubmapB.ID, Pose2D2Motion2DPose(target)));
@@ -130,13 +130,12 @@ public class AstarPathPlanning {
             }
             //Modified arrSection here
             arrSection = getCorrectedDoorOrientation(arrSection);
-			*/
             result = calculateRelSegPath(arrSection);
         }
 
         return result;
     }
-	/*
+
     private Motion2DPose Pose2D2Motion2DPose(Pose2D a){
         return new Motion2DPose(a.x, a.y, a.theta);
     }
@@ -161,7 +160,8 @@ public class AstarPathPlanning {
         String FilePath;
         int[] Start, Target;
         for(int i = 0; i < mArrSection.size(); i++){
-            FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mArrSection.get(i).session.ID) + "_" + Integer.toString(mArrSection.get(i).submap.ID) + ".bmp";
+//            FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mArrSection.get(i).session.ID) + "_" + Integer.toString(mArrSection.get(i).submap.ID) + ".bmp";
+            FilePath = Environment.getExternalStorageDirectory() + File.separator + Integer.toString(mArrSection.get(i).session.ID) + "_" + Integer.toString(mArrSection.get(i).submap.ID) + ".bmp";
             // maybe check points in here
             Start = new int[]{Math.round(mArrSection.get(i).start.x/gridWidth), Math.round(mArrSection.get(i).start.y/gridWidth), Math.round(mArrSection.get(i).start.theta*1000)};
             Target = new int[]{Math.round(mArrSection.get(i).target.x/gridWidth), Math.round(mArrSection.get(i).target.y/gridWidth), Math.round(mArrSection.get(i).target.theta*1000)};
@@ -188,8 +188,8 @@ public class AstarPathPlanning {
         }
         return mArrSection;
     }
-	*/
 
+	
     /**
      * Plan the shortest route, in case the start and target points are located in different sub-maps, that is, mSection.size()>=2
      * @param mSection
@@ -223,7 +223,7 @@ public class AstarPathPlanning {
             if ( index != mSection.size()-1 ) {
                 subTargetPosInner.shiftDoor(mSection.get(index).target, -AwayDoorDistance, 1);
                 subTargetPosOuter.shiftDoor(mSection.get(index).target, AwayDoorDistance,  1);
-                result = executeAstarAlgorithm2(subStartPosInner, subTargetPosInner, mSection.get(index).submap, mSection.get(index).session);
+                result = executeAstarAlgorithm(subStartPosInner, subTargetPosInner, mSection.get(index).submap, mSection.get(index).session);
 
                 if ( result>e_rtn.Initial ) {  // Check if the paths are found
                     Pose2D relPose = Pose2D.sub(subTargetPosOuter, subStartPosInner);
@@ -233,7 +233,7 @@ public class AstarPathPlanning {
                 }
             } else {    // ( index == mSection.size()-1 ) , the last/target point, in which    subTargetPosInner = mSection.get(index).target
                 subTargetPosInner.setPose2D(mSection.get(index).target.x, mSection.get(index).target.y, mSection.get(index).target.theta);
-                result = executeAstarAlgorithm2(subStartPosInner, subTargetPosInner, mSection.get(index).submap, mSection.get(index).session);
+                result = executeAstarAlgorithm(subStartPosInner, subTargetPosInner, mSection.get(index).submap, mSection.get(index).session);
                 if ( result<=e_rtn.Initial ) {
                     break;
                 }
@@ -332,23 +332,25 @@ public class AstarPathPlanning {
         String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mSession.ID) + "_" + Integer.toString(mSubmap.ID) + ".bmp";
 
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
-//        int[] gridPath = null;
-        int[] gridPath = NativeGoFromAToB2(Start, Target, FilePath);
-//        try {
-//            if(checkBitmapExist(mSubmap, mSession)){
-//                gridPath  = NativeGoFromAToB2(Start, Target, FilePath);  // relative path reference to (xA, yA, thetaA) instead of global position
-//            }
-//            else{
-//                result = e_rtn.NoSLAMMap;
-//            }
-//        } catch (IOException e) {
-//            e.printStackTrace();
-//        }
+        int[] gridPath = null;
+//        int[] gridPath = NativeGoFromAToB2(Start, Target, FilePath);
+        try {
+            if(checkBitmapExist(mSubmap, mSession)){
+                gridPath  = NativeGoFromAToB2(Start, Target, FilePath);  // relative path reference to (xA, yA, thetaA) instead of global position
+            }
+            else{
+                result = e_rtn.NoSLAMMap;
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
 
         // Check the points if not in the map or in the obstacle
-        if (gridPath == null && result != e_rtn.NoSLAMMap) {
-            Log.i(TAG, String.format("No route found from (%d, %d, %3.3f) to (%d, %d, %3.3f)!", Start[0], Start[1], mStart.theta, Target[0], Target[1], mTarget.theta));
-            result = e_rtn.NoRoute;
+        if (gridPath == null) {
+            if(result != e_rtn.NoSLAMMap){
+                Log.i(TAG, String.format("No route found from (%d, %d, %3.3f) to (%d, %d, %3.3f)!", Start[0], Start[1], mStart.theta, Target[0], Target[1], mTarget.theta));
+                result = e_rtn.NoRoute;
+            }
         } else if ( gridPath[0] == FailMap ) {
             result = e_rtn.FailLoadMap;
         } else if ( gridPath[0] == ResetStartPoint ) {
@@ -379,24 +381,27 @@ public class AstarPathPlanning {
         return result;
     }
 
-	/*
     private boolean checkBitmapExist(SubmapID mSubmap, SessionID mSession) throws IOException {
 
-        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mSession.ID) + "_" + Integer.toString(mSubmap.ID) + ".bmp";
-        File file = new File(FilePath);
-        if(!file.exists()){
-            Log.i(TAG,String.format("map does not exist in sdcard!"));
-            RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
-            mRobotMap.loadMapCreatedBySLAMService();
-            Log.i(TAG,String.format("All Session: %d, All SubmapKey: %d", mRobotMap.getAllSessionIds().size()-1, mRobotMap.getAllSubmapIds(mRobotMap.getAllSessionIds().size()-1).size()));
-            Log.i(TAG,String.format("mSession.ID-1: %d, mSubmap.ID-1: %d", mSession.ID-1, mSubmap.ID-1));
-            Bitmap mBitmap = mRobotMap.getDilatedCorrectedOccupancyGrid(mSession.ID-1, mSubmap.ID-1);
-            return saveBitmapToBMP(mBitmap, FilePath);
+        boolean result = true;
+        RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
+        mRobotMap.loadMapCreatedBySLAMService();
+        // check sessionID and submapID are smaller than last sessionID and submapID
+        if(mSession.ID > mRobotMap.getAllSessionIds().size() || mSubmap.ID > mRobotMap.getAllSubmapIds(mSession.ID).size()){
+            result = false;
         }else{
-            return true;
+            String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mSession.ID) + "_" + Integer.toString(mSubmap.ID) + ".bmp";
+            File file = new File(FilePath);
+            if(!file.exists()){
+                Log.i(TAG,String.format("map does not exist in sdcard!"));
+                Log.i(TAG,String.format("All Session: %d, All SubmapKey: %d", mRobotMap.getAllSessionIds().size()-1, mRobotMap.getAllSubmapIds(mRobotMap.getAllSessionIds().size()-1).size()));
+                Bitmap mBitmap = mRobotMap.getDilatedCorrectedOccupancyGrid(mSession.ID, mSubmap.ID);
+                result = saveBitmapToBMP(mBitmap, FilePath);
+            }
         }
+        return result;
     }
-	*/
+
     private boolean saveBitmapToBMP(Bitmap mBitmap, String FilePath) throws IOException {
 
         if(mBitmap == null){

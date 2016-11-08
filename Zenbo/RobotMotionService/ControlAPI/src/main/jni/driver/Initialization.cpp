@@ -151,7 +151,7 @@ std::vector< std::vector<int> > readIn2dData(const char* filename)
 //        LOGI("NativeGoFromAToB: mapFail");
 #ifdef DebugMode
 #ifdef Android
-		LOGI("Failed to open the map file: ./sdcard/map.bmp!");
+		LOGI("Failed to open the map file: %s", filename);
 #else	// Visual
 		cout << "Failed to open the map file: ./sdcard/map.bmp!" << endl;
 #endif
@@ -160,7 +160,7 @@ std::vector< std::vector<int> > readIn2dData(const char* filename)
 //        table[0][1] = -123456789;
     }
     else {
-//        LOGI("NativeGoFromAToB: mapOpen");
+        LOGI("NativeGoFromAToB: mapOpen, FilePath is %s", filename);
         unsigned char red;
         unsigned char green;
         unsigned char blue;
@@ -199,6 +199,6 @@ std::vector< std::vector<int> > readIn2dData(const char* filename)
         delete[]ptr;
 
     }
-//    LOGI("NativeGoFromAToB: mapOpenFinish");
+    LOGI("NativeGoFromAToB: mapOpenFinish");
     return table;
 }

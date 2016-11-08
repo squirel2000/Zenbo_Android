@@ -160,7 +160,8 @@ public class AstarPathPlanning {
         String FilePath;
         int[] Start, Target;
         for(int i = 0; i < mArrSection.size(); i++){
-            FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mArrSection.get(i).session.ID) + "_" + Integer.toString(mArrSection.get(i).submap.ID) + ".bmp";
+//            FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mArrSection.get(i).session.ID) + "_" + Integer.toString(mArrSection.get(i).submap.ID) + ".bmp";
+            FilePath = Environment.getExternalStorageDirectory() + File.separator + Integer.toString(mArrSection.get(i).session.ID) + "_" + Integer.toString(mArrSection.get(i).submap.ID) + ".bmp";
             // maybe check points in here
             Start = new int[]{Math.round(mArrSection.get(i).start.x/gridWidth), Math.round(mArrSection.get(i).start.y/gridWidth), Math.round(mArrSection.get(i).start.theta*1000)};
             Target = new int[]{Math.round(mArrSection.get(i).target.x/gridWidth), Math.round(mArrSection.get(i).target.y/gridWidth), Math.round(mArrSection.get(i).target.theta*1000)};

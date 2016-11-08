@@ -1314,7 +1314,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 Log.i(TAG,String.format("Config_Theta_i: %.3f, Config_Theta_f: %.3f, back to %d", Config_Theta, Math.toDegrees(SensorData[e_Sensor.Odometry_Theta]), targetPose_B[2]));
                 sendCommand(ctrlBasePosition(targetPose_B));
                 timeStamp0 = System.currentTimeMillis();
-                while(System.currentTimeMillis() - timeStamp0 < duration_N){
+                while(System.currentTimeMillis() - timeStamp0 < duration_B){
                     try {
                         Thread.sleep(100);
                     } catch (InterruptedException e) {

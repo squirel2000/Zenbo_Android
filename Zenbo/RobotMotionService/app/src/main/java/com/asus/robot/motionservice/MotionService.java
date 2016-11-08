@@ -1350,6 +1350,8 @@ public class MotionService extends Service implements SensorEventListener {
         // Init Parameter
         mMotionAPI.initParameter();
         this.initSensorManager();
+        // make double check to connect to sensor manager
+        mMotionAPI.sensorManagerRegister();
     }
 
     private BroadcastReceiver batteryInfoReceiver = new BroadcastReceiver(){

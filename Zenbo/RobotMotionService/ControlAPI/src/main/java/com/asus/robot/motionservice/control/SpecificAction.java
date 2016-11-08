@@ -3,13 +3,12 @@ package com.asus.robot.motionservice.control;
 import android.content.Context;
 import android.util.Log;
 
-import com.asus.control.R;
-
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
+import com.asus.control.R;
 
 /**
  * Created on 2/3/16.

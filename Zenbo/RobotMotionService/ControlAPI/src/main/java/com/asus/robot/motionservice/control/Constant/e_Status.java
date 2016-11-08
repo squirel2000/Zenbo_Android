@@ -42,5 +42,4 @@ public class e_Status {
     public final static int OT_Wheel_L = 0x04;
     public final static int OT_Wheel_R = 0x08;
 
-
 }

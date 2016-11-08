@@ -1,8 +1,10 @@
 package com.asus.robot.motionservice;
 
 import android.app.Service;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -32,6 +34,10 @@ import com.asus.robot.motionservice.aidl.MotionInterface;
 import android.os.BatteryManager;
 import android.content.BroadcastReceiver;
 import android.content.IntentFilter;
+
+import com.asus.robot.datascience.aidl.IRobotDataScienceServiceCallBack;
+import com.asus.robot.datascience.aidl.IRobotDataScienceServiceInterface;
+
 
 /**
  * Input data unit table:
@@ -64,6 +70,7 @@ public class MotionService extends Service implements SensorEventListener {
 
     // AC Flag
     public boolean ACFlag = false;
+
     // Mobile neck remote control
     public static float yawVel = 0, pitchVel = 0;
     public final static int UP = 1, DOWN = 2, LEFT = 3, RIGHT = 4;
@@ -274,7 +281,7 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int goFromAToB(float ixA,float iyA, float ithetaA, float ixB, float iyB, float ithetaB) throws RemoteException {
-
+                firstLaunch();
                 Log.i(TAG, String.format("Start -- goFromAToB(float ixA, float iyA, float ithetaA, float ixB, float iyB, float ithetaB)"));
                 Log.i(TAG, String.format("ixA: %3.5f iyA: %3.5f ithetaA: %3.5f ixB: %3.5f iyB: %3.5f ithetaB: %3.5f ACFlag: %b", ixA , iyA, ithetaA, ixB, iyB, ithetaB, ACFlag));
 
@@ -728,12 +735,12 @@ public class MotionService extends Service implements SensorEventListener {
              * @param relX     relative distance (m) in x-axis direction
              * @param relY     relative distance (m) in y-axis direction
              * @param relTheta relative rotational angle (radian) in z-axis direction
-             * @param doneOdometryData reported done odometry data and if return e_rtn.Pass, odometry data is assigned as 0
+             * @param doneOdometryData reported done odometry data and if return e_rtn.Pass, odometry data is assigned as 0 
              * @return >0 Pass; <0 Fail
-             */
+             */ 
             @Override
             public int relMoveToObstacleReturn(float relX, float relY, float relTheta, float[] doneOdometryData) throws RemoteException {
-
+               
                 Log.i(TAG, String.format("Start -- relMoveToObstacleReturn(float relX, float relY, float relTheta...) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b ", relX, relY, relTheta, ACFlag));
                 startOdometryData[0] = SensorData[e_Sensor.Odometry_X];
                 startOdometryData[1] = SensorData[e_Sensor.Odometry_Y];
@@ -765,7 +772,7 @@ public class MotionService extends Service implements SensorEventListener {
 
                 }
                 else {
-
+                  
                     presentOdometryData[0] = 0;
                     presentOdometryData[1] = 0;
                     presentOdometryData[2] = 0;
@@ -784,7 +791,7 @@ public class MotionService extends Service implements SensorEventListener {
             /**
              * where the starting pose (ixA, iyA, ithetaA) is located in SubmapA in SessionA, and the target pose (ixB, iyB, ithetaB) is located in SubmapB in SessionB.
              *
-             * @param SessionA starting pose is located in SessionA
+             * @param SessionA starting pose is located in SessionA 
              * @param SubmapA starting pose map is located in SubmapA
              * @param ixA starting pose x
              * @param iyA starting pose y
@@ -798,6 +805,7 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
+                firstLaunch();
                 return e_rtn.Pass;
             }
 
@@ -806,7 +814,7 @@ public class MotionService extends Service implements SensorEventListener {
              *
              * @param vx translational velocity (0.01 m/sec)
              * @param wz (0.01 rad/sec)
-             * @param acceleration interval for speeding up to the target velocities
+             * @param time interval for speeding up to the target velocities
              * @return
              */
             @Override
@@ -913,7 +921,7 @@ public class MotionService extends Service implements SensorEventListener {
              *
              * @param vx translational velocity (0.01 m/sec)
              * @param wz (0.01 rad/sec)
-             * @param acceleration interval for speeding up to the target velocities
+             * @param time interval for speeding up to the target velocities
              * @return
              */
             @Override
@@ -984,7 +992,7 @@ public class MotionService extends Service implements SensorEventListener {
             public int relMoveToPolar(float relRho, float relAlpha, float relBeta) {
                 return mMotionAPI.relMoveToPolarBridge(relRho, relAlpha, relBeta);
             }
-
+			
             @Override
             public int createDummyCoordinate(boolean DummyCoordinate) throws RemoteException {
                 return mMotionAPI.createDummyCoordinateBridge(DummyCoordinate);
@@ -1017,12 +1025,14 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int goFromAToB(float ixA,float iyA, float ithetaA, float ixB, float iyB, float ithetaB) throws RemoteException {
+                firstLaunch();
                 int result = mMotionAPI.goFromAToBBridge(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
                 return result;
             }
-
+			
             @Override
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB, boolean execute) throws RemoteException {
+                firstLaunch();
                 int result = mMotionAPI.goFromAToBSubmapBridge(SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB, execute);
                 return result;
             }
@@ -1167,7 +1177,7 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             /**
-             * Reset the odometry of the Zenbo
+             * Reset the odometry of the Zenbo as a given value (X, Y, Theta)
              * @param X The new odometry in x-axis direction
              * @param Y The new odometry in y-axis direction
              * @param Theta The new odometry(rotational angle) in z-axis direction
@@ -1181,7 +1191,7 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             /**
-             * Set Zenbo's upper bound of the velocity
+             * Set the upper/lower bound of speed for both wheels
              * @param velocityMax Upper bound of the velocity
              * @return >0 Pass; <0 Fail
              * @throws RemoteException
@@ -1202,7 +1212,7 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             /**
-             * Set velocity of a motor
+             * Set a specific parameter for a motor's speed
              * @param MotorNo yaw: 0, pitch: 1, left wheel: 2, right wheel: 3
              * @param CmdData the first element is upper bound, the second one is lower bound
              * @return >0 Pass; <0 Fail
@@ -1214,7 +1224,7 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             /**
-             * Set acceleration of a motor
+             * Set a specific parameter for a motor's acceleration
              * @param MotorNo yaw: 0, pitch: 1, left wheel: 2, right wheel: 3
              * @param CmdData the first element is upper bound, the second one is lower bound
              * @return >0 Pass; <0 Fail
@@ -1328,7 +1338,7 @@ public class MotionService extends Service implements SensorEventListener {
     @Override
     public void onCreate() {
         super.onCreate();
-        firstLaunch();
+        // firstLaunch();
         Log.i(TAG, "--onCreate()-->");
         mHandler.sendEmptyMessage(MotionAPI.BUMP_SENSOR);
         // noinspection ResourceType
@@ -1350,6 +1360,8 @@ public class MotionService extends Service implements SensorEventListener {
         // Init Parameter
         mMotionAPI.initParameter();
         this.initSensorManager();
+        // bind data science service
+        bindDataScienceService();
         // Register Sensor Manager
         mMotionAPI.sensorManagerRegister();
         this.sensorManagerRegister();
@@ -1394,6 +1406,7 @@ public class MotionService extends Service implements SensorEventListener {
         mSensorManager.unregisterListener(mMotionAPI);
         mServerCallBacks.kill();
         mHandler.removeMessages(MotionAPI.BUMP_SENSOR);
+        unbindDataScienceService();
         super.onDestroy();
     }
 
@@ -1441,8 +1454,8 @@ public class MotionService extends Service implements SensorEventListener {
             SensorData[e_Sensor.Odometry_X] = event.values[0];
             SensorData[e_Sensor.Odometry_Y] = event.values[1];
             SensorData[e_Sensor.Odometry_Theta] = event.values[2];
-
-            Log.i(TAG, String.format("Changed -- onSensorChanged Odometry_X: %3.5f Odometry_Y: %3.5f Odometry_Theta: %3.5f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
+         
+           // Log.i(TAG, String.format("Changed -- onSensorChanged Odometry_X: %3.5f Odometry_Y: %3.5f Odometry_Theta: %3.5f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
 
         }
 
@@ -1493,5 +1506,81 @@ public class MotionService extends Service implements SensorEventListener {
                 Log.i(TAG,String.format("Fail to get permission from user!"));
             }
         }
+    }
+
+    private IRobotDataScienceServiceInterface robotDataScienceServiceInterface = null;
+    private ServiceConnection mConnection = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder service) {
+            Log.i(TAG,String.format("Data Science Service Connected!"));
+            robotDataScienceServiceInterface = IRobotDataScienceServiceInterface.Stub.asInterface(service);
+            try {
+                robotDataScienceServiceInterface.registerCallback(robotDataScienceServiceCallBack);
+                robotDataScienceServiceInterface.main("test");
+
+            } catch (RemoteException e) {
+                e.printStackTrace();
+            }
+
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            Log.i(TAG,String.format("Data Science Service Disconnected!"));
+        }
+    };
+
+    private IRobotDataScienceServiceCallBack robotDataScienceServiceCallBack = new IRobotDataScienceServiceCallBack.Stub() {
+        @Override
+        public void reportDetectionStatus(int detectionStatus) throws RemoteException {
+            // Log.d(TAG, "Detection Status: " + detectionStatus);
+            mMotionAPI.DataScienceDetectionStatus = detectionStatus;
+            switch (detectionStatus) {
+                // Trapping
+                case 1:
+                    Log.i(TAG, String.format("Detection Status: Trapping!"));
+                    break;
+                // Bumping
+                case 2:
+                    Log.i(TAG, String.format("Detection Status: Bumping!"));
+                    break;
+                // Nothing
+                case 3:
+                    // Log.i(TAG, String.format("Detection Status: Nothing!"));
+                    break;
+                default:
+                    break;
+            }
+        }
+    };
+
+    public void bindDataScienceService(){
+
+        // open data science service
+        Intent startIntent = new Intent("android.intent.action.RobotDataScienceService");
+        startIntent.setPackage("com.asus.robot.datascience");
+        startService(startIntent);
+        Log.i(TAG,String.format("open data science service"));
+
+        // bind data science service
+        Intent bindIntent = new Intent("android.intent.action.RobotDataScienceService");
+        bindIntent.setPackage("com.asus.robot.datascience");
+        bindService(bindIntent, mConnection, BIND_AUTO_CREATE);
+        Log.i(TAG,String.format("bind data science service"));
+    }
+
+    public void unbindDataScienceService(){
+        Intent stopIntent = new Intent("android.intent.action.RobotDataScienceService");
+        stopIntent.setPackage("com.asus.robot.datascience");
+        stopService(stopIntent);
+        if (robotDataScienceServiceInterface != null) {
+            try {
+                robotDataScienceServiceInterface.unregisterCallback(robotDataScienceServiceCallBack);
+            } catch (RemoteException e) {
+                e.printStackTrace();
+            }
+        }
+        unbindService(mConnection);
+        Log.i(TAG,String.format("unbind data science service"));
     }
 }

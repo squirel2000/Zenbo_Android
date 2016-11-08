@@ -43,6 +43,8 @@ import java.util.Timer;
 import java.util.TimerTask;
 import java.util.concurrent.ThreadFactory;
 
+import static java.lang.Math.max;
+
 //import java.io.BufferedReader;
 //import java.io.FileInputStream;
 //import java.io.InputStreamReader;
@@ -155,6 +157,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     // visual-based obstacle detection
     private float[] v_obstacle = {0.0f, 0.0f};
+    private float min_size_obstacle = 200.0f;
     public boolean cv_request = false;
 
     /**
@@ -1645,8 +1648,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
                 //hcchou
                 if(cv_request == true) {
-                    Log.d(TAG, Float.toString(v_obstacle[0]) + ", " + Float.toString(v_obstacle[1]));
-                    setBaseTurningCoeff(v_obstacle[0] * 0.03125f, v_obstacle[1]);
+                    //Log.d("HC_Tag", Float.toString(v_obstacle[0]) + ", " + Float.toString(v_obstacle[1]));
+                    v_obstacle[0] = Math.min(v_obstacle[0], min_size_obstacle);
+                    setBaseTurningCoeff(v_obstacle[0] / min_size_obstacle, v_obstacle[1]);
                 }
 
                 // To check if the Drop IR sensor triggered is false alarm.

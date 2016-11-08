@@ -1333,7 +1333,7 @@ public class MotionService extends Service implements SensorEventListener {
         // bind service libObstacleLoc
         bindObstacleLoc();
         // start timer for ObstacleLoc
-        timer_cvservice.schedule(new CVTimerTask(), 0, 50);
+        timer_cvservice.schedule(new CVTimerTask(), 0, 200);
     }
 
     private BroadcastReceiver batteryInfoReceiver = new BroadcastReceiver(){
@@ -1485,7 +1485,7 @@ public class MotionService extends Service implements SensorEventListener {
                     if(mMotionAPI.cv_request == true) mMotionAPI.cv_request = bindObstacleLoc();
                     if(mMotionAPI.cv_request == true) {
                         try {
-                            outputs_ObstacleLoc = mObstacleLocInterface.requestObstacleLoc(0.0f, 0.0f);
+                            outputs_ObstacleLoc = mObstacleLocInterface.requestObstacleLoc(SensorData[e_Sensor.NeckYawEnc], SensorData[e_Sensor.NeckPitchEnc]);
                         } catch (RemoteException e) {
                             e.printStackTrace();
                         }

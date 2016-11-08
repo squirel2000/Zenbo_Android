@@ -70,6 +70,7 @@ public class MotionService extends Service implements SensorEventListener {
 
     // AC Flag
     public boolean ACFlag = false;
+
     // Mobile neck remote control
     public static float yawVel = 0, pitchVel = 0;
     public final static int UP = 1, DOWN = 2, LEFT = 3, RIGHT = 4;
@@ -734,12 +735,12 @@ public class MotionService extends Service implements SensorEventListener {
              * @param relX     relative distance (m) in x-axis direction
              * @param relY     relative distance (m) in y-axis direction
              * @param relTheta relative rotational angle (radian) in z-axis direction
-             * @param doneOdometryData reported done odometry data and if return e_rtn.Pass, odometry data is assigned as 0
+             * @param doneOdometryData reported done odometry data and if return e_rtn.Pass, odometry data is assigned as 0 
              * @return >0 Pass; <0 Fail
-             */
+             */ 
             @Override
             public int relMoveToObstacleReturn(float relX, float relY, float relTheta, float[] doneOdometryData) throws RemoteException {
-
+               
                 Log.i(TAG, String.format("Start -- relMoveToObstacleReturn(float relX, float relY, float relTheta...) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b ", relX, relY, relTheta, ACFlag));
                 startOdometryData[0] = SensorData[e_Sensor.Odometry_X];
                 startOdometryData[1] = SensorData[e_Sensor.Odometry_Y];
@@ -771,7 +772,7 @@ public class MotionService extends Service implements SensorEventListener {
 
                 }
                 else {
-
+                  
                     presentOdometryData[0] = 0;
                     presentOdometryData[1] = 0;
                     presentOdometryData[2] = 0;
@@ -790,7 +791,7 @@ public class MotionService extends Service implements SensorEventListener {
             /**
              * where the starting pose (ixA, iyA, ithetaA) is located in SubmapA in SessionA, and the target pose (ixB, iyB, ithetaB) is located in SubmapB in SessionB.
              *
-             * @param SessionA starting pose is located in SessionA
+             * @param SessionA starting pose is located in SessionA 
              * @param SubmapA starting pose map is located in SubmapA
              * @param ixA starting pose x
              * @param iyA starting pose y
@@ -813,7 +814,7 @@ public class MotionService extends Service implements SensorEventListener {
              *
              * @param vx translational velocity (0.01 m/sec)
              * @param wz (0.01 rad/sec)
-             * @param acceleration interval for speeding up to the target velocities
+             * @param time interval for speeding up to the target velocities
              * @return
              */
             @Override
@@ -920,7 +921,7 @@ public class MotionService extends Service implements SensorEventListener {
              *
              * @param vx translational velocity (0.01 m/sec)
              * @param wz (0.01 rad/sec)
-             * @param acceleration interval for speeding up to the target velocities
+             * @param time interval for speeding up to the target velocities
              * @return
              */
             @Override
@@ -991,7 +992,7 @@ public class MotionService extends Service implements SensorEventListener {
             public int relMoveToPolar(float relRho, float relAlpha, float relBeta) {
                 return mMotionAPI.relMoveToPolarBridge(relRho, relAlpha, relBeta);
             }
-
+			
             @Override
             public int createDummyCoordinate(boolean DummyCoordinate) throws RemoteException {
                 return mMotionAPI.createDummyCoordinateBridge(DummyCoordinate);
@@ -1028,7 +1029,7 @@ public class MotionService extends Service implements SensorEventListener {
                 int result = mMotionAPI.goFromAToBBridge(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
                 return result;
             }
-
+			
             @Override
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB, boolean execute) throws RemoteException {
                 firstLaunch();
@@ -1176,7 +1177,7 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             /**
-             * Reset the odometry of the Zenbo
+             * Reset the odometry of the Zenbo as a given value (X, Y, Theta)
              * @param X The new odometry in x-axis direction
              * @param Y The new odometry in y-axis direction
              * @param Theta The new odometry(rotational angle) in z-axis direction
@@ -1190,7 +1191,7 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             /**
-             * Set Zenbo's upper bound of the velocity
+             * Set the upper/lower bound of speed for both wheels
              * @param velocityMax Upper bound of the velocity
              * @return >0 Pass; <0 Fail
              * @throws RemoteException
@@ -1211,7 +1212,7 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             /**
-             * Set velocity of a motor
+             * Set a specific parameter for a motor's speed
              * @param MotorNo yaw: 0, pitch: 1, left wheel: 2, right wheel: 3
              * @param CmdData the first element is upper bound, the second one is lower bound
              * @return >0 Pass; <0 Fail
@@ -1223,7 +1224,7 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             /**
-             * Set acceleration of a motor
+             * Set a specific parameter for a motor's acceleration
              * @param MotorNo yaw: 0, pitch: 1, left wheel: 2, right wheel: 3
              * @param CmdData the first element is upper bound, the second one is lower bound
              * @return >0 Pass; <0 Fail
@@ -1364,7 +1365,6 @@ public class MotionService extends Service implements SensorEventListener {
         // Register Sensor Manager
         mMotionAPI.sensorManagerRegister();
         this.sensorManagerRegister();
-
     }
 
     private BroadcastReceiver batteryInfoReceiver = new BroadcastReceiver(){
@@ -1454,8 +1454,8 @@ public class MotionService extends Service implements SensorEventListener {
             SensorData[e_Sensor.Odometry_X] = event.values[0];
             SensorData[e_Sensor.Odometry_Y] = event.values[1];
             SensorData[e_Sensor.Odometry_Theta] = event.values[2];
-
-            Log.i(TAG, String.format("Changed -- onSensorChanged Odometry_X: %3.5f Odometry_Y: %3.5f Odometry_Theta: %3.5f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
+         
+           // Log.i(TAG, String.format("Changed -- onSensorChanged Odometry_X: %3.5f Odometry_Y: %3.5f Odometry_Theta: %3.5f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
 
         }
 
@@ -1533,24 +1533,24 @@ public class MotionService extends Service implements SensorEventListener {
     private IRobotDataScienceServiceCallBack robotDataScienceServiceCallBack = new IRobotDataScienceServiceCallBack.Stub() {
         @Override
         public void reportDetectionStatus(int detectionStatus) throws RemoteException {
-            Log.d(TAG, "Detection Status: " + detectionStatus);
+            // Log.d(TAG, "Detection Status: " + detectionStatus);
             mMotionAPI.DataScienceDetectionStatus = detectionStatus;
-//            switch (detectionStatus) {
-//                // Trapping
-//                case 1:
-//                    Log.i(TAG, String.format("Detection Status: Trapping!"));
-//                    break;
-//                // Bumping
-//                case 2:
-//                    Log.i(TAG, String.format("Detection Status: Bumping!"));
-//                    break;
-//                // Nothing
-//                case 3:
-//                    Log.i(TAG, String.format("Detection Status: Nothing!"));
-//                    break;
-//                default:
-//                    break;
-//            }
+            switch (detectionStatus) {
+                // Trapping
+                case 1:
+                    Log.i(TAG, String.format("Detection Status: Trapping!"));
+                    break;
+                // Bumping
+                case 2:
+                    Log.i(TAG, String.format("Detection Status: Bumping!"));
+                    break;
+                // Nothing
+                case 3:
+                    // Log.i(TAG, String.format("Detection Status: Nothing!"));
+                    break;
+                default:
+                    break;
+            }
         }
     };
 

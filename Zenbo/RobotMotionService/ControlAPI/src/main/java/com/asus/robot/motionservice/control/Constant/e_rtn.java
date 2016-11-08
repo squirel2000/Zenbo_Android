@@ -65,6 +65,7 @@ public class e_rtn {
 
     // Android internal error code
     public static final int RemoteException = -900;
+
     // Battery Plugged AC
     public static final int FailBatteryPluggedAC = -905;
 
@@ -85,7 +86,7 @@ public class e_rtn {
     public static final int OverLoad_Wheel_L = -76;
     public static final int OverLoad_Neck_Pitch = -77;
     public static final int OverLoad_Neck_Yaw = -78;
-
+	
     // Bumping
     public static final int Trapping = -81;
     public static final int Bumping = -82;

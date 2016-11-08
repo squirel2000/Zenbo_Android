@@ -7,6 +7,6 @@ package com.asus.robot.motionservice.control.Constant;
 public class e_BumpingStatus {
 
     public static final int Trapping = 1;
-    public static final int Bumping = 1;
-    public static final int Nothing = 1;
+    public static final int Bumping = 2;
+    public static final int Nothing = 3;
 }

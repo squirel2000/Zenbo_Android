@@ -805,8 +805,8 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
-                firstLaunch();
-                return e_rtn.Pass;
+                //firstLaunch();
+                return mMotionAPI.goFromAToBSubmapBridge(SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB);
             }
 
             /**
@@ -1358,7 +1358,7 @@ public class MotionService extends Service implements SensorEventListener {
         // Init Sensor Manager
         mMotionAPI.initSensorManager();
         // Init Parameter
-        mMotionAPI.initParameter();
+        //mMotionAPI.initParameter();
         this.initSensorManager();
         // bind data science service
         bindDataScienceService();
@@ -1455,7 +1455,7 @@ public class MotionService extends Service implements SensorEventListener {
             SensorData[e_Sensor.Odometry_Y] = event.values[1];
             SensorData[e_Sensor.Odometry_Theta] = event.values[2];
          
-           // Log.i(TAG, String.format("Changed -- onSensorChanged Odometry_X: %3.5f Odometry_Y: %3.5f Odometry_Theta: %3.5f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
+//            Log.i(TAG, String.format("Changed -- onSensorChanged Odometry_X: %3.5f Odometry_Y: %3.5f Odometry_Theta: %3.5f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
 
         }
 

@@ -2,7 +2,6 @@ package com.asus.robot.motionservice.control;
 
 
 import android.content.Context;
-import android.graphics.Bitmap;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -19,10 +18,6 @@ import com.asus.robot.motionservice.control.Class.Pose2D;
 import com.asus.robot.motionservice.control.Class.SessionID;
 import com.asus.robot.motionservice.control.Class.SubmapID;
 import com.asus.robot.motionservice.control.Constant.e_AvoidMode;
-import com.asus.robot.motionservice.control.Class.Path2D;
-import com.asus.robot.motionservice.control.Class.Pose2D;
-import com.asus.robot.motionservice.control.Class.SessionID;
-import com.asus.robot.motionservice.control.Class.SubmapID;
 import com.asus.robot.motionservice.control.Constant.e_Base;
 import com.asus.robot.motionservice.control.Constant.e_CmdID;
 import com.asus.robot.motionservice.control.Constant.e_Docking;
@@ -40,7 +35,6 @@ import com.asus.robot.motionservice.control.Constant.e_rtn;
 import com.asus.robot.motionservice.control.Constant.e_MCUPara;
 import com.asus.robot.motionservice.control.Constant.e_DropIR;
 import com.asus.robot.motionservice.control.Constant.e_BumpingStatus;
-import com.asus.robotmap.RobotMap;
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -183,6 +177,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
     static final int BatteryThreshold = 100; //100mV
     private boolean isListenByMCU = true;
 
+    // foFromAToB debug flag
+    private boolean LogOn = false;
+    private long timeStamp_Debug = 0;
     /**
      *  Basic functions, including remoteCtrlNeck and remoteCtrlBase
      */
@@ -708,6 +705,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         Pose2D PoseB = new Pose2D(ixB, iyB, ithetaB);
         mAstarPathPlanning.setAstarPathPlanning(new SessionID(iSessionA), new SubmapID(iSubmapA), PoseA, new SessionID(iSessionB), new SubmapID(iSubmapB), PoseB);
         int result = e_rtn.Initial;
+        LogOn = true;
         while ( result == e_rtn.Initial || result == e_rtn.FailObstacle ) {
             result = mAstarPathPlanning.calculatePathFromAToB();
             if ( result>e_rtn.Initial ) {
@@ -753,13 +751,13 @@ public class MotionAPI extends Thread implements SensorEventListener {
                             result = recoverFromBumping(result);
                         }
                     }
-
                 }
 
             }
         }
         Log.i(TAG, String.format("goFromAToBSubmap result: %d", result));
         Log.i(TAG, String.format("goFromAToBSubmap Odometry after action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
+        LogOn = false;
         return result;
     }
 
@@ -2445,6 +2443,13 @@ public class MotionAPI extends Thread implements SensorEventListener {
         } else if (event.sensor.getType() == e_SensorManager.TYPE_AVOID_TARGET) {
             SensorData[e_Sensor.AvoidTarget_X] = event.values[0];
             SensorData[e_Sensor.AvoidTarget_Y] = event.values[1];
+        }
+        // Justin debug
+        if (LogOn) {
+            if (System.currentTimeMillis() - timeStamp_Debug > 1000) {
+                timeStamp_Debug = System.currentTimeMillis();
+                Log.i(TAG, String.format("Changed -- onSensorChanged Odometry_X: %3.3f Odometry_Y: %3.3f Odometry_Theta: %3.3f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
+            }
         }
     }
 

@@ -411,7 +411,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 result = checkLocomotionStatus();
                 if (result == e_rtn.FailObstacle) {
                     // Not declare yet
-                }else if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70){
+                }else if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70 || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45){
                     result = recoverFromAntiDrop(result);
                 }else if(result == e_rtn.Bumping){
                     result = recoverFromBumping(result);
@@ -488,7 +488,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         if(sendCommand(ctrlBasePosition(targetPose)) > 0){
             result = checkLocomotionStatus();
-            if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70){
+            if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70 || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45){
                 result = recoverFromAntiDrop(result);
                 Log.i(TAG, String.format("There is a cliff in front of me!"));
             }else if(result == e_rtn.Bumping){
@@ -587,7 +587,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                         if (result == e_rtn.FailObstacle) {               // Go back to re-calculate the A* path-finding algorithm
                             //initPose[0] = AvoidTargetX + ixA;  // rel. position (mm) to gridPoint
                             //initPose[1] = AvoidTargetY + iyA;  //
-                        }else if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70){
+                        }else if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70 || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45){
                             Log.i(TAG,String.format("There is a cliff in front of me"));
                             result = recoverFromAntiDrop(result);
                         }else if(result == e_rtn.Bumping) {
@@ -746,7 +746,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                         if (result == e_rtn.FailObstacle) {               // Go back to re-calculate the A* path-finding algorithm
 //                            initPose[0] = AvoidTargetX + ixA;  // rel. position (mm) to gridPoint
 //                            initPose[1] = AvoidTargetY + iyA;  //
-                        }else if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70){
+                        }else if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70 || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45){
                             Log.i(TAG,String.format("There is a cliff in front of me"));
                             result = recoverFromAntiDrop(result);
                         }else if(result == e_rtn.Bumping) {
@@ -1821,6 +1821,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     status = e_rtn.FailDropIR_R70;
                 } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
                     status = e_rtn.FailDropIR_L70;
+                } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R45)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L45)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_RegionB)>0 ) {
+                    status = e_rtn.FailDropIR_LR45;     // Both Drop_L45 and Drop_R45 are detected.
+                } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R45)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_RegionB)>0 ) {
+                    status = e_rtn.FailDropIR_R45;
+                } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L45)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_RegionB)>0) {
+                    status = e_rtn.FailDropIR_L45;
                 } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_R) > 0) {
                     status = e_rtn.OverCurrent_Wheel_R;
                 } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_L) > 0) {
@@ -2133,7 +2139,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         setMotorVelocityBridge(e_MotorNo.Wheel_L, CmdData);
         setMotorVelocityBridge(e_MotorNo.Wheel_R, CmdData);
-        if ( status==e_rtn.FailDropIR_L70 || status==e_rtn.FailDropIR_LR70 ) {
+        if ( status==e_rtn.FailDropIR_L70 || status==e_rtn.FailDropIR_LR70 || status==e_rtn.FailDropIR_L45 || status==e_rtn.FailDropIR_LR45 ) {
             turnDir = -1;   // CW
         }   // else ( status== e_rtn.FailDropIR_R70 ) turnDir = 1;
 

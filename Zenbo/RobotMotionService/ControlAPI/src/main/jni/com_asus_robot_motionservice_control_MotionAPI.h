@@ -100,6 +100,7 @@ JNIEXPORT jint JNICALL Java_com_asus_robot_motionservice_control_MotionAPI_Nativ
 /*
  * Class:     com_asus_robot_motionservice_control_MotionAPI
  * Method:    NativeGoFromAToB
+<<<<<<< HEAD
  * Signature: ([I[I)[I
  */
 JNIEXPORT jintArray JNICALL Java_com_asus_robot_motionservice_control_MotionAPI_NativeGoFromAToB

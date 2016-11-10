@@ -1391,7 +1391,7 @@ public class MotionService extends Service implements SensorEventListener {
             }
             Log.i(TAG, String.format("Battery status: %s %b", acOrUSB, ACFlag));
             try {
-                mMotionAPI.requestBatteryInfo(acOrUSB, ACFlag, voltage);
+                mMotionAPI.requestBatteryInfo(ACFlag, voltage);
             } catch (RemoteException e) {
                 e.printStackTrace();
             }

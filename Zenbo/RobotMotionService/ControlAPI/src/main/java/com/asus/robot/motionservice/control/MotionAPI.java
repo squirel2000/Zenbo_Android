@@ -1462,6 +1462,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 byte[] cmdByte = new byte[]{3, 0, 0, 0, 0, 0, 0, 0, 0, 0};
                 Log.i(TAG, "goBackAwayStationBridge(Stop)" );
                 result = sendCommandDirect(e_CmdID.Docking, 10, cmdByte);   // short CmdSize = 10;
+                try {
+                    Thread.sleep(500);
+                    Stop(e_MotorNo.AllWheel, 0.5f);
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
                 break;
             default:
                 Log.i(TAG, "Non-defined mode for goBackAwayStationBridge!");
@@ -2576,11 +2582,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * Request Battery Information
      *
      */
-    public void requestBatteryInfo(String acOrUSB, boolean ACFlag, int voltage) throws RemoteException {
+    public void requestBatteryInfo(boolean ACFlag, int voltage) throws RemoteException {
 
         boolean isRequestVoltage;
 
-        if (acOrUSB == "AC" && ACFlag == true) voltage = 19000; //adapter
+        if (ACFlag == true) voltage = 19000; //adapter
 
         if (Math.abs(voltage - preVoltage) >= BatteryThreshold){ //Thershold = 100mV
             isRequestVoltage = true;
@@ -2599,7 +2605,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         if (isRequestVoltage){
         
-            Log.i(TAG, String.format("Battery status: %s %b", acOrUSB, ACFlag));
+            Log.i(TAG, String.format("Battery status: %s %b", ACFlag));
             Log.i(TAG, String.format("Battery voltage = %d mV", voltage));
 
             byte ac_flag;

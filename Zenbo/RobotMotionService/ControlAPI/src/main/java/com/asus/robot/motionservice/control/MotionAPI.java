@@ -2605,7 +2605,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         if (isRequestVoltage){
         
-            Log.i(TAG, String.format("Battery status: %s %b", ACFlag));
+            Log.i(TAG, String.format("Battery status: %b", ACFlag));
             Log.i(TAG, String.format("Battery voltage = %d mV", voltage));
 
             byte ac_flag;

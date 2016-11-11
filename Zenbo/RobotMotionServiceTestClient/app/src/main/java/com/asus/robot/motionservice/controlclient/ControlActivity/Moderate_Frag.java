@@ -37,9 +37,9 @@ public class Moderate_Frag extends Fragment {
     private static String msgs = "";
     private View mModerateView;
     private MotionControl mControlInterface;
-    private BumpDetection mBumpDetection;
     private static float [] mSensorData;
     private static int[] mSensorStatus;
+    private BumpDetection mBumpDetection = new BumpDetection();
     ControlActivity activity = new ControlActivity();
 
     public Moderate_Frag() {

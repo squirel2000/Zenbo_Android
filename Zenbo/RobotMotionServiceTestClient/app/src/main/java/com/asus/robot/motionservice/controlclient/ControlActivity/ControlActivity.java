@@ -504,9 +504,6 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
     public void onSensorChanged(SensorEvent event) {
         // Notice that the timestamp is placed in "e_sensorManger.TYPE_WHEEL_EnCoder", that is because the burden in this case is lower
 
-//        if ()
-//        event.values.wait(20);
-//        event.timestamp
         if (event.sensor.getType() == e_SensorManager.TYPE_CAPACITY) {
 //            Log.d(TAG, String.format("Cap touch: %d", (int)event.values[0]));
         } else if (event.sensor.getType() == e_SensorManager.TYPE_DROP_LASER) {

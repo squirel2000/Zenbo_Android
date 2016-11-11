@@ -620,6 +620,17 @@
                 android:layout_weight="1"
                 android:paddingLeft="60dp"/>
         </TableRow>
+
+    </LinearLayout>
+
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_gravity="bottom"
+        android:paddingBottom="70dp">
+
         <TableRow
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -711,9 +722,6 @@
                 android:paddingLeft="115dp"
                 android:layout_weight="1"/>
         </TableRow>
-
     </LinearLayout>
-
-
 
 </FrameLayout>

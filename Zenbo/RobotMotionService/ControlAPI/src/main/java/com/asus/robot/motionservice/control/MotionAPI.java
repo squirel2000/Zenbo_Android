@@ -1097,16 +1097,21 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return >0 Pass; <0 Fail
      */
     public int followUserBridge(float cvYawAngle, float cvPitchAngle, float cvRadius) throws RemoteException {
+        int result = e_rtn.Pass;
 
         String cmdFollowUser = followUser(cvYawAngle, cvPitchAngle, cvRadius);
         // clear over current, temperature, and load flag
         clearWheelProtectionFlag();
         clearNeckProtectionFlag();
-        if (cmdFollowUser == null) {  // The cmd is the same with the previous time, so just pass it.
-            return e_rtn.Pass;
-        } else {
-            return sendCommand(cmdFollowUser);
-        }
+
+        if (cmdFollowUser != null)      // The cmd is the same with the previous time, so just pass it.
+            result = sendCommand(cmdFollowUser);
+
+        // Note that this is a short-term solution because clearWheelProtectionFlag() and SensorStatus may cause race-condition.
+        if ( (SensorStatus[e_Status.SonarFlag]>>e_Sonar.sonarfrontflag)>0 )
+            result = e_rtn.FailFollowUser_Obstacle;
+
+        return result;
     }
 
     private String followUser(float cvYawAngle, float cvPitchAngle, float cvRadius) {
@@ -1431,11 +1436,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return 0;
     }
 
-    public int goBackToDockingStationBridge(float ixA, float iyA, float ithetaA, float ixB, float iyB, float ithetaB) throws RemoteException {
-        return goBackToDockingStation();
-    }
-
-
     /**
      * Let the robot go back to the docking station
      *
@@ -1541,21 +1541,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         }
 
         return result;
-    }
-
-    /**
-     * Generate the string for going back to or away the docking station
-     *
-     * @param CmdID     0x0D
-     * @param backforth 0x00 go back to the station ; 0x01 go away the station
-     * @param dir       Searching direction: 0x00 back to the station, 0x01 away the station
-     * @return
-     */
-    private String goToAwayDockingStation(short CmdID, short backforth, short dir) {
-
-        short[] CmdData = {backforth, dir};
-        Log.i(TAG, String.format("goToAwayDockingStation: backforth = %d, dir = %d", CmdData[0], CmdData[1]));
-        return cmdBytesToHex(CmdID, CmdData);
     }
 
     /**
@@ -1744,29 +1729,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         short[] targetPose = new short[]{(short) (Vel*1000), (short) (Math.toDegrees(Omega)*10), (short) (time*1000)};
         Log.i(TAG,String.format("setTaskSpaceVel (Vel, Omega, Time) = (%.3f(m/s), %.3f(deg/s), %.3f(s))",Vel, (Math.toDegrees(Omega)), time));
         return sendCommand(cmdBytesToHex(CmdID, targetPose));
-    }
-
-    private int requestPeripheralInfo(short SensorType) {   // 0x01: Drop IR , 0x02: IMU, 0x04: Sonar On, 0x08: Sonar Off
-
-        Log.i(TAG, String.format("requestPeripheralInfo( %d)", SensorType));
-        return sendCommand(cmdBytesToHex(e_CmdID.RequestPeripheralInfo, new short[]{SensorType}));
-    }
-
-    /**
-     * turn on back sonar and turn off the rest sonars
-     * @param SonarNo
-     * @return
-     */
-    private int setSonarRollingEnable(short SonarNo) {
-
-        int result = sendCommand(cmdBytesToHex(e_CmdID.Vendor, new short[]{05, 01, SonarNo}));
-        Log.i(TAG, String.format("setSonarRollingEnable(05, 01, %d)", SonarNo));
-        try {
-            Thread.sleep(100);  // The sampling rate for the sonar is 60 msec and 20 msec sensor manager update rate, so sleep 100 msec after sending the command.
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
-        return result;
     }
 
     public String getVersionNOBridge() throws RemoteException {
@@ -2614,13 +2576,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
             Log.i(TAG, String.format("Battery voltage = %d mV", voltage));
 
             byte ac_flag;
-            if(ACFlag) ac_flag = 0x01; else ac_flag = 0x00;
+            if (ACFlag) ac_flag = 0x01;
+            else ac_flag = 0x00;
             byte type = 0x00;
-            int voltageLow = voltage&0xff; //low byte
-            int voltageHigh = voltage>>8; //high byte
+            byte[] CmdData = {ac_flag, type, (byte) (voltage&0xFF), (byte) (voltage>>8)};
 
-            byte[] CmdData;
-            CmdData = new byte[]{ac_flag, type, (byte)voltageLow, (byte)voltageHigh};
             try {
                 directSendBridge(e_CmdID.RequestBatteryInfo, CmdData.length, CmdData);
             } catch (RemoteException e) {

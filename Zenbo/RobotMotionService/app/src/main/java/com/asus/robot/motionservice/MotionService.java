@@ -1403,6 +1403,7 @@ public class MotionService extends Service implements SensorEventListener {
         Log.i(TAG, "--onDestroy()-->");
         // Unregiester Sensor Manager
         robotControlManager.unregisterFeedbackPacketCallback(robotControlCallback);
+        this.unregisterReceiver(this.batteryInfoReceiver);
         mSensorManager.unregisterListener(mMotionAPI);
         mServerCallBacks.kill();
         mHandler.removeMessages(MotionAPI.BUMP_SENSOR);

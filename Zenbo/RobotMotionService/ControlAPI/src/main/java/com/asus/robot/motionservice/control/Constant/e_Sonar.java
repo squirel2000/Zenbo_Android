@@ -12,6 +12,7 @@ public class e_Sonar {
     public static final byte frontleft = 4;
     public static final byte frontcenter = 5;
     public static final byte sonarcount = 6;
+    public static final byte sonarfrontflag = 7;
 }
 
 //typedef enum _sonarnum

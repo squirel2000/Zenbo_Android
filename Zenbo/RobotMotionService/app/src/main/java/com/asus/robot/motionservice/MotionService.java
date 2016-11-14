@@ -9,6 +9,7 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Message;
@@ -27,6 +28,7 @@ import com.asus.robot.motionservice.control.Constant.e_MotorNo;
 import com.asus.robot.motionservice.control.Constant.e_Sensor;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
 import com.asus.robot.motionservice.control.MotionAPI;
+import com.asus.robot.motionservice.control.AstarPathPlanning;
 import com.asus.robot.motionservice.aidl.ICallBack;
 import com.asus.robot.motionservice.aidl.MotionControl;
 import com.asus.robot.motionservice.aidl.MotionInterface;
@@ -37,6 +39,8 @@ import android.content.IntentFilter;
 
 import com.asus.robot.datascience.aidl.IRobotDataScienceServiceCallBack;
 import com.asus.robot.datascience.aidl.IRobotDataScienceServiceInterface;
+
+import java.io.File;
 
 
 /**
@@ -54,6 +58,7 @@ public class MotionService extends Service implements SensorEventListener {
 
     private final static String TAG = "MotionService";
     MotionAPI mMotionAPI = new MotionAPI();
+    AstarPathPlanning mAstarPathPlanning = new AstarPathPlanning();
     final RemoteCallbackList<ICallBack> mServerCallBacks = new RemoteCallbackList<ICallBack>();
     public RobotControlManager robotControlManager;
     public SensorManager mSensorManager;
@@ -1339,6 +1344,7 @@ public class MotionService extends Service implements SensorEventListener {
     public void onCreate() {
         super.onCreate();
         // firstLaunch();
+        getUriFromSampling();
         Log.i(TAG, "--onCreate()-->");
         mHandler.sendEmptyMessage(MotionAPI.BUMP_SENSOR);
         // noinspection ResourceType
@@ -1417,6 +1423,7 @@ public class MotionService extends Service implements SensorEventListener {
         // Activate the obstacle-avoidance and anti-dropping mechanisms for K.L. test
         mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
         mMotionAPI.enableAntiDropping((byte) 5, true);
+
         if(intent.getAction().equals("android.intent.action.MotionService")){
             return mbinder;
         } else if (intent.getAction().equals("android.intent.action.MotionControl")) {
@@ -1583,5 +1590,47 @@ public class MotionService extends Service implements SensorEventListener {
         }
         unbindService(mConnection);
         Log.i(TAG,String.format("unbind data science service"));
+    }
+
+
+    // receive intent from Sampling (YuHui)
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+
+        Log.i(TAG,String.format("Connect to Sampling"));
+        if(intent.getAction() != null){
+            switch(intent.getAction()){
+                case "REPLY_MAP":
+                    Log.i(TAG,String.format("Got map!"));
+                    mAstarPathPlanning.uri = intent.getData();
+                    Log.i(TAG,String.format("Uri: %s", mAstarPathPlanning.uri));
+                    File myFile = new File(mAstarPathPlanning.uri.getPath());
+                    Log.i(TAG,String.format("PathFile: %s", myFile.getAbsolutePath()));
+            }
+        }else {
+            // send request to access map
+            Intent requestFileIntent = new Intent();
+            requestFileIntent.setComponent(new ComponentName("com.asus.robotframework.sampling",
+                    "com.asus.robotframework.sampling.sampling"));
+            requestFileIntent.setAction("REQUEST_MAP");
+            Bundle bundle = new Bundle();
+            bundle.putString("PACKAGENAME", "com.asus.robot.motionservice");
+            bundle.putString("CLASSNAME", "com.asus.robot.motionservice.MotionService");
+            requestFileIntent.putExtras(bundle);
+            startService(requestFileIntent);
+        }
+        return START_NOT_STICKY;
+    }
+
+    private void getUriFromSampling(){
+        Intent requestFileIntent = new Intent();
+        requestFileIntent.setComponent(new ComponentName("com.asus.robotframework.sampling",
+                "com.asus.robotframework.sampling.sampling"));
+        requestFileIntent.setAction("REQUEST_MAP");
+        Bundle bundle = new Bundle();
+        bundle.putString("PACKAGENAME", "com.asus.robot.motionservice");
+        bundle.putString("CLASSNAME", "com.asus.robot.motionservice.MotionService");
+        requestFileIntent.putExtras(bundle);
+        startService(requestFileIntent);
     }
 }

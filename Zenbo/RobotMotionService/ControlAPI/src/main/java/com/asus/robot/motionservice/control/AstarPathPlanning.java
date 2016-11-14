@@ -1,8 +1,12 @@
 package com.asus.robot.motionservice.control;
 
+import android.content.ContentResolver;
 import android.content.Context;
+import android.database.Cursor;
 import android.graphics.Bitmap;
+import android.net.Uri;
 import android.os.Environment;
+import android.provider.MediaStore;
 import android.util.Log;
 
 import com.asus.robot.motionservice.control.Class.Path2D;
@@ -55,6 +59,7 @@ public class AstarPathPlanning {
     private List<Path2D> RelSegPath = new ArrayList<>();
     private static final int BMP_WIDTH_OF_TIMES = 4;
     private static final int BYTE_PER_PIXEL = 3;
+    public Uri uri;
 
     public Context getContext() {
         return context;
@@ -331,6 +336,7 @@ public class AstarPathPlanning {
 //         String FilePath = Environment.getExternalStorageDirectory() + File.separator + "map.bmp";
 //        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mSession.ID) + "_" + Integer.toString(mSubmap.ID) + ".bmp";
         String FilePath = Environment.getExternalStorageDirectory() + File.separator + Integer.toString(mSession.ID) + "_" + Integer.toString(mSubmap.ID) + ".bmp";
+        Log.i(TAG,String.format("FilePath: %s", FilePath));
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
         int[] gridPath = null;
 //        int[] gridPath = NativeGoFromAToB2(Start, Target, FilePath);
@@ -595,4 +601,28 @@ public class AstarPathPlanning {
         }
         return rawData;
     }
+    /*
+    public static String getRealFilePath( final Context context, final Uri uri ) {
+        if ( null == uri ) return null;
+        final String scheme = uri.getScheme();
+        String data = null;
+        if ( scheme == null )
+            data = uri.getPath();
+        else if ( ContentResolver.SCHEME_FILE.equals( scheme ) ) {
+            data = uri.getPath();
+        } else if ( ContentResolver.SCHEME_CONTENT.equals( scheme ) ) {
+            Cursor cursor = context.getContentResolver().query( uri, new String[] { MediaStore.Images.ImageColumns.DATA }, null, null, null );
+            if ( null != cursor ) {
+                if ( cursor.moveToFirst() ) {
+                    int index = cursor.getColumnIndex( MediaStore.Images.ImageColumns.DATA );
+                    if ( index > -1 ) {
+                        data = cursor.getString( index );
+                    }
+                }
+                cursor.close();
+            }
+        }
+        return data;
+    }
+    */
 }

@@ -31,6 +31,14 @@ JNIEXPORT jintArray JNICALL Java_com_asus_robot_motionservice_control_AstarPathP
 JNIEXPORT jintArray JNICALL Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrectedDoorOrientation
   (JNIEnv *, jobject, jintArray, jintArray, jstring);
 
+/*
+ * Class:     com_asus_robot_motionservice_control_AstarPathPlanning
+ * Method:    NativeGoFromAToB3
+ * Signature: ([I[I[[I)[I
+ */
+JNIEXPORT jintArray JNICALL Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFromAToB3
+  (JNIEnv *, jobject, jintArray, jintArray, jobjectArray);
+
 #ifdef __cplusplus
 }
 #endif

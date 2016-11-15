@@ -44,6 +44,7 @@ import java.io.File;
 import java.io.FileDescriptor;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
+import java.util.ArrayList;
 
 
 /**
@@ -1347,7 +1348,7 @@ public class MotionService extends Service implements SensorEventListener {
     public void onCreate() {
         super.onCreate();
         // firstLaunch();
-        getUriFromSampling();
+        requestMapPermission();
         Log.i(TAG, "--onCreate()-->");
         mHandler.sendEmptyMessage(MotionAPI.BUMP_SENSOR);
         // noinspection ResourceType
@@ -1604,30 +1605,16 @@ public class MotionService extends Service implements SensorEventListener {
         if(intent.getAction() != null){
             switch(intent.getAction()){
                 case "REPLY_MAP":
-                    Log.i(TAG,String.format("Got map!"));
-                    mAstarPathPlanning.uri = intent.getData();
-                    Log.i(TAG,String.format("mAstarPathPlanning.uri: %s", mAstarPathPlanning.uri));
-                    Uri uri = intent.getData();
-                    Log.i(TAG,String.format("uri Path: %s", uri.getPath()));
-                    File myFile = new File(uri.getPath());
-                    Log.i(TAG,String.format("PathFile: %s", myFile.getAbsolutePath()));
+                    getMapPermission(intent);
             }
         }else {
             // send request to access map
-            Intent requestFileIntent = new Intent();
-            requestFileIntent.setComponent(new ComponentName("com.asus.robotframework.sampling",
-                    "com.asus.robotframework.sampling.sampling"));
-            requestFileIntent.setAction("REQUEST_MAP");
-            Bundle bundle = new Bundle();
-            bundle.putString("PACKAGENAME", "com.asus.robot.motionservice");
-            bundle.putString("CLASSNAME", "com.asus.robot.motionservice.MotionService");
-            requestFileIntent.putExtras(bundle);
-            startService(requestFileIntent);
+            requestMapPermission();
         }
         return START_NOT_STICKY;
     }
 
-    private void getUriFromSampling(){
+    private void requestMapPermission(){
         Intent requestFileIntent = new Intent();
         requestFileIntent.setComponent(new ComponentName("com.asus.robotframework.sampling",
                 "com.asus.robotframework.sampling.sampling"));
@@ -1635,7 +1622,19 @@ public class MotionService extends Service implements SensorEventListener {
         Bundle bundle = new Bundle();
         bundle.putString("PACKAGENAME", "com.asus.robot.motionservice");
         bundle.putString("CLASSNAME", "com.asus.robot.motionservice.MotionService");
+        bundle.putString("TYPE","Service");
         requestFileIntent.putExtras(bundle);
         startService(requestFileIntent);
     }
+
+    private void getMapPermission(Intent intent) {
+        ArrayList<Uri> maps = intent.getParcelableArrayListExtra("Maps");
+        int iFileNum = 0;
+//        for (Uri eachUri : maps) {
+//            Uri uri = eachUri;
+//
+//        }
+        mAstarPathPlanning.uri = maps.get(0);
+    }
+
 }

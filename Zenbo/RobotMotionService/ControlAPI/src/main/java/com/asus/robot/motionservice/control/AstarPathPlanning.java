@@ -4,8 +4,10 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.database.Cursor;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Environment;
+import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
 import android.util.Log;
 
@@ -21,6 +23,9 @@ import com.asus.robotmap.RobotMap;
 import com.asus.transformation.Motion2DPose;
 
 import java.io.File;
+import java.io.FileDescriptor;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -45,6 +50,7 @@ public class AstarPathPlanning {
     // private native int NativeReloadMapFile();                         // Initialization: Load the specific-action file
     private native int[] NativeGoFromAToB2(int initPose[], int targetPose[], String FilePath);
     private native int[] NativeGetCorrectedDoorOrientation(int initPose[], int targetPose[], String FilePath);
+    private native int[] NativeGoFromAToB3(int initPose[], int targetPose[], int table[][]);
 
     private final static float AwayDoorDistance = 0.4f;     // (m)
     private final static float gridWidth = 0.05f;           // (m)
@@ -65,6 +71,7 @@ public class AstarPathPlanning {
         return context;
     }
     public void setContext(Context context) {
+        Log.i(TAG,String.format("Context: %s", context));
         this.context = context;
     }
 
@@ -332,20 +339,14 @@ public class AstarPathPlanning {
         }
         Log.i(TAG, String.format("getAstarPath From (%d, %d, %.3f deg) to (%d, %d, %.3f deg)", Start[0], Start[1], Math.toDegrees(mStart.theta), Target[0], Target[1], Math.toDegrees(mTarget.theta)) );
 
-
-//         String FilePath = Environment.getExternalStorageDirectory() + File.separator + "map.bmp";
-//        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mSession.ID) + "_" + Integer.toString(mSubmap.ID) + ".bmp";
 //        String FilePath = Environment.getExternalStorageDirectory() + File.separator + Integer.toString(mSession.ID) + "_" + Integer.toString(mSubmap.ID) + ".bmp";
-//        Log.i(TAG,String.format("uri: %s", uri));
-//        String FilePath = uri.getPath();
-//        Log.i(TAG,String.format("FilePath: %s", FilePath));
-        String FilePath = "/data/data/com.asus.robotframework.sampling/files/imagefiles/0_0.bmp";
+
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
 //        int[] gridPath = null;
-        int[] gridPath = NativeGoFromAToB2(Start, Target, FilePath);
+        int[] gridPath = NativeGoFromAToB3(Start, Target, UriToMapTable(uri));
 //        try {
 //            if(checkBitmapExist(mSubmap, mSession)){
-//                gridPath  = NativeGoFromAToB2(Start, Target, FilePath);  // relative path reference to (xA, yA, thetaA) instead of global position
+//                gridPath  = NativeGoFromAToB3(Start, Target, UriToMapTable(uri));  // relative path reference to (xA, yA, thetaA) instead of global position
 //            }
 //            else{
 //                result = e_rtn.NoSLAMMap;
@@ -604,28 +605,52 @@ public class AstarPathPlanning {
         }
         return rawData;
     }
-    /*
-    public static String getRealFilePath( final Context context, final Uri uri ) {
-        if ( null == uri ) return null;
-        final String scheme = uri.getScheme();
-        String data = null;
-        if ( scheme == null )
-            data = uri.getPath();
-        else if ( ContentResolver.SCHEME_FILE.equals( scheme ) ) {
-            data = uri.getPath();
-        } else if ( ContentResolver.SCHEME_CONTENT.equals( scheme ) ) {
-            Cursor cursor = context.getContentResolver().query( uri, new String[] { MediaStore.Images.ImageColumns.DATA }, null, null, null );
-            if ( null != cursor ) {
-                if ( cursor.moveToFirst() ) {
-                    int index = cursor.getColumnIndex( MediaStore.Images.ImageColumns.DATA );
-                    if ( index > -1 ) {
-                        data = cursor.getString( index );
-                    }
+
+    private int[][] UriToMapTable(Uri uri){
+        Log.i(TAG,String.format("Uri: %s", uri));
+        ParcelFileDescriptor mFileDescriptor = null;
+        try {
+            mFileDescriptor = context.getContentResolver().openFileDescriptor(uri, "r");
+        } catch (FileNotFoundException e) {
+            e.printStackTrace();
+        }
+        FileDescriptor fd = mFileDescriptor.getFileDescriptor();
+        FileInputStream mFileInputStream = new FileInputStream(fd);
+        Bitmap mBitmap;
+        mBitmap = BitmapFactory.decodeStream(mFileInputStream);
+        try {
+            mFileInputStream.close();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        int width = mBitmap.getWidth();
+        int height = mBitmap.getHeight();
+        int[] pixels = new int[width * height];
+        int[][] table = new int[width][height];
+        int pixelsIndex = 0;
+        mBitmap.getPixels(pixels, 0, width, 0, 0, width, height);
+        // fill bitmap raw data into array
+        for(int i = 0; i < height; i++){
+            for(int j = 0; j < width; j++){
+                String color = Integer.toHexString(pixels[pixelsIndex]);
+                if(color.equals("ffffffff")){
+                    // white
+                    table[j][i] = 1;
+                }else {
+                    // grey or black
+                    table[j][i] = 0;
                 }
-                cursor.close();
+                pixelsIndex++;
             }
         }
-        return data;
+        // let origin in left-bottom
+        for (int i = 0; i < height/2; i++) {
+            for (int j = 0; j < width; j++) {
+                char value = (char) table[j][i];
+                table[j][i] = table[j][height-i-1];
+                table[j][height-i-1] = value;
+            }
+        }
+        return table;
     }
-    */
 }

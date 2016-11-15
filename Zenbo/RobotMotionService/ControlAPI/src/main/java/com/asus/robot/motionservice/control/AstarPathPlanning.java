@@ -59,7 +59,7 @@ public class AstarPathPlanning {
     private List<Path2D> RelSegPath = new ArrayList<>();
     private static final int BMP_WIDTH_OF_TIMES = 4;
     private static final int BYTE_PER_PIXEL = 3;
-    public Uri uri;
+    public static Uri uri;
 
     public Context getContext() {
         return context;
@@ -335,21 +335,24 @@ public class AstarPathPlanning {
 
 //         String FilePath = Environment.getExternalStorageDirectory() + File.separator + "map.bmp";
 //        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mSession.ID) + "_" + Integer.toString(mSubmap.ID) + ".bmp";
-        String FilePath = Environment.getExternalStorageDirectory() + File.separator + Integer.toString(mSession.ID) + "_" + Integer.toString(mSubmap.ID) + ".bmp";
-        Log.i(TAG,String.format("FilePath: %s", FilePath));
+//        String FilePath = Environment.getExternalStorageDirectory() + File.separator + Integer.toString(mSession.ID) + "_" + Integer.toString(mSubmap.ID) + ".bmp";
+//        Log.i(TAG,String.format("uri: %s", uri));
+//        String FilePath = uri.getPath();
+//        Log.i(TAG,String.format("FilePath: %s", FilePath));
+        String FilePath = "/data/data/com.asus.robotframework.sampling/files/imagefiles/0_0.bmp";
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
-        int[] gridPath = null;
-//        int[] gridPath = NativeGoFromAToB2(Start, Target, FilePath);
-        try {
-            if(checkBitmapExist(mSubmap, mSession)){
-                gridPath  = NativeGoFromAToB2(Start, Target, FilePath);  // relative path reference to (xA, yA, thetaA) instead of global position
-            }
-            else{
-                result = e_rtn.NoSLAMMap;
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+//        int[] gridPath = null;
+        int[] gridPath = NativeGoFromAToB2(Start, Target, FilePath);
+//        try {
+//            if(checkBitmapExist(mSubmap, mSession)){
+//                gridPath  = NativeGoFromAToB2(Start, Target, FilePath);  // relative path reference to (xA, yA, thetaA) instead of global position
+//            }
+//            else{
+//                result = e_rtn.NoSLAMMap;
+//            }
+//        } catch (IOException e) {
+//            e.printStackTrace();
+//        }
 
         // Check the points if not in the map or in the obstacle
         if (gridPath == null) {

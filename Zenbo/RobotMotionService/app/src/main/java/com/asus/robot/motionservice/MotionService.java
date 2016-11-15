@@ -41,6 +41,9 @@ import com.asus.robot.datascience.aidl.IRobotDataScienceServiceCallBack;
 import com.asus.robot.datascience.aidl.IRobotDataScienceServiceInterface;
 
 import java.io.File;
+import java.io.FileDescriptor;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 
 
 /**
@@ -1603,8 +1606,10 @@ public class MotionService extends Service implements SensorEventListener {
                 case "REPLY_MAP":
                     Log.i(TAG,String.format("Got map!"));
                     mAstarPathPlanning.uri = intent.getData();
-                    Log.i(TAG,String.format("Uri: %s", mAstarPathPlanning.uri));
-                    File myFile = new File(mAstarPathPlanning.uri.getPath());
+                    Log.i(TAG,String.format("mAstarPathPlanning.uri: %s", mAstarPathPlanning.uri));
+                    Uri uri = intent.getData();
+                    Log.i(TAG,String.format("uri Path: %s", uri.getPath()));
+                    File myFile = new File(uri.getPath());
                     Log.i(TAG,String.format("PathFile: %s", myFile.getAbsolutePath()));
             }
         }else {

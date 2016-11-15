@@ -1535,15 +1535,17 @@ public class MotionService extends Service implements SensorEventListener {
         @Override
         public void reportDetectionStatus(int detectionStatus) throws RemoteException {
             // Log.d(TAG, "Detection Status: " + detectionStatus);
-            mMotionAPI.DataScienceDetectionStatus = detectionStatus;
+
             switch (detectionStatus) {
                 // Trapping
                 case 1:
                     Log.i(TAG, String.format("Detection Status: Trapping!"));
+                    mMotionAPI.DataScienceDetectionStatus = detectionStatus;
                     break;
                 // Bumping
                 case 2:
                     Log.i(TAG, String.format("Detection Status: Bumping!"));
+                    mMotionAPI.DataScienceDetectionStatus = detectionStatus;
                     break;
                 // Nothing
                 case 3:

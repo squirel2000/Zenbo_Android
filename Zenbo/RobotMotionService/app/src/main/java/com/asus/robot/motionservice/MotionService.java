@@ -1630,6 +1630,7 @@ public class MotionService extends Service implements SensorEventListener {
 
     private void getMapPermission(Intent intent) {
         ArrayList<Uri> maps = intent.getParcelableArrayListExtra("Maps");
+        mAstarPathPlanning.setUriList(maps);
         int iFileNum = 0;
 //        for (Uri eachUri : maps) {
 //            Uri uri = eachUri;

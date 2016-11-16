@@ -66,6 +66,7 @@ public class AstarPathPlanning {
     private static final int BMP_WIDTH_OF_TIMES = 4;
     private static final int BYTE_PER_PIXEL = 3;
     public static Uri uri;
+    private ArrayList<Uri> maps = new ArrayList<>();
 
     public Context getContext() {
         return context;
@@ -94,6 +95,10 @@ public class AstarPathPlanning {
         this.SessionB = SessionB;
         this.SubmapB = SubmapB;
         this.target = target;
+    }
+
+    public void setUriList(ArrayList<Uri> uri){
+        maps = uri;
     }
 
 
@@ -615,7 +620,7 @@ public class AstarPathPlanning {
         return rawData;
     }
 
-    private int[][] UriToMapTable(Uri uri){
+    private int[][] UriToMapTable(Uri uri, SessionID mSessionID, SubmapID mSubmapID){
         Log.i(TAG,String.format("Uri: %s", uri));
         ParcelFileDescriptor mFileDescriptor = null;
         try {

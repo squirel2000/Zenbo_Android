@@ -1536,24 +1536,24 @@ public class MotionService extends Service implements SensorEventListener {
     private IRobotDataScienceServiceCallBack robotDataScienceServiceCallBack = new IRobotDataScienceServiceCallBack.Stub() {
         @Override
         public void reportDetectionStatus(int detectionStatus) throws RemoteException {
-            Log.d(TAG, "Detection Status: " + detectionStatus);
+//            Log.d(TAG, "Detection Status: " + detectionStatus);
             mMotionAPI.DataScienceDetectionStatus = detectionStatus;
-//            switch (detectionStatus) {
-//                // Trapping
-//                case 1:
-//                    Log.i(TAG, String.format("Detection Status: Trapping!"));
-//                    break;
-//                // Bumping
-//                case 2:
-//                    Log.i(TAG, String.format("Detection Status: Bumping!"));
-//                    break;
-//                // Nothing
-//                case 3:
+            switch (detectionStatus) {
+                // Trapping
+                case 1:
+                    Log.i(TAG, String.format("Detection Status: Trapping!"));
+                    break;
+                // Bumping
+                case 2:
+                    Log.i(TAG, String.format("Detection Status: Bumping!"));
+                    break;
+                // Nothing
+                case 3:
 //                    Log.i(TAG, String.format("Detection Status: Nothing!"));
-//                    break;
-//                default:
-//                    break;
-//            }
+                    break;
+                default:
+                    break;
+            }
         }
     };
 

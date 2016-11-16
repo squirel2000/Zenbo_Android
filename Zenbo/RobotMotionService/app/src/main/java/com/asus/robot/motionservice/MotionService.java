@@ -1604,7 +1604,7 @@ public class MotionService extends Service implements SensorEventListener {
         Log.i(TAG,String.format("Connect to Sampling"));
         if(intent.getAction() != null){
             switch(intent.getAction()){
-                case "REPLY_MAP":
+                case "REPLY_MAP_PERMISSION":
                     getMapPermission(intent);
             }
         }else {
@@ -1615,6 +1615,7 @@ public class MotionService extends Service implements SensorEventListener {
     }
 
     private void requestMapPermission(){
+        Log.i(TAG,String.format("requestMapPermission !"));
         Intent requestFileIntent = new Intent();
         requestFileIntent.setComponent(new ComponentName("com.asus.robotframework.sampling",
                 "com.asus.robotframework.sampling.sampling"));
@@ -1635,6 +1636,7 @@ public class MotionService extends Service implements SensorEventListener {
 //
 //        }
         mAstarPathPlanning.uri = maps.get(0);
+        Log.i(TAG,String.format("maps.get(0): %s", maps.get(0)));
     }
 
 }

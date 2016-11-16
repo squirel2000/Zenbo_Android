@@ -175,8 +175,16 @@ public class AstarPathPlanning {
 //            FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mArrSection.get(i).session.ID) + "_" + Integer.toString(mArrSection.get(i).submap.ID) + ".bmp";
             FilePath = Environment.getExternalStorageDirectory() + File.separator + Integer.toString(mArrSection.get(i).session.ID) + "_" + Integer.toString(mArrSection.get(i).submap.ID) + ".bmp";
             // maybe check points in here
-            Start = new int[]{Math.round(mArrSection.get(i).start.x/gridWidth), Math.round(mArrSection.get(i).start.y/gridWidth), Math.round(mArrSection.get(i).start.theta*1000)};
-            Target = new int[]{Math.round(mArrSection.get(i).target.x/gridWidth), Math.round(mArrSection.get(i).target.y/gridWidth), Math.round(mArrSection.get(i).target.theta*1000)};
+            if(mArrSection.get(i).start.x == 0 || mArrSection.get(i).start.y == 0 ){
+                Start = new int[]{Math.round(mArrSection.get(i).start.x/gridWidth), Math.round(mArrSection.get(i).start.y/gridWidth), Math.round(mArrSection.get(i).start.theta*1000)};
+            }else{
+                Start = new int[]{Math.round(mArrSection.get(i).start.x/gridWidth) - 1, Math.round(mArrSection.get(i).start.y/gridWidth) - 1, Math.round(mArrSection.get(i).start.theta*1000)};
+            }
+            if(mArrSection.get(i).target.x == 0 || mArrSection.get(i).target.y == 0){
+                Target = new int[]{Math.round(mArrSection.get(i).target.x/gridWidth), Math.round(mArrSection.get(i).target.y/gridWidth), Math.round(mArrSection.get(i).target.theta*1000)};
+            }else{
+                Target = new int[]{Math.round(mArrSection.get(i).target.x/gridWidth) - 1, Math.round(mArrSection.get(i).target.y/gridWidth) - 1, Math.round(mArrSection.get(i).target.theta*1000)};
+            }
             Log.i(TAG,String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", i, Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
             result = NativeGetCorrectedDoorOrientation(Start, Target, FilePath);
             if(result[0] < e_rtn.Initial){
@@ -343,6 +351,7 @@ public class AstarPathPlanning {
 
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
 //        int[] gridPath = null;
+        Log.i(TAG, String.format("uri in executeAstarAlgorithm : %s", uri));
         int[] gridPath = NativeGoFromAToB3(Start, Target, UriToMapTable(uri));
 //        try {
 //            if(checkBitmapExist(mSubmap, mSession)){
@@ -618,6 +627,14 @@ public class AstarPathPlanning {
         FileInputStream mFileInputStream = new FileInputStream(fd);
         Bitmap mBitmap;
         mBitmap = BitmapFactory.decodeStream(mFileInputStream);
+        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "test.png";
+        File file = new File(FilePath);
+        try {
+            FileOutputStream out = new FileOutputStream(file);
+            mBitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+        } catch (FileNotFoundException e) {
+            e.printStackTrace();
+        }
         try {
             mFileInputStream.close();
         } catch (IOException e) {
@@ -635,10 +652,10 @@ public class AstarPathPlanning {
                 String color = Integer.toHexString(pixels[pixelsIndex]);
                 if(color.equals("ffffffff")){
                     // white
-                    table[j][i] = 1;
+                    table[j][i] = 0;
                 }else {
                     // grey or black
-                    table[j][i] = 0;
+                    table[j][i] = 1;
                 }
                 pixelsIndex++;
             }

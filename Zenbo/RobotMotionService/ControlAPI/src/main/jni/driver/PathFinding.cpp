@@ -129,7 +129,8 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     // fill in the data from vector::table[height][width]
     for (int y = 0; y < m; ++y) {
         for (int x = 0; x < n; ++x) {
-            map[x][y] = Table[y][x];	// int map[n][m];
+            //map[x][y] = Table[y][x];	// int map[n][m];
+            map[x][y] = Table[x][y];
             dir_map[x][y] = 0;
             open_nodes_map[x][y] = 0;
             closed_nodes_map[x][y] = 0;

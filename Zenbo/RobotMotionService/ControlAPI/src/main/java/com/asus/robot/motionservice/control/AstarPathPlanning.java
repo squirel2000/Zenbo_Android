@@ -66,7 +66,7 @@ public class AstarPathPlanning {
     private static final int BMP_WIDTH_OF_TIMES = 4;
     private static final int BYTE_PER_PIXEL = 3;
     public static Uri uri;
-    private ArrayList<Uri> maps = new ArrayList<>();
+    private ArrayList<Uri> UriList = new ArrayList<>();
 
     public Context getContext() {
         return context;
@@ -98,7 +98,7 @@ public class AstarPathPlanning {
     }
 
     public void setUriList(ArrayList<Uri> uri){
-        maps = uri;
+        UriList = uri;
     }
 
 
@@ -357,7 +357,7 @@ public class AstarPathPlanning {
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
 //        int[] gridPath = null;
         Log.i(TAG, String.format("uri in executeAstarAlgorithm : %s", uri));
-        int[] gridPath = NativeGoFromAToB3(Start, Target, UriToMapTable(uri));
+        int[] gridPath = NativeGoFromAToB3(Start, Target, UriToMapTable(UriList, mSession, mSubmap));
 //        try {
 //            if(checkBitmapExist(mSubmap, mSession)){
 //                gridPath  = NativeGoFromAToB3(Start, Target, UriToMapTable(uri));  // relative path reference to (xA, yA, thetaA) instead of global position
@@ -620,7 +620,19 @@ public class AstarPathPlanning {
         return rawData;
     }
 
-    private int[][] UriToMapTable(Uri uri, SessionID mSessionID, SubmapID mSubmapID){
+    private int[][] UriToMapTable(ArrayList<Uri> UriListr, SessionID mSessionID, SubmapID mSubmapID){
+        RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
+        mRobotMap.loadMapCreatedBySLAMService();
+        // calculate the start map index in specific sessionID
+        int index = 0;
+        if(mSessionID.ID > 0){
+            for(int i = 0; i < mSessionID.ID; i++){
+                index += mRobotMap.getAllSubmapIds(i).size();
+            }
+        }else{
+            index = mSubmapID.ID;
+        }
+        Uri uri = UriListr.get(index);
         Log.i(TAG,String.format("Uri: %s", uri));
         ParcelFileDescriptor mFileDescriptor = null;
         try {

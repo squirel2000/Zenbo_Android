@@ -1835,6 +1835,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             status = e_rtn.AntiDrop;
         }
         Log.i(TAG, String.format("checkLocoMotionStatus : BaseStatus = %d ; return = %d", SensorStatus[e_Status.BaseStatus], status));
+        DataScienceDetectionStatus = 0;
         return status;
     }
 

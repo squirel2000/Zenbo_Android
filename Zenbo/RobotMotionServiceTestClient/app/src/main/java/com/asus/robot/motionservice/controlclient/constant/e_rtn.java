@@ -24,6 +24,10 @@ public class e_rtn {
     public static final int ResetEndPoint = -19;
     public static final int ResetStartPoint = -20;
     public static final int FailLoadMap = -21;
+    public static final int EndPointOutOfMap = -22;
+    public static final int StartPointOutOfMap = -23;
+    public static final int NoRoute = -24;
+    public static final int NoSLAMMap = -25;
     // Drop IR
     public static final int FailDropIR_B60 = -110;
     public static final int FailDropIR_R70 = -111;
@@ -32,6 +36,7 @@ public class e_rtn {
     public static final int FailDropIR_L45 = -114;
     public static final int FailDropIR_LR70 = -115;
     public static final int FailDropIR_Lifted = -116;    // B60, R70 and L70 are detected at the same time
+    public static final int FailDropIR_RecoverFail = -117;
 
     // ctrlBaseSP
     public static final int ExceedVelBound = -36;  // may cause time longer
@@ -50,6 +55,7 @@ public class e_rtn {
 
     // Specific action
     public static final int TempoBound = -61;
+    public static final int SpecificAction_OutOfDefinition = -62;
 
     // Docking error code
     public static final int FailDocking_3Times = -150;
@@ -60,4 +66,25 @@ public class e_rtn {
 
     // Android internal error code
     public static final int RemoteException = -900;
+    // Battery Plugged AC
+    public static final int FailBatteryPluggedAC = -905;
+
+    // Over Current
+    public static final int OverCurrent_Wheel_R = -66;
+    public static final int OverCurrent_Wheel_L = -67;
+    public static final int OverCurrent_Neck_Pitch = -68;
+    public static final int OverCurrent_Neck_Yaw = -69;
+
+    // Over Temperature
+    public static final int OverTemperature_Wheel_R = -71;
+    public static final int OverTemperature_Wheel_L = -72;
+    public static final int OverTemperature_Neck_Pitch = -73;
+    public static final int OverTemperature_Neck_Yaw = -74;
+
+    // Over Load
+    public static final int OverLoad_Wheel_R = -75;
+    public static final int OverLoad_Wheel_L = -76;
+    public static final int OverLoad_Neck_Pitch = -77;
+    public static final int OverLoad_Neck_Yaw = -78;
+
 }

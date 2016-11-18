@@ -1,6 +1,7 @@
 package com.asus.robot.motionservice.controlclient.ControlActivity;
 
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.RemoteException;
 import android.support.v4.app.Fragment;
@@ -9,14 +10,18 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ProgressBar;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import com.asus.robot.motionservice.aidl.MotionControl;
 import com.asus.robot.motionservice.controlclient.R;
+import com.asus.robot.motionservice.controlclient.constant.e_Sensor;
 
 /**
  * A simple {@link Fragment} subclass.
@@ -26,6 +31,7 @@ public class Moderate_Frag extends Fragment {
     private static String msgs = "";
     private View mModerateView;
     private MotionControl mControlInterface;
+    private static float [] mSensorData;
     ControlActivity activity = new ControlActivity();
 
     public Moderate_Frag() {
@@ -42,6 +48,29 @@ public class Moderate_Frag extends Fragment {
 
         findViews();
         setButtonOnClick();
+        mSwt_dummyCoordinate.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                if(isChecked){
+                    try {
+                        mControlInterface.createDummyCoordinate(true);
+                    } catch (RemoteException e) {
+                        e.printStackTrace();
+                    }
+                    mSensorData = activity.getSensorData();
+                    msgs = String.format("Create Dummy Coordinate(%3.1f, %3.1f, %3.1f)", mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]));
+                    activity.runOnUiThread(updateThread);
+                } else{
+                    try {
+                        mControlInterface.createDummyCoordinate(false);
+                    } catch (RemoteException e) {
+                        e.printStackTrace();
+                    }
+                    msgs = String.format("Default Dummy Coordinate(%d, %d, %d)",0, 0, 0);
+                    activity.runOnUiThread(updateThread);
+                }
+            }
+        });
 
         return mModerateView;
     }
@@ -137,21 +166,29 @@ public class Moderate_Frag extends Fragment {
     private View.OnClickListener mBtnPathFindingOnClick = new View.OnClickListener() {
         @Override
         public void onClick(View v) {
-            final float ixA = Float.parseFloat(mEdt_xA.getText().toString());   // Integer.parseInt
-            final float iyA = Float.parseFloat(mEdt_yA.getText().toString());
-            final float ithetaA = (float) Math.toRadians(Float.parseFloat(mEdt_thetaA.getText().toString()));
-            final float ixB = Float.parseFloat(mEdt_xB.getText().toString());
-            final float iyB = Float.parseFloat(mEdt_yB.getText().toString());
-            final float ithetaB = (float) Math.toRadians(Float.parseFloat(mEdt_thetaB.getText().toString()));
 //            Toast.makeText(activity, String.format("Find path from (%3.1f m, %3.1f m, %3.1f deg) to (%3.1f m, %3.1f m, %3.1f deg)", ixA, iyA, Math.toDegrees(ithetaA), ixB, iyB, Math.toDegrees(ithetaB)), Toast.LENGTH_LONG).show();
 
             new Thread(new Runnable() {
                 @Override
                 public void run() {
+                    int iSessionA = Integer.parseInt(mEdt_SessionA.getText().toString());
+                    int iSubmapA = Integer.parseInt(mEdt_SubmapA.getText().toString());
+                    float ixA = Float.parseFloat(mEdt_xA.getText().toString());   // Integer.parseInt
+                    float iyA = Float.parseFloat(mEdt_yA.getText().toString());
+                    float ithetaA = (float) Math.toRadians(Float.parseFloat(mEdt_thetaA.getText().toString()));
+                    int iSessionB = Integer.parseInt(mEdt_SessionB.getText().toString());
+                    int iSubmapB = Integer.parseInt(mEdt_SubmapB.getText().toString());
+                    float ixB = Float.parseFloat(mEdt_xB.getText().toString());
+                    float iyB = Float.parseFloat(mEdt_yB.getText().toString());
+                    float ithetaB = (float) Math.toRadians(Float.parseFloat(mEdt_thetaB.getText().toString()));
+                    boolean execute = false;
+                    if ( mCB_Execute.isChecked() )  execute = true;
+
                     try {
                         msgs = String.format("PathFinding from (%3.1f, %3.1f, %3.1f) to (%3.1f, %3.1f, %3.1f) in (m, m, deg)", ixA, iyA, Math.toDegrees(ithetaA), ixB, iyB, Math.toDegrees(ithetaB));
                         activity.runOnUiThread(updateThread);
-                        mControlInterface.goFromAToB(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
+                        // mControlInterface.goFromAToB(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
+                        mControlInterface.goFromAToBSubmap(iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB, execute);
                     } catch (RemoteException e) {
                         msgs = "PathFindingOnClick" + "RemoteException! Please rebind the motion service";
                         activity.runOnUiThread(updateThread);
@@ -162,12 +199,59 @@ public class Moderate_Frag extends Fragment {
         }
     };
 
+    private View.OnClickListener btnAbsMoveToOnClick = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            final float absX = Float.parseFloat(mEdt_absX.getText().toString());   // Integer.parseInt
+            final float absY = Float.parseFloat(mEdt_absY.getText().toString());
+            final float absTheta = (float) Math.toRadians(Float.parseFloat(mEdt_absTheta.getText().toString()));
+            final float absTime = Float.parseFloat(mEdt_absTime.getText().toString());
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    msgs = String.format("absMoveTo(%3.1f, %3.1f, %3.1f, %3.1f)",absX, absY, absTheta, absTime);
+                    activity.runOnUiThread(updateThread);
+                    try {
+                        mControlInterface.absMoveTo(absX,absY,absTheta,absTime);
+                    } catch (RemoteException e) {
+                        e.printStackTrace();
+                    }
+                }
+            }).start();
+        }
+
+    };
+
+    private View.OnClickListener btnPocketMonOnClick = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    // open android default application
+//                    Intent intent = new Intent(Intent.ACTION_MAIN);
+//                    intent.setPackage("com.google.android.youtube");
+//                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+//                    startActivity(intent);
+                    // open other application
+                    Intent intent = getActivity().getPackageManager().getLaunchIntentForPackage("com.asus.testrobotvision");
+                    startActivity(intent);
+                }
+            }).start();
+        }
+
+    };
+
 
     private static TextView mTxtStatusUpdate;
-    private Button mBtnNeck, mBtnRelMoveTo, mBtnRelMoveStop;
+    private Button mBtnNeck, mBtnRelMoveTo, mBtnRelMoveStop, mBtnAbsMoveTo, mBtnRunStory, mBtnStopStory;
     private EditText mEdt_relCycles, mEdt_relX, mEdt_relY, mEdt_relTheta, mEdt_relTime, mEdtYawAngle, mEdtYawTime, mEdtPitchAngle, mEdtPitchTime;
-    private EditText mEdt_xA, mEdt_yA, mEdt_thetaA, mEdt_xB, mEdt_yB, mEdt_thetaB;
-    private ImageButton mBtnPathFinding;
+    private CheckBox mCB_Execute;
+    private EditText mEdt_SessionA, mEdt_SubmapA, mEdt_xA, mEdt_yA, mEdt_thetaA, mEdt_SessionB, mEdt_SubmapB, mEdt_xB, mEdt_yB, mEdt_thetaB;
+    private ImageButton mBtnPathFinding, mPocketMon;
+    private EditText mEdt_absX, mEdt_absY, mEdt_absTheta, mEdt_absTime;
+    private Switch mSwt_dummyCoordinate;
     private void findViews() {
         mTxtStatusUpdate = (TextView) mModerateView.findViewById(R.id.txtModerate_StatusUpdate);
 
@@ -188,13 +272,30 @@ public class Moderate_Frag extends Fragment {
         mBtnRelMoveStop = (Button) mModerateView.findViewById(R.id.btnRelMoveStop);
 
         // A* Path-finding
+        mCB_Execute = (CheckBox) mModerateView.findViewById(R.id.CB_Execute);
+        mEdt_SessionA = (EditText) mModerateView.findViewById(R.id.edt_SessionA);
+        mEdt_SubmapA = (EditText) mModerateView.findViewById(R.id.edt_SubmapA);
         mEdt_xA = (EditText) mModerateView.findViewById(R.id.edt_xA);
         mEdt_yA = (EditText) mModerateView.findViewById(R.id.edt_yA);
         mEdt_thetaA = (EditText) mModerateView.findViewById(R.id.edt_thetaA);
+        mEdt_SessionB = (EditText) mModerateView.findViewById(R.id.edt_SessionB);
+        mEdt_SubmapB = (EditText) mModerateView.findViewById(R.id.edt_SubmapB);
         mEdt_xB = (EditText) mModerateView.findViewById(R.id.edt_xB);
         mEdt_yB = (EditText) mModerateView.findViewById(R.id.edt_yB);
         mEdt_thetaB = (EditText) mModerateView.findViewById(R.id.edt_thetaB);
         mBtnPathFinding = (ImageButton) mModerateView.findViewById(R.id.btnPathFinding);
+
+        // absMoveTo
+        mEdt_absX = (EditText) mModerateView.findViewById(R.id.edt_absX);
+        mEdt_absY = (EditText) mModerateView.findViewById(R.id.edt_absY);
+        mEdt_absTheta = (EditText) mModerateView.findViewById(R.id.edt_absTheta);
+        mEdt_absTime = (EditText) mModerateView.findViewById(R.id.edt_absTime);
+        mBtnAbsMoveTo = (Button) mModerateView.findViewById(R.id.btnAbsMoveTo);
+        mSwt_dummyCoordinate = (Switch) mModerateView.findViewById(R.id.swt_dummyCoordinate);
+
+        // test
+        mPocketMon = (ImageButton) mModerateView.findViewById(R.id.btnPocketMon);
+
 
     }
 
@@ -209,6 +310,12 @@ public class Moderate_Frag extends Fragment {
 
         // A* path-finding
         mBtnPathFinding.setOnClickListener(mBtnPathFindingOnClick);
+
+        // absMoveTo
+        mBtnAbsMoveTo.setOnClickListener(btnAbsMoveToOnClick);
+
+        // test
+        mPocketMon.setOnClickListener(btnPocketMonOnClick);
 
     }
 }

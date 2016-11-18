@@ -119,7 +119,9 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     }
 
     // initialize structure elements
-    Route = { 0, {0}, 0, {0}, 0, {0}};
+    Route.sizeSeg = 0;
+    Route.sizeNewSeg = 0;
+    Route.TmpSize = 0;
     memset(Route.relPathPt, 0, sizeof(Route.relPathPt));
     memset(Route.shortCut, 0, sizeof(Route.shortCut));
     memset(Route.Tmp, 0, sizeof(Route.Tmp));
@@ -157,7 +159,6 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
         // mark it on the closed nodes map
         closed_nodes_map[x][y] = 1;
         // quit searching when the goal state is reached
-        LOGI("NativeGoFromAToB: Check point");
         if( xStart > n || yStart > m || xStart < 0 || yStart < 0){
             Route.sizeNewSeg = StartPointOutOfMap;
             return Route;
@@ -276,282 +277,149 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                     int index_Tmp = 0, flag_TmpX, flag_TmpY, flag_Start, k_Start, k_End, flag_EndCor, flag_StartCor;
                     float slope_Tmp;
                     int count_Insert = 0;
-                    while (index_Tmp < seg) {
+                    while (index_Tmp < Route.TmpSize - 1) {
                         int delta_x_Tmp = Route.Tmp[0][index_Tmp + 1] - Route.Tmp[0][index_Tmp];
                         int delta_y_Tmp = Route.Tmp[1][index_Tmp + 1] - Route.Tmp[1][index_Tmp];
                         int x_Tmp = 0, y_Tmp = 0, Mode_Tmp = 0, pixel_Tmp, count_L, count_R, count_Up, count_Down;
                         int flag_TmpL = 0, flag_TmpR = 0, flag_TmpUp = 0, flag_TmpDown = 0;
                         int count_R_flag, count_L_flag, count_Up_flag, count_Down_flag;
                         int corner_shift_x = 2, corner_shift_y = 2;
+                        int delta_temp = 0;
                         k_Start = 0, k_End = 0, flag_Start = 0, flag_EndCor = 0, flag_StartCor = 0, flag_TmpX = 0, flag_TmpY = 0;
-                        if (delta_x_Tmp != 0) {
+                        if (delta_x_Tmp != 0){
                             slope_Tmp = ((float)delta_y_Tmp / delta_x_Tmp);
-                            // move the corner mode points a distance from each other
-                            //if (Route.Tmp[3][index_Tmp + 1] == 2 && Route.Tmp[3][index_Tmp] == 1){
-                            //	Route.Tmp[0][index_Tmp] = Route.Tmp[0][index_Tmp] + Sign(delta_x_Tmp)*(-1)*corner_shift_x;
-                            //	Route.Tmp[1][index_Tmp] = Route.Tmp[1][index_Tmp] + Sign(delta_x_Tmp)*(-1)*slope_Tmp*corner_shift_y;
-                            //	Route.Tmp[0][index_Tmp + 1] = Route.Tmp[0][index_Tmp + 1] + Sign(delta_x_Tmp)*corner_shift_x;
-                            //	Route.Tmp[1][index_Tmp + 1] = Route.Tmp[1][index_Tmp + 1] + Sign(delta_x_Tmp)*slope_Tmp*corner_shift_y;
-                            //	Tmp_x[index_Tmp + 1] = Route.Tmp[0][index_Tmp + 1];
-                            //	Tmp_y[index_Tmp + 1] = Route.Tmp[1][index_Tmp + 1];
-                            //	delta_x_Tmp = delta_x_Tmp + 4;
-
-                            //	//cout << "start point: " << "(" << Route.Tmp[0][index_Tmp] + xStart << ", " << Route.Tmp[1][index_Tmp] + yStart << ")" << endl;
-                            //	//cout << "end point: " << "(" << Route.Tmp[0][index_Tmp + 1] + xStart << ", " << Route.Tmp[1][index_Tmp + 1] + yStart << ")" << endl;
-                            //}
-                            for (int k = 0; k < abs(delta_x_Tmp); k++) {
-                                x_Tmp = Route.Tmp[0][index_Tmp] + Sign(delta_x_Tmp)*k;
-                                y_Tmp = Route.Tmp[1][index_Tmp] + Sign(delta_x_Tmp)*slope_Tmp*k;
-                                count_L = 0, count_R = 0, count_Up = 0, count_Down = 0, pixel_Tmp = 1;
-                                count_R_flag = 0, count_L_flag = 0, count_Up_flag = 0, count_Down_flag = 0;
-                                while (pixel_Tmp < 20) {
-                                    if (x_Tmp + xStart + pixel_Tmp < n) {
-                                        if (map[x_Tmp + xStart + pixel_Tmp][y_Tmp + yStart] == 0 && count_R_flag == 0) {
-                                            count_R++;
-                                        }
-                                        else{
-                                            count_R_flag = 1;
-                                        }
-                                    }
-                                    if (x_Tmp + xStart - pixel_Tmp > 0) {
-                                        if (map[x_Tmp + xStart - pixel_Tmp][y_Tmp + yStart] == 0 && count_L_flag == 0) {
-                                            count_L++;
-                                        }
-                                        else{
-                                            count_L_flag = 1;
-                                        }
-                                    }
-                                    if (y_Tmp + yStart + pixel_Tmp < m) {
-                                        if (map[x_Tmp + xStart][y_Tmp + yStart + pixel_Tmp] == 0 && count_Up_flag == 0) {
-                                            count_Up++;
-                                            //cout << "(" << x_Tmp + xStart << "," << y_Tmp + yStart + pixel_Tmp << ") " << "count_Up: " << count_Up << endl;
-                                        }
-                                        else{
-                                            count_Up_flag = 1;
-                                        }
-                                    }
-                                    if (y_Tmp + yStart - pixel_Tmp > 0) {
-                                        if (map[x_Tmp + xStart][y_Tmp + yStart - pixel_Tmp] == 0 && count_Down_flag == 0) {
-                                            count_Down++;
-                                            //cout << "(" << x_Tmp + xStart << "," << y_Tmp + yStart - pixel_Tmp << ") " << "count_Down: " << count_Down << endl;
-                                        }
-                                        else{
-                                            count_Down_flag = 1;
-                                        }
-                                    }
-                                    pixel_Tmp++;
-                                }
-                                if ((((count_L + count_R) < 18) || ((count_Up + count_Down) < 18))) {
-                                    if (count_L + count_R < 18) flag_TmpX = 1;
-                                    if (count_Up + count_Down < 18) flag_TmpY = 1;
-                                    if (flag_Start == 0){
-                                        k_Start = 0.75*k;
-                                        if (k_Start < 2) flag_StartCor = 1;
-                                        flag_Start = 1;
-                                        Mode_Tmp = 1;
-                                    }
-                                    k_End = 1.25*k;
-                                    if (k_End >= delta_x_Tmp){
-                                        k_End = k;
-                                        flag_EndCor = 1;
-                                    }
-                                    //break;
-                                }
-                                else {
-                                    if (flag_Start == 0) Mode_Tmp = 0;
-                                }
-                            }
+                            delta_temp = delta_x_Tmp;
                         }
-                        else {
-                            // move the corner mode points a distance from each other
-                            //if (Route.Tmp[3][index_Tmp + 1] == 2 && Route.Tmp[3][index_Tmp] == 1){
-                            //	Route.Tmp[1][index_Tmp] = Route.Tmp[1][index_Tmp] + Sign(delta_y_Tmp)*(-1)*corner_shift_y;
-                            //	Route.Tmp[1][index_Tmp + 1] = Route.Tmp[1][index_Tmp + 1] + Sign(delta_y_Tmp)*corner_shift_y;
-                            //	Tmp_x[index_Tmp + 1] = Route.Tmp[0][index_Tmp + 1];
-                            //	Tmp_y[index_Tmp + 1] = Route.Tmp[1][index_Tmp + 1];
-                            //	delta_y_Tmp = delta_y_Tmp + 4;
-                            //	//cout << "start point: " << "(" << Route.Tmp[0][index_Tmp] + xStart << ", " << Route.Tmp[1][index_Tmp] + yStart << ")" << endl;
-                            //	//cout << "end point: " << "(" << Route.Tmp[0][index_Tmp + 1] + xStart << ", " << Route.Tmp[1][index_Tmp + 1] + yStart << ")" << endl;
-                            //}
-                            for (int k = 0; k < abs(delta_y_Tmp); k++) {
+                        else{
+                            slope_Tmp = 1;
+                            delta_temp = delta_y_Tmp;
+                        }
+                        for (int k = 0; k < abs(delta_temp) + 1; k++){
+                            if (delta_x_Tmp != 0){
+                                x_Tmp = Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k;
+                            }
+                            else{
                                 x_Tmp = Route.Tmp[0][index_Tmp];
-                                y_Tmp = Route.Tmp[1][index_Tmp] + Sign(delta_y_Tmp)*k;
-                                count_L = 0, count_R = 0, count_Up = 0, count_Down = 0, pixel_Tmp = 1;
-                                flag_TmpX = 0, flag_TmpY = 0, count_R_flag = 0, count_L_flag = 0, count_Up_flag = 0, count_Down_flag = 0;
-                                while (pixel_Tmp < 20) {
-                                    if (x_Tmp + xStart + pixel_Tmp < n) {
-                                        if (map[x_Tmp + xStart + pixel_Tmp][y_Tmp + yStart] == 0 && count_R_flag == 0) {
-                                            count_R++;
-                                        }
-                                        else{
-                                            count_R_flag = 1;
-                                        }
+                            }
+                            y_Tmp = Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k;
+                            count_L = 0, count_R = 0, count_Up = 0, count_Down = 0, pixel_Tmp = 1;
+                            count_R_flag = 0, count_L_flag = 0, count_Up_flag = 0, count_Down_flag = 0;
+                            while (pixel_Tmp < 20) {
+                                if (x_Tmp + xStart + pixel_Tmp < n) {
+                                    if (map[x_Tmp + xStart + pixel_Tmp][y_Tmp + yStart] == 0 && count_R_flag == 0) {
+                                        count_R++;
                                     }
-                                    if (x_Tmp + xStart - pixel_Tmp > 0) {
-                                        if (map[x_Tmp + xStart - pixel_Tmp][y_Tmp + yStart] == 0 && count_L_flag == 0) {
-                                            count_L++;
-                                        }
-                                        else{
-                                            count_L_flag = 1;
-                                        }
+                                    else{
+                                        count_R_flag = 1;
                                     }
-                                    if (y_Tmp + yStart + pixel_Tmp < m) {
-                                        if (map[x_Tmp + xStart][y_Tmp + yStart + pixel_Tmp] == 0 && count_Up_flag == 0) {
-                                            count_Up++;
-                                        }
-                                        else{
-                                            count_Up_flag = 1;
-                                        }
-                                    }
-                                    if (y_Tmp + yStart - pixel_Tmp > 0) {
-                                        if (map[x_Tmp + xStart][y_Tmp + yStart - pixel_Tmp] == 0 && count_Down_flag == 0) {
-                                            count_Down++;
-                                        }
-                                        else{
-                                            count_Down_flag = 1;
-                                        }
-                                    }
-                                    pixel_Tmp++;
                                 }
-                                if ((((count_L + count_R) < 18) || ((count_Up + count_Down) < 18))) {
-                                    if (count_L + count_R < 18) flag_TmpX = 1;
-                                    if (count_Up + count_Down < 18) flag_TmpY = 1;
-                                    if (flag_Start == 0){
-                                        k_Start = 0.75*k;
-                                        if (k_Start < 2) flag_StartCor = 1;
-                                        flag_Start = 1;
-                                        Mode_Tmp = 1;
+                                if (x_Tmp + xStart - pixel_Tmp > 0) {
+                                    if (map[x_Tmp + xStart - pixel_Tmp][y_Tmp + yStart] == 0 && count_L_flag == 0) {
+                                        count_L++;
                                     }
-                                    k_End = 1.25*k;
-                                    if (k_End >= delta_x_Tmp){
-                                        k_End = k;
-                                        flag_EndCor = 1;
+                                    else{
+                                        count_L_flag = 1;
                                     }
-                                    //break;
                                 }
-                                else {
-                                    if (flag_Start == 0) Mode_Tmp = 0;
+                                if (y_Tmp + yStart + pixel_Tmp < m) {
+                                    if (map[x_Tmp + xStart][y_Tmp + yStart + pixel_Tmp] == 0 && count_Up_flag == 0) {
+                                        count_Up++;
+                                    }
+                                    else{
+                                        count_Up_flag = 1;
+                                    }
                                 }
+                                if (y_Tmp + yStart - pixel_Tmp > 0) {
+                                    if (map[x_Tmp + xStart][y_Tmp + yStart - pixel_Tmp] == 0 && count_Down_flag == 0) {
+                                        count_Down++;
+                                    }
+                                    else{
+                                        count_Down_flag = 1;
+                                    }
+                                }
+                                pixel_Tmp++;
+                            }
+                            if ((((count_L + count_R) < 18) || ((count_Up + count_Down) < 18))) {
+                                if (count_L + count_R < 18) flag_TmpX = 1;
+                                if (count_Up + count_Down < 18) flag_TmpY = 1;
+                                if (flag_Start == 0){
+                                    k_Start = 0.75*k;
+                                    if (k_Start < 2) flag_StartCor = 1;
+                                    flag_Start = 1;
+                                    Mode_Tmp = 1;
+                                }
+                                k_End = 1.25*k;
+                                if (k_End >= delta_temp){
+                                    k_End = k;
+                                    flag_EndCor = 1;
+                                }
+                                //break;
+                            }
+                            else {
+                                if (flag_Start == 0) Mode_Tmp = 0;
                             }
                         }
                         if (Mode_Tmp > 0) {
                             if (flag_TmpX == 1) {
-                                Route.Tmp[0][index_Tmp] = Route.Tmp[0][index_Tmp + 1] + (count_R - count_L) / 2;
-                                //cout << "(count_R - count_L) / 2: " << (count_R - count_L) / 2 << endl;
-                                if (delta_x_Tmp != 0){
-                                    // 起始點以及結束點皆在窄通道內，則不擺任何點! 令下一點狀態為窄通道
-                                    if (flag_StartCor == 1 && flag_EndCor == 1){
-                                        Tmp_x[index_Tmp + count_Insert] = Route.Tmp[0][index_Tmp];
-                                        Tmp_mode[index_Tmp + count_Insert + 1] = 3;
-                                        //cout << "index_Tmp + count_Insert: " << index_Tmp + count_Insert << " Tmp_x: " << Tmp_x[index_Tmp + count_Insert + xStart] << " Tmp_y: " << Tmp_y[index_Tmp + count_Insert] + yStart << " Tmp_mode: " << Tmp_mode[index_Tmp + count_Insert] << endl;
-                                        //cout << "index_Tmp + count_Insert + 1: " << index_Tmp + count_Insert + 1 << " Tmp_x: " << Tmp_x[index_Tmp + count_Insert + 1] + xStart << " Tmp_y: " << Tmp_y[index_Tmp + count_Insert + 1] + yStart << " Tmp_mode: " << Tmp_mode[index_Tmp + count_Insert + 1] << endl;
-                                        //cout << "兩點都在窄通道(X方向)" << endl;
-                                    }
-                                    // 起始點離窄通道少於10公分，就不在窄通道前方擺一點!
-                                    else if (flag_StartCor == 1){
-                                        Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp]);
-                                        Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + Sign(delta_x_Tmp)*slope_Tmp*k_End);
-                                        Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 3);
-                                        //cout << "index_Tmp + count_Insert: " << index_Tmp + count_Insert << " Tmp_x: " << Tmp_x[index_Tmp + count_Insert + xStart] << " Tmp_y: " << Tmp_y[index_Tmp + count_Insert] + yStart << " Tmp_mode: " << Tmp_mode[index_Tmp + count_Insert] << endl;
-                                        //cout << "index_Tmp + count_Insert + 1: " << index_Tmp + count_Insert + 1 << " Tmp_x: " << Tmp_x[index_Tmp + count_Insert + 1] + xStart << " Tmp_y: " << Tmp_y[index_Tmp + count_Insert + 1] + yStart << " Tmp_mode: " << Tmp_mode[index_Tmp + count_Insert + 1] << endl;
-                                        count_Insert = count_Insert + 1;
-                                        //cout << "起始點在窄通道裡(X方向)" << endl;
-                                    }
-                                    // 結束點還在窄通道，就不在窄通道後擺一點!
-                                    else if (flag_EndCor == 1){
-                                        Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp]);
-                                        Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + Sign(delta_x_Tmp)*slope_Tmp*k_Start);
-                                        Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 1);
-                                        Tmp_mode[index_Tmp + count_Insert + 2] = 3;
-                                        //cout << "index_Tmp + count_Insert + 1: " << index_Tmp + count_Insert + 1 << " Tmp_x: " << Tmp_x[index_Tmp + count_Insert + 1] + xStart << " Tmp_y: " << Tmp_y[index_Tmp + count_Insert + 1] + yStart << " Tmp_mode: " << Tmp_mode[index_Tmp + count_Insert + 1] << endl;
-                                        count_Insert = count_Insert + 1;
-                                        //cout << "結束點在窄通道(X方向)" << endl;
-                                    }
-                                    else{
-                                        Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp]);
-                                        Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + Sign(delta_x_Tmp)*slope_Tmp*k_Start);
-                                        Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[0][index_Tmp]);
-                                        Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[1][index_Tmp] + Sign(delta_x_Tmp)*slope_Tmp*k_End);
-                                        Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 1);
-                                        Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 2, 3);
-                                        //cout << "index_Tmp + count_Insert + 1: " << index_Tmp + count_Insert + 1 << " Tmp_x: " << Tmp_x[index_Tmp + count_Insert + 1] + xStart << " Tmp_y: " << Tmp_y[index_Tmp + count_Insert + 1] + yStart << " Tmp_mode: " << Tmp_mode[index_Tmp + count_Insert + 1] << endl;
-                                        //cout << "index_Tmp + count_Insert + 2: " << index_Tmp + count_Insert + 2 << " Tmp_x: " << Tmp_x[index_Tmp + count_Insert + 2] + xStart << " Tmp_y: " << Tmp_y[index_Tmp + count_Insert + 2] + yStart << " Tmp_mode: " << Tmp_mode[index_Tmp + count_Insert + 2] << endl;
-                                        count_Insert = count_Insert + 2;
-                                        //cout << "兩點都不在窄通道(X方向)" << endl;
-                                    }
+                                // If start and target point are in corridor, no way-point! Let mode of next point is corridor
+                                if (flag_StartCor == 1 && flag_EndCor == 1){
+                                    Tmp_x[index_Tmp + count_Insert] = Route.Tmp[0][index_Tmp + 1] + (count_R - count_L) / 2;
+                                    Tmp_mode[index_Tmp + count_Insert + 1] = 3;
+                                }
+                                // If the start point is far from corridor less than 10cm, no way-point in front of corridor!
+                                else if (flag_StartCor == 1){
+                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + (count_R - count_L) / 2);
+                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_End);
+                                    Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 3);
+                                    count_Insert = count_Insert + 1;
+                                }
+                                // If target point is still in corridor, no way-point in corridor
+                                else if (flag_EndCor == 1){
+                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp + 1] + (count_R - count_L) / 2);
+                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_Start);
+                                    Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 1);
+                                    Tmp_mode[index_Tmp + count_Insert + 2] = 3;
+                                    count_Insert = count_Insert + 1;
                                 }
                                 else{
-                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp]);
-                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + Sign(delta_y_Tmp)*k_Start);
-                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[0][index_Tmp]);
-                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[1][index_Tmp] + Sign(delta_y_Tmp)*k_End);
+                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + (count_R - count_L) / 2);
+                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_Start);
+                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[0][index_Tmp + 1] + (count_R - count_L) / 2);
+                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_End);
                                     Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 1);
                                     Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 2, 3);
-                                    //cout << "index_Tmp + count_Insert + 1: " << index_Tmp + count_Insert + 1 << " Tmp_x: " << Tmp_x[index_Tmp + count_Insert + 1] + xStart << " Tmp_y: " << Tmp_y[index_Tmp + count_Insert + 1] + yStart << " Tmp_mode: " << Tmp_mode[index_Tmp + count_Insert + 1] << endl;
-                                    //cout << "index_Tmp + count_Insert + 2: " << index_Tmp + count_Insert + 2 << " Tmp_x: " << Tmp_x[index_Tmp + count_Insert + 2] + xStart << " Tmp_y: " << Tmp_y[index_Tmp + count_Insert + 2] + yStart << " Tmp_mode: " << Tmp_mode[index_Tmp + count_Insert + 2] << endl;
                                     count_Insert = count_Insert + 2;
                                 }
                                 //Route.Tmp[3][index_Tmp] = 1;
                             }
                             if (flag_TmpY == 1) {
-                                Route.Tmp[1][index_Tmp] = Route.Tmp[1][index_Tmp + 1] + (count_Up - count_Down) / 2;
-                                //cout << "(count_Up - count_Down) / 2: " << (count_Up - count_Down) / 2 << endl;
-                                if (delta_x_Tmp != 0){
-                                    // 起始點以及結束點皆在窄通道內，則不擺任何點! 令下一點狀態為窄通道
-                                    if (flag_StartCor == 1 && flag_EndCor == 1){
-                                        Tmp_y[index_Tmp + count_Insert] = Route.Tmp[1][index_Tmp];
-                                        Tmp_mode[index_Tmp + count_Insert + 1] = 3;
-                                        //cout << "index_Tmp + count_Insert: " << index_Tmp + count_Insert << " Tmp_x: " << Tmp_x[index_Tmp + count_Insert + xStart]<< " Tmp_y: " << Tmp_y[index_Tmp + count_Insert] + yStart << " Tmp_mode: " << Tmp_mode[index_Tmp + count_Insert] << endl;
-                                        //cout << "index_Tmp + count_Insert + 1: " << index_Tmp + count_Insert + 1 << " Tmp_x: " << Tmp_x[index_Tmp + count_Insert + 1] + xStart << " Tmp_y: " << Tmp_y[index_Tmp + count_Insert + 1] + yStart << " Tmp_mode: " << Tmp_mode[index_Tmp + count_Insert + 1] << endl;
-                                        //cout << "Route.Tmp[1][index_Tmp]: " << Route.Tmp[1][index_Tmp] + yStart << endl;
-                                        //cout << "兩點都在窄通道(Y方向)" << endl;
-                                    }
-                                    // 起始點離窄通道少於10公分，就不在窄通道前方擺一點!
-                                    else if (flag_StartCor == 1){
-                                        Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + Sign(delta_x_Tmp)*k_End);
-                                        Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp]);
-                                        Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 3);
-                                        //cout << "index_Tmp + count_Insert: " << index_Tmp + count_Insert << " Tmp_x: " << Tmp_x[index_Tmp + count_Insert + xStart] << " Tmp_y: " << Tmp_y[index_Tmp + count_Insert] + yStart << " Tmp_mode: " << Tmp_mode[index_Tmp + count_Insert] << endl;
-                                        //cout << "index_Tmp + count_Insert + 1: " << index_Tmp + count_Insert + 1 << " Tmp_x: " << Tmp_x[index_Tmp + count_Insert + 1] + xStart << " Tmp_y: " << Tmp_y[index_Tmp + count_Insert + 1] + yStart << " Tmp_mode: " << Tmp_mode[index_Tmp + count_Insert + 1] << endl;
-                                        //cout << "Route.Tmp[1][index_Tmp]: " << Route.Tmp[1][index_Tmp] + yStart << endl;
-                                        count_Insert = count_Insert + 1;
-                                        //cout << "起始點在窄通道(Y方向)" << endl;
-                                    }
-                                    // 結束點還在窄通道，就不在窄通道後擺一點!
-                                    else if (flag_EndCor == 1){
-                                        Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + Sign(delta_x_Tmp)*k_Start);
-                                        Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp]);
-                                        Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 1);
-                                        Tmp_mode[index_Tmp + count_Insert + 2] = 3;
-                                        //cout << "index_Tmp + count_Insert: " << index_Tmp + count_Insert << " Tmp_x: " << Tmp_x[index_Tmp + count_Insert + xStart] << " Tmp_y: " << Tmp_y[index_Tmp + count_Insert] + yStart << " Tmp_mode: " << Tmp_mode[index_Tmp + count_Insert] << endl;
-                                        //cout << "index_Tmp + count_Insert + 1: " << index_Tmp + count_Insert + 1 << " Tmp_x: " << Tmp_x[index_Tmp + count_Insert + 1] + xStart << " Tmp_y: " << Tmp_y[index_Tmp + count_Insert + 1] + yStart << " Tmp_mode: " << Tmp_mode[index_Tmp + count_Insert + 1] << endl;
-                                        //cout << "index_Tmp: " << index_Tmp << " Route.Tmp[1][index_Tmp]: " << Route.Tmp[1][index_Tmp] + yStart << endl;
-                                        //cout << "k_start: " << k_Start << " Route.Tmp[0][index_Tmp] + Sign(delta_x_Tmp)*k_Start): " << Route.Tmp[0][index_Tmp] + Sign(delta_x_Tmp)*k_Start + xStart<< endl;
-                                        count_Insert = count_Insert + 1;
-                                        //cout << "結束點在窄通道(Y方向)" << endl;
-                                    }
-                                    else{
-                                        Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + Sign(delta_x_Tmp)*k_Start);
-                                        Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp]);
-                                        Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[0][index_Tmp] + Sign(delta_x_Tmp)*k_End);
-                                        Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[1][index_Tmp]);
-                                        Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 1);
-                                        Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 2, 3);
-                                        //cout << "index_Tmp + count_Insert + 1: " << index_Tmp + count_Insert + 1 << " Tmp_x: " << Tmp_x[index_Tmp + count_Insert + 1] + xStart << " Tmp_y: " << Tmp_y[index_Tmp + count_Insert + 1] + yStart << " Tmp_mode: " << Tmp_mode[index_Tmp + count_Insert + 1] << endl;
-                                        //cout << "index_Tmp + count_Insert + 2: " << index_Tmp + count_Insert + 2 << " Tmp_x: " << Tmp_x[index_Tmp + count_Insert + 2] + xStart << " Tmp_y: " << Tmp_y[index_Tmp + count_Insert + 2] + yStart << " Tmp_mode: " << Tmp_mode[index_Tmp + count_Insert + 2] << endl;
-                                        count_Insert = count_Insert + 2;
-                                        //cout << "兩點都不在窄通道(Y方向)" << endl;
-                                    }
+                                /// If start and target point are in corridor, no way-point! Let mode of next point is corridor
+                                if (flag_StartCor == 1 && flag_EndCor == 1){
+                                    Tmp_y[index_Tmp + count_Insert] = Route.Tmp[1][index_Tmp + 1] + (count_Up - count_Down) / 2;
+                                    Tmp_mode[index_Tmp + count_Insert + 1] = 3;
+                                }
+                                // If the start point is far from corridor less than 10cm, no way-point in front of corridor!
+                                else if (flag_StartCor == 1){
+                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k_End);
+                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + (count_Up - count_Down) / 2);
+                                    Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 3);
+                                    count_Insert = count_Insert + 1;
+                                }
+                                // If target point is still in corridor, no way-point in corridor
+                                else if (flag_EndCor == 1){
+                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k_Start);
+                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp + 1] + (count_Up - count_Down) / 2);
+                                    Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 1);
+                                    Tmp_mode[index_Tmp + count_Insert + 2] = 3;
+                                    count_Insert = count_Insert + 1;
                                 }
                                 else{
-                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp]);
-                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + Sign(delta_y_Tmp)*k_Start);
-                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[0][index_Tmp]);
-                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[1][index_Tmp] + Sign(delta_y_Tmp)*k_End);
+                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k_Start);
+                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + (count_Up - count_Down) / 2);
+                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k_End);
+                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[1][index_Tmp + 1] + (count_Up - count_Down) / 2);
                                     Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 1);
                                     Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 2, 3);
-                                    //cout << "index_Tmp + count_Insert + 1: " << index_Tmp + count_Insert + 1 << " Tmp_x: " << Tmp_x[index_Tmp + count_Insert + 1] + xStart << " Tmp_y: " << Tmp_y[index_Tmp + count_Insert + 1] + yStart << " Tmp_mode: " << Tmp_mode[index_Tmp + count_Insert + 1] << endl;
-                                    //cout << "index_Tmp + count_Insert + 2: " << index_Tmp + count_Insert + 2 << " Tmp_x: " << Tmp_x[index_Tmp + count_Insert + 2] + xStart << " Tmp_y: " << Tmp_y[index_Tmp + count_Insert + 2] + yStart << " Tmp_mode: " << Tmp_mode[index_Tmp + count_Insert + 2] << endl;
                                     count_Insert = count_Insert + 2;
                                 }
                             }
@@ -560,7 +428,6 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                     }
 
                     for (int i = 0; i < Tmp_x.size(); i++){
-                        //cout << Tmp_x[i] + xStart << "," << Tmp_y[i] + yStart << "," << Tmp_mode[i] << endl;
                         Route.Tmp[0][i] = Tmp_x[i];
                         Route.Tmp[1][i] = Tmp_y[i];
                         Route.Tmp[2][i] = Tmp_mode[i];
@@ -568,7 +435,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                     Route.TmpSize = Tmp_x.size();
                     // Calculate the shortcut
                     int i_shortcut = 1, stop_shortcut = 0, j_shortcut = 0, obstacle_shortcut = 0, temp_shortcut = 0, index_shortcut = 0, flag_shortcut = 0;
-                    int x, y;
+                    int x, y, delta_temp_shortcut;
                     float slope_shortcut;
                     while (index_shortcut < Route.TmpSize - 1 && stop_shortcut == 0) {
                         while (stop_shortcut == 0 && flag_shortcut == 0) {
@@ -576,19 +443,22 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                             int delta_y_shortcut = Route.Tmp[1][index_shortcut + i_shortcut] - Route.shortCut[1][j_shortcut];
                             int C_L_shortcut, C_R_shortcut, C_Up_shortcut, C_Down_shortcut, pixel_shortcut;
                             if (delta_x_shortcut != 0){
-                                for (int k = 1; k < abs(delta_x_shortcut); k++) {
-                                    slope_shortcut = (float)delta_y_shortcut / delta_x_shortcut;
-                                    x = Route.shortCut[0][j_shortcut] + Sign(delta_x_shortcut)*k;
-                                    y = Route.shortCut[1][j_shortcut] + Sign(delta_x_shortcut)*slope_shortcut*k;
-                                    if (map[x + xStart][y + yStart] == 1) obstacle_shortcut = 1;
-                                }
+                                slope_shortcut = (float)delta_y_shortcut / delta_x_shortcut;
+                                delta_temp_shortcut = delta_x_shortcut;
                             }
                             else{
-                                for (int k = 1; k < abs(delta_y_shortcut); k++){
-                                    x = Route.shortCut[0][j_shortcut];
-                                    y = Route.shortCut[1][j_shortcut] + Sign(delta_y_shortcut)*k;
-                                    if (map[x + xStart][y + yStart] == 1) obstacle_shortcut = 1;
+                                slope_shortcut = 1;
+                                delta_temp_shortcut = delta_y_shortcut;
+                            }
+                            for (int k = 0; k < abs(delta_temp_shortcut); k++){
+                                if (delta_x_shortcut != 0){
+                                    x = Route.shortCut[0][j_shortcut] + Sign(delta_temp_shortcut)*k;
                                 }
+                                else{
+                                    x = Route.shortCut[0][j_shortcut];
+                                }
+                                y = Route.shortCut[1][j_shortcut] + Sign(delta_temp_shortcut)*slope_shortcut*k;
+                                if (map[x + xStart][y + yStart] == 1) obstacle_shortcut = 1;
                             }
                             if (obstacle_shortcut == 0 && Route.Tmp[2][index_shortcut + i_shortcut] == 1 && Route.Tmp[2][index_shortcut + i_shortcut + 1] != 3) {
                                 i_shortcut++;

@@ -397,23 +397,21 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                             mControlInterface.setBaseVelocity(0.3f);
                             mControlInterface.relMoveTo(-0.1f, 0, (float) Math.toRadians(90), 0);
                             Thread.sleep(1000);
-                            mControlInterface.resetOdometry( 1.3f, targetPoseB[1], 0 );
+                            mControlInterface.resetOdometry( targetPoseA[0], targetPoseB[1], 0 );
                             msgs_QTRBase = String.format("Recover from FailTimeout or ResetStartPoint state at (%.3f, %.3f, 0)", targetPoseA[0], targetPoseB[1]);
                             msgs = msgs_QTRBase + " ; " + msgs_QTRNeck;
                             activity.runOnUiThread(updateThread);
                             Log.i(TAG, msgs);
-                        } else if ( result == e_rtn.FailObstacle ) {
-                            msgs_QTRBase = "Zenbo is stopped due to the StopCondition -> Check A and B locations";
-                            msgs = msgs_QTRBase + " ; " + msgs_QTRNeck;
-                            activity.runOnUiThread(updateThread);
-                            Log.i(TAG, msgs);
-                            break;
-                        } else if ( result == e_rtn.FailLoadMap) {
-                            msgs_QTRBase = String.format("Error(%d): Fail to load map.bmp, and please check the map.", result);
+                        } else if ( result == e_rtn.FailLoadMap || result == e_rtn.FailObstacle ) {
+                            msgs_QTRBase = String.format("Error(%d): Fail to load map.bmp / fail to avoid obstacle.", result);
                             msgs = msgs_QTRBase + " ; " + msgs_QTRNeck;
                             activity.runOnUiThread(updateThread);
                             Log.i(TAG, String.format("Stop QTR at %d times with ", QTRCount) + msgs);
+                            break;
                         } else {    // result < 0
+                            QTRCount--;
+                            enableAntiDropping(true);
+                            mControlInterface.resetOdometry( targetPoseA[0], targetPoseB[1], 0);
                             msgs_QTRBase = String.format("QTR testing is failed with error code: %d", result);
                             msgs = msgs_QTRBase + " ; " + msgs_QTRNeck;
                             activity.runOnUiThread(updateThread);

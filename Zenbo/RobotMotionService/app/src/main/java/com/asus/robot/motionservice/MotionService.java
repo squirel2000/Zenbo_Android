@@ -1042,6 +1042,7 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB, boolean execute) throws RemoteException {
                 firstLaunch();
+                requestMapPermission();
                 int result = mMotionAPI.goFromAToBSubmapBridge(SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB, execute);
                 return result;
             }
@@ -1348,7 +1349,7 @@ public class MotionService extends Service implements SensorEventListener {
     public void onCreate() {
         super.onCreate();
         // firstLaunch();
-        requestMapPermission();
+//        requestMapPermission();
         Log.i(TAG, "--onCreate()-->");
         mHandler.sendEmptyMessage(MotionAPI.BUMP_SENSOR);
         // noinspection ResourceType
@@ -1630,14 +1631,15 @@ public class MotionService extends Service implements SensorEventListener {
 
     private void getMapPermission(Intent intent) {
         ArrayList<Uri> maps = intent.getParcelableArrayListExtra("Maps");
+        Log.i(TAG,String.format("maps: %s", maps.get(0)));
         mAstarPathPlanning.setUriList(maps);
         int iFileNum = 0;
 //        for (Uri eachUri : maps) {
 //            Uri uri = eachUri;
 //
 //        }
-        mAstarPathPlanning.uri = maps.get(0);
-        Log.i(TAG,String.format("maps.get(0): %s", maps.get(0)));
+//        mAstarPathPlanning.uri = maps.get(0);
+//        Log.i(TAG,String.format("maps.get(0): %s", maps.get(0)));
     }
 
 }

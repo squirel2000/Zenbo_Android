@@ -98,6 +98,7 @@ public class AstarPathPlanning {
     }
 
     public void setUriList(ArrayList<Uri> uri){
+        UriList.clear();
         UriList = uri;
     }
 
@@ -356,7 +357,8 @@ public class AstarPathPlanning {
 
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
 //        int[] gridPath = null;
-        Log.i(TAG, String.format("uri in executeAstarAlgorithm : %s", uri));
+//        Log.i(TAG, String.format("uri in executeAstarAlgorithm : %s", uri));
+        Log.i(TAG,String.format("UriList: %s", UriList.get(0)));
         int[] gridPath = NativeGoFromAToB3(Start, Target, UriToMapTable(UriList, mSession, mSubmap));
 //        try {
 //            if(checkBitmapExist(mSubmap, mSession)){
@@ -620,19 +622,20 @@ public class AstarPathPlanning {
         return rawData;
     }
 
-    private int[][] UriToMapTable(ArrayList<Uri> UriListr, SessionID mSessionID, SubmapID mSubmapID){
+    private int[][] UriToMapTable(ArrayList<Uri> UriList, SessionID mSessionID, SubmapID mSubmapID){
         RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
         mRobotMap.loadMapCreatedBySLAMService();
         // calculate the start map index in specific sessionID
         int index = 0;
-        if(mSessionID.ID > 0){
-            for(int i = 0; i < mSessionID.ID; i++){
-                index += mRobotMap.getAllSubmapIds(i).size();
-            }
-        }else{
-            index = mSubmapID.ID;
-        }
-        Uri uri = UriListr.get(index);
+//        if(mSessionID.ID > 0){
+//            for(int i = 0; i < mSessionID.ID; i++){
+//                index += mRobotMap.getAllSubmapIds(i).size();
+//            }
+//        }else{
+//            index = mSubmapID.ID;
+//        }
+        Log.i(TAG,String.format("UriToMapTable"));
+        Uri uri = UriList.get(index);
         Log.i(TAG,String.format("Uri: %s", uri));
         ParcelFileDescriptor mFileDescriptor = null;
         try {

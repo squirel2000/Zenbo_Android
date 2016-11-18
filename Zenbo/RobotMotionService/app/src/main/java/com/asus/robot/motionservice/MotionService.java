@@ -1227,8 +1227,8 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             @Override
-            public int setBaseTurningCoeff(float velocity, float omega) throws RemoteException {
-                return mMotionAPI.setBaseTurningCoeffBridge(velocity, omega);
+            public int setBaseTurningCoeff(float size, float velocity, float omega) throws RemoteException {
+                return mMotionAPI.setBaseTurningCoeffBridge(size, velocity, omega);
             }
 
             @Override
@@ -1476,7 +1476,7 @@ public class MotionService extends Service implements SensorEventListener {
         }
     }
 
-    float[] outputs_ObstacleLoc = {0.0f, 0.0f};
+    float[] outputs_ObstacleLoc = {0.0f, 0.0f, 0.0f};
     public class CVTimerTask extends TimerTask {
         public void run() {
             new Thread(new Runnable() {
@@ -1489,7 +1489,7 @@ public class MotionService extends Service implements SensorEventListener {
                         } catch (RemoteException e) {
                             e.printStackTrace();
                         }
-                    } else outputs_ObstacleLoc = new float[] {0.0f, 0.0f};
+                    } else outputs_ObstacleLoc = new float[] {0.0f, 0.0f, 0.0f};
                     mMotionAPI.setObstacle(outputs_ObstacleLoc);
                 }
             }).start();

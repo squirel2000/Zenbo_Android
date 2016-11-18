@@ -156,7 +156,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private final static float BackwardDist = 0.095f, RotateAngle = 10;
 
     // visual-based obstacle detection
-    private float[] v_obstacle = {0.0f, 0.0f};
+    private float[] v_obstacle = {0.0f, 0.0f, 0.0f};
     private float min_size_obstacle = 200.0f;
     public boolean cv_request = false;
 
@@ -1592,12 +1592,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return ("Reload Map : " + Integer.toString(NativeReloadMapFile()));
     }
 
-    public int setBaseTurningCoeffBridge(float velocity, float omega) {
-        return setBaseTurningCoeff(velocity, omega);
+    public int setBaseTurningCoeffBridge(float size, float cx, float omega) {
+        return setBaseTurningCoeff(size, cx, omega);
     }
-    private int setBaseTurningCoeff(float velocity, float omega) {
+    private int setBaseTurningCoeff(float size, float cx, float omega) {
         short CmdID = e_CmdID.BaseTurningCoefficient;
-        short[] targetPose = new short[]{(short) (velocity*1000), (short) (omega*1000)};
+        short[] targetPose = new short[]{(short) (size*1000), (short) (cx*1000), (short) (omega*1000)};
 
         return sendCommand(cmdBytesToHex(CmdID, targetPose));
     }
@@ -1648,9 +1648,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
                 //hcchou
                 if(cv_request == true) {
-                    //Log.d("HC_Tag", Float.toString(v_obstacle[0]) + ", " + Float.toString(v_obstacle[1]));
                     v_obstacle[0] = Math.min(v_obstacle[0], min_size_obstacle);
-                    setBaseTurningCoeff(v_obstacle[0] / min_size_obstacle, v_obstacle[1]);
+                    setBaseTurningCoeff(v_obstacle[0] / min_size_obstacle, v_obstacle[1], v_obstacle[2]);
+                    Log.d("HC_Tag", Float.toString(v_obstacle[0] / min_size_obstacle) + ", " + Float.toString(v_obstacle[1]) + ", " + Float.toString(v_obstacle[2]));
                 }
 
                 // To check if the Drop IR sensor triggered is false alarm.

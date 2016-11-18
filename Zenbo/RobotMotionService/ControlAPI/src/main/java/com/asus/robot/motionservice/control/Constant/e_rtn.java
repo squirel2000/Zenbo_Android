@@ -64,11 +64,8 @@ public class e_rtn {
     public static final int FailDocking_Abort = -153;
     public static final int FailDocking_Terminate = -154;   // Terminated by pressing the STOP button
 
-    // Android internal error code
-    public static final int RemoteException = -900;
-
-    // Battery Plugged AC
-    public static final int FailBatteryPluggedAC = -905;
+    // Follow User
+    public static final int FailFollowUser_Obstacle = -201; // Detect an obstacle before executing the following user command
 
     // Over Current
     public static final int OverCurrent_Wheel_R = -66;
@@ -94,4 +91,10 @@ public class e_rtn {
     public static final int Nothing = -83;
     public static final int Bumping_RecoverFail = -84;
 
+
+    // Android internal error code
+    public static final int RemoteException = -900;
+
+    // Battery Plugged AC
+    public static final int FailBatteryPluggedAC = -905;
 }

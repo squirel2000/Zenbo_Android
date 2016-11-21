@@ -70,6 +70,7 @@ public class MotionService extends Service implements SensorEventListener {
 
     // AC Flag
     public boolean ACFlag = false;
+
     // Mobile neck remote control
     public static float yawVel = 0, pitchVel = 0;
     public final static int UP = 1, DOWN = 2, LEFT = 3, RIGHT = 4;
@@ -734,12 +735,12 @@ public class MotionService extends Service implements SensorEventListener {
              * @param relX     relative distance (m) in x-axis direction
              * @param relY     relative distance (m) in y-axis direction
              * @param relTheta relative rotational angle (radian) in z-axis direction
-             * @param doneOdometryData reported done odometry data and if return e_rtn.Pass, odometry data is assigned as 0
+             * @param doneOdometryData reported done odometry data and if return e_rtn.Pass, odometry data is assigned as 0 
              * @return >0 Pass; <0 Fail
-             */
+             */ 
             @Override
             public int relMoveToObstacleReturn(float relX, float relY, float relTheta, float[] doneOdometryData) throws RemoteException {
-
+               
                 Log.i(TAG, String.format("Start -- relMoveToObstacleReturn(float relX, float relY, float relTheta...) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b ", relX, relY, relTheta, ACFlag));
                 startOdometryData[0] = SensorData[e_Sensor.Odometry_X];
                 startOdometryData[1] = SensorData[e_Sensor.Odometry_Y];
@@ -771,7 +772,7 @@ public class MotionService extends Service implements SensorEventListener {
 
                 }
                 else {
-
+                  
                     presentOdometryData[0] = 0;
                     presentOdometryData[1] = 0;
                     presentOdometryData[2] = 0;
@@ -790,7 +791,7 @@ public class MotionService extends Service implements SensorEventListener {
             /**
              * where the starting pose (ixA, iyA, ithetaA) is located in SubmapA in SessionA, and the target pose (ixB, iyB, ithetaB) is located in SubmapB in SessionB.
              *
-             * @param SessionA starting pose is located in SessionA
+             * @param SessionA starting pose is located in SessionA 
              * @param SubmapA starting pose map is located in SubmapA
              * @param ixA starting pose x
              * @param iyA starting pose y
@@ -804,8 +805,8 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
-                firstLaunch();
-                return e_rtn.Pass;
+                //firstLaunch();
+                return mMotionAPI.goFromAToBSubmapBridge(SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB);
             }
 
             /**
@@ -991,7 +992,7 @@ public class MotionService extends Service implements SensorEventListener {
             public int relMoveToPolar(float relRho, float relAlpha, float relBeta) {
                 return mMotionAPI.relMoveToPolarBridge(relRho, relAlpha, relBeta);
             }
-
+			
             @Override
             public int createDummyCoordinate(boolean DummyCoordinate) throws RemoteException {
                 return mMotionAPI.createDummyCoordinateBridge(DummyCoordinate);
@@ -1028,7 +1029,7 @@ public class MotionService extends Service implements SensorEventListener {
                 int result = mMotionAPI.goFromAToBBridge(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
                 return result;
             }
-
+			
             @Override
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB, boolean execute) throws RemoteException {
                 firstLaunch();
@@ -1357,11 +1358,13 @@ public class MotionService extends Service implements SensorEventListener {
         // Init Sensor Manager
         mMotionAPI.initSensorManager();
         // Init Parameter
-        mMotionAPI.initParameter();
+        //mMotionAPI.initParameter();
         this.initSensorManager();
-
         // bind data science service
         bindDataScienceService();
+        // Register Sensor Manager
+        mMotionAPI.sensorManagerRegister();
+        this.sensorManagerRegister();
     }
 
     int PLUGGED;
@@ -1390,7 +1393,7 @@ public class MotionService extends Service implements SensorEventListener {
             }
             Log.i(TAG, String.format("Battery status: %s %b", acOrUSB, ACFlag));
             try {
-                mMotionAPI.requestBatteryInfo(acOrUSB, ACFlag, voltage);
+                mMotionAPI.requestBatteryInfo(ACFlag, voltage);
             } catch (RemoteException e) {
                 e.printStackTrace();
             }
@@ -1400,6 +1403,10 @@ public class MotionService extends Service implements SensorEventListener {
     @Override
     public void onDestroy() {
         Log.i(TAG, "--onDestroy()-->");
+        // Unregiester Sensor Manager
+        robotControlManager.unregisterFeedbackPacketCallback(robotControlCallback);
+        this.unregisterReceiver(this.batteryInfoReceiver);
+        mSensorManager.unregisterListener(mMotionAPI);
         mServerCallBacks.kill();
         mHandler.removeMessages(MotionAPI.BUMP_SENSOR);
         unbindDataScienceService();
@@ -1409,11 +1416,6 @@ public class MotionService extends Service implements SensorEventListener {
     @Override
     public IBinder onBind(Intent intent) {
         Log.i(TAG, "--onBind()-->IService | intent.getAction() = " + intent.getAction());
-
-        // Register Sensor Manager
-        mMotionAPI.sensorManagerRegister();
-        this.sensorManagerRegister();
-
         // Activate the obstacle-avoidance and anti-dropping mechanisms for K.L. test
         mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
         mMotionAPI.enableAntiDropping((byte) 5, true);
@@ -1429,9 +1431,7 @@ public class MotionService extends Service implements SensorEventListener {
     @Override
     public boolean onUnbind(Intent intent) {
         Log.i(TAG, "--onUnbind()-->");
-        // Unregiester Sensor Manager
-        robotControlManager.unregisterFeedbackPacketCallback(robotControlCallback);
-        mSensorManager.unregisterListener(mMotionAPI);
+
         return true;
     }
 
@@ -1457,8 +1457,8 @@ public class MotionService extends Service implements SensorEventListener {
             SensorData[e_Sensor.Odometry_X] = event.values[0];
             SensorData[e_Sensor.Odometry_Y] = event.values[1];
             SensorData[e_Sensor.Odometry_Theta] = event.values[2];
-
-            // Log.i(TAG, String.format("Changed -- onSensorChanged Odometry_X: %3.5f Odometry_Y: %3.5f Odometry_Theta: %3.5f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
+         
+//            Log.i(TAG, String.format("Changed -- onSensorChanged Odometry_X: %3.5f Odometry_Y: %3.5f Odometry_Theta: %3.5f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
 
         }
 
@@ -1536,20 +1536,22 @@ public class MotionService extends Service implements SensorEventListener {
     private IRobotDataScienceServiceCallBack robotDataScienceServiceCallBack = new IRobotDataScienceServiceCallBack.Stub() {
         @Override
         public void reportDetectionStatus(int detectionStatus) throws RemoteException {
-//            Log.d(TAG, "Detection Status: " + detectionStatus);
-            mMotionAPI.DataScienceDetectionStatus = detectionStatus;
+            // Log.d(TAG, "Detection Status: " + detectionStatus);
+
             switch (detectionStatus) {
                 // Trapping
                 case 1:
                     Log.i(TAG, String.format("Detection Status: Trapping!"));
+                    mMotionAPI.DataScienceDetectionStatus = detectionStatus;
                     break;
                 // Bumping
                 case 2:
                     Log.i(TAG, String.format("Detection Status: Bumping!"));
+                    mMotionAPI.DataScienceDetectionStatus = detectionStatus;
                     break;
                 // Nothing
                 case 3:
-//                    Log.i(TAG, String.format("Detection Status: Nothing!"));
+                    // Log.i(TAG, String.format("Detection Status: Nothing!"));
                     break;
                 default:
                     break;

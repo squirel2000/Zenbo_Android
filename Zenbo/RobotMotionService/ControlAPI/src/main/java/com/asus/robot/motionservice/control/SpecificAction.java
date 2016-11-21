@@ -3,13 +3,12 @@ package com.asus.robot.motionservice.control;
 import android.content.Context;
 import android.util.Log;
 
-import com.asus.control.R;
-
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
+import com.asus.control.R;
 
 /**
  * Created on 2/3/16.
@@ -34,6 +33,7 @@ public class SpecificAction {
     List<ArrayList<Integer>> NeckList = new ArrayList<ArrayList<Integer>>();
     private StringBuffer neck = new StringBuffer();
     public int[] loadNeckFile(int ItemNo){
+        NeckList.clear();
         // Load file, SpecificAction.txt, and insert into the array
         try {
             Scanner inFile;
@@ -77,6 +77,7 @@ public class SpecificAction {
     List<ArrayList<Integer>> BaseList = new ArrayList<ArrayList<Integer>>();
     private StringBuffer base = new StringBuffer();
     public int[] loadBaseFile(int ItemNo){
+        BaseList.clear();
         // Load file, SpecificAction.txt, and insert into the array
         try {
             Scanner inFile;

@@ -1361,7 +1361,7 @@ public class MotionService extends Service implements SensorEventListener {
         //mMotionAPI.initParameter();
         this.initSensorManager();
         // bind data science service
-        bindDataScienceService();
+//        bindDataScienceService();
         // Register Sensor Manager
         mMotionAPI.sensorManagerRegister();
         this.sensorManagerRegister();

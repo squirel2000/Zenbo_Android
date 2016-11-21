@@ -1134,7 +1134,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return result;
     }
 
-
+    // public final static int Sonar_FL = 14, Sonar_FC = 15, Sonar_FR = 16, Sonar_Left = 17, Sonar_Right = 18;
+    private final static float[] UpperBound = {0.50f, 0.50f, 0.50f, 0.25f, 0.25f};
+    private final static float[] LowerBound = {0.35f, 0.35f, 0.35f, 0.15f, 0.15f};
+    private final static float[] VectorAngle = {0.34906585f, 0, -0.34906585f, 1.3962634f,  -1.3962634f};   // Heading directions of sonars (20, 0, -20, 80, -80) deg = (0.3491, 0, -0.3491, 1.3962634, -1.3962634) rad
     private String followUser(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean ChargingFlag) {
 /*
         try {
@@ -1186,29 +1189,48 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         // Calculate the translational and rotational speeds
         if ( !ChargingFlag ) {
-        if (Math.abs(cvRadius) > ToleranceOfTrackFollowUser[2])
-            Vel[0] = Bound((float) (GainOfTrackFollowUser[2] * 2 * Task_Velmax * Math.sinh(3 * cvRadius / 3)), Task_Velmax, -Task_Velmax);    // Vel
-        if (Math.abs(cvYawAngle) > ToleranceOfTrackFollowUser[3])
-            Vel[1] = Bound((float) (GainOfTrackFollowUser[3] * 0.3927 * 0.1 * Math.sinh(4 * cvYawAngle / 0.3927)), Task_Omegamax, -Task_Omegamax);   // 3/180*pi = 0.052 (rad)
+            if ( Math.abs(cvRadius) <= ToleranceOfTrackFollowUser[2] ) {
+                // Vel[0] = 0; default value
+                if ( Math.abs(cvYawAngle) > ToleranceOfTrackFollowUser[3] )
+                    Vel[1] = Bound((float) (GainOfTrackFollowUser[3] * 0.3927 * 0.1 * Math.sinh(4 * cvYawAngle / 0.3927)), Task_Omegamax, -Task_Omegamax);   // 3/180*pi = 0.052 (rad)
+            } else {
+                Vel[0] = Bound((float) (GainOfTrackFollowUser[2] * 2 * Task_Velmax * Math.sinh(3 * cvRadius / 3)), Task_Velmax, -Task_Velmax);    // Vel
+                if (Math.abs(cvYawAngle) > ToleranceOfTrackFollowUser[3])
+                    Vel[1] = Bound((float) (GainOfTrackFollowUser[3] * 0.3927 * 0.1 * Math.sinh(4 * cvYawAngle / 0.3927)), Task_Omegamax, -Task_Omegamax);   // 3/180*pi = 0.052 (rad)
 
-        // Calculate the right and left wheel speed
-            vl = Bound(Bound((Vel[0] - Vel[1] * WHEELBASEBy2_m), Vmax, -Vmax), oldvl + Amax * 0.1f, oldvl - Amax * 0.1f);      // maxVX = 500 mm/s, which should be modified
-            vr = Bound(Bound((Vel[0] + Vel[1] * WHEELBASEBy2_m), Vmax, -Vmax), oldvr + Amax * 0.1f, oldvr - Amax * 0.1f);      //
-        // convert to task space
+                boolean NearFieldFlag = false;
+                for ( int i = 0; i<5; i++) {
+                    if ( SensorData[e_Sensor.Sonar_FL+i]<UpperBound[i] ) {
+                        NearFieldFlag = true;
+                        break;
+                    }
+                }
+                if ( NearFieldFlag ) {    // Math.abs(cvRadius) > ToleranceOfTrackFollowUser[2].  In case, the distance of sonar less than 60 should be vel=0.
+                    Vel = APFObstacleAvoid(Vel, (oldvr + oldvl)*0.5f, (oldvr - oldvl)/(2 * WHEELBASEBy2_m)); // Math.abs(cvRadius) > ToleranceOfTrackFollowUser[2] && SensorData[e_Sensor.Sonar_XX]<Threshold
+                }
+            }
+
+            // Calculate the right and left wheel speed
+            vl = Bound(Bound((Vel[0] - Vel[1] * WHEELBASEBy2_m), Vmax, -Vmax), oldvl + Amax * 0.05f, oldvl - Amax * 0.05f);      // maxVX = 500 mm/s, which should be modified
+            vr = Bound(Bound((Vel[0] + Vel[1] * WHEELBASEBy2_m), Vmax, -Vmax), oldvr + Amax * 0.05f, oldvr - Amax * 0.05f);      //
+            // convert to task space
             TranslationalVelocity = (vr + vl)/2;
             AngularVelocity = (vr - vl)/(2 * WHEELBASEBy2_m);
-        }
+        } // else (ChargingFlag)    vl = vr = TranslationalVelocity = angularVelocity = 0;
 
-        Log.i(TAG, String.format("followUser: %.3f (sec); cv = (%.3f, %.3f, %.3f); vel = (%.3f, %.3f, %.3f, %.3f); task = (%.3f, %.3f); Encoder = (%.3f, %.3f); Gain = (%.3f, %.3f)", SensorStatus[e_Status.TimeStamp] / 1000.0f, cvYawAngle, cvPitchAngle, cvRadius, velYaw, velPitch, vl, vr, Vel[0], Vel[1], SensorData[e_Sensor.NeckYawEnc], SensorData[e_Sensor.NeckPitchEnc], GainOfTrackFollowUser[0], GainOfTrackFollowUser[1]));
+        //
+        Log.i(TAG, String.format("followUser: %.3f (sec); cv = (%.3f, %.3f, %.3f); vel = (%.3f, %.3f, %.3f, %.3f); task = (%.3f, %.3f); Encoder = (%.3f, %.3f)", SensorStatus[e_Status.TimeStamp] / 1000.0f, cvYawAngle, cvPitchAngle, cvRadius, velYaw, velPitch, vl, vr, Vel[0], Vel[1], SensorData[e_Sensor.NeckYawEnc], SensorData[e_Sensor.NeckPitchEnc]));
         // send the different command to MCU
         if ((velYaw != oldVelYaw) || (velPitch != oldVelPitch) || (vl != oldvl) || (vr != oldvr)) {
             oldVelYaw = velYaw;
             oldVelPitch = velPitch;
             oldvl = vl;
             oldvr = vr;
+
+            // The following 6 lines should be move to the followUserBridge
             byte[] CmdData = new byte[]{6, 12, 0, 2, 1, 0, 0, 0, 0, 0};
             try {
-                directSendBridge(0x1A, CmdData.length, CmdData);    // What's the purpose?????
+                directSendBridge(0x1A, CmdData.length, CmdData);    // User-tracking/following in task space
             } catch (RemoteException e) {
                 e.printStackTrace();
             }
@@ -1219,6 +1241,99 @@ public class MotionAPI extends Thread implements SensorEventListener {
             return null;
         }
 
+    }
+
+    /**
+     *
+     * Note that the rotational speed should be slower than the neck response to prevent from the lost of visual image
+     * @param mVel
+     * @param oldVel
+     * @param oldOmega
+     * @return
+     */
+//    private float[] APFObstacleAvoid(float[] mVel, float oldVel, float oldOmega){
+//
+//        // public final static int Sonar_FL = 14, Sonar_FC = 15, Sonar_FR = 16, Sonar_Left = 17, Sonar_Right = 18;
+//        float NormalSonar, Vector_X = 0, Vector_Y = 0;  //
+//
+//        // Normalize the repulsive potential-field force for each sonar distance in x- and y-directions
+//        for (int i=0; i<UpperBound.length; i++) {
+//            NormalSonar = ( Bound(SensorData[e_Sensor.Sonar_FL+i], UpperBound[i], LowerBound[i]) - UpperBound[i]) / (UpperBound[i] - LowerBound[i]);
+//            Vector_X += NormalSonar * Math.cos(VectorAngle[i]);
+//            Vector_Y += NormalSonar * Math.sin(VectorAngle[i]);
+//        }
+//
+//        // Add up the attractive and repulsive forces
+//        double Mag_X = Bound( ( mVel[0]*Math.cos(mVel[1]) + Vector_X / 1.6812f * Vmax ), 1, 0);     // Here, 2-norm instead of 1/inf-norm is used
+//        double Mag_Y = Bound( ( mVel[0]*Math.sin(mVel[1]) + Vector_Y / 1.4743f * Vmax ), 1, 0);     //
+//
+//
+//        // Check if the robot is too close to the obstacle, that is, SensorData[e_Sensor.Sonar_FL+i]<=LowerBound[i]
+//        Boolean DangerZone = false;
+//        for (int i = 0; i<5; i++) {
+//            if ( SensorData[e_Sensor.Sonar_FL+i]<=LowerBound[i] ) {
+//                DangerZone = true;
+//                break;
+//            }
+//        }
+//        // Estimate the linear and rotational speeds
+//        double omega = Math.atan2(Mag_Y, Mag_X);
+//        double vel = 0;
+//        if ( omega<=(0.5*Math.PI) && omega<=(-0.5*Math.PI) && !DangerZone)   // Only move forward w/o backward
+//            vel = Bound( Math.hypot(Mag_X, Mag_Y), 1, 0); // 1 + 2*0.9397 = 2.8794
+//
+//
+//        // Hysteresis curve for
+//        vel = Bound( vel, oldVel + Amax * 0.02f, oldVel - Amax * 0.05f);
+//        omega = Bound(omega, oldOmega + 4.6577f * 0.025f, oldOmega - 4.6577f * 0.025f);         // (Amax-(-Amax)) / 0.2147 (m) =  4.6577 (rad/s^2) and 0.025 is used to limit the response of the wheels
+//
+//
+//        return new float[]{(float) vel, (float) omega};
+//    }
+    private float[] APFObstacleAvoid(float[] mVel, float oldVel, float oldOmega){
+
+        // public final static int Sonar_FL = 14, Sonar_FC = 15, Sonar_FR = 16, Sonar_Left = 17, Sonar_Right = 18;
+        float[] Vel = {0, 0};
+
+        // Check if the robot is too close to the obstacle, that is, SensorData[e_Sensor.Sonar_FL+i]<=LowerBound[i]
+        Boolean DangerZone = false;
+        for (int i = 0; i<5; i++) {
+            if ( SensorData[e_Sensor.Sonar_FL+i]<=LowerBound[i] ) {
+                DangerZone = true;
+                break;
+            }
+        }
+
+        if ( DangerZone ) {
+            Vel[0] = 0;
+            if ( SensorData[e_Sensor.Sonar_FL]<LowerBound[0] || SensorData[e_Sensor.Sonar_Left]<LowerBound[3] )
+                Vel[1] = -4.6577f * 0.15f;
+            else if ( SensorData[e_Sensor.Sonar_FR]<LowerBound[2] || SensorData[e_Sensor.Sonar_Right]<LowerBound[4] )
+                Vel[1] =  4.6577f * 0.15f;
+            else
+                Vel[1] = -Math.signum(mVel[1])*(4.6577f * 0.3f);  // Opposite to the heading direction
+        } else {
+            Vel[0] = 0.20f;
+            if ( SensorData[e_Sensor.Sonar_Left]<UpperBound[3] || SensorData[e_Sensor.Sonar_Right]<UpperBound[4])
+                if ( SensorData[e_Sensor.Sonar_Left]<SensorData[e_Sensor.Sonar_Right] )
+                    Vel[1] = -4.6577f * 0.1f;
+                else
+                    Vel[1] =  4.6577f * 0.1f;
+            else if ( SensorData[e_Sensor.Sonar_FL]<UpperBound[0] || SensorData[e_Sensor.Sonar_FR]<UpperBound[2])
+                if ( SensorData[e_Sensor.Sonar_FL]<SensorData[e_Sensor.Sonar_FR] )
+                    Vel[1] = -4.6577f * 0.05f;
+                else
+                    Vel[1] =  4.6577f * 0.05f;
+            else
+                Vel[1] = -Math.signum(mVel[1])*(4.6577f * 0.05f);  // Opposite to the heading direction
+        }
+
+
+        // Hysteresis curve for
+        Vel = new float[]{  Bound( Vel[0], oldVel + Amax * 0.02f, oldVel - Amax * 0.05f),
+                            Bound( Vel[1], oldOmega + 4.6577f * 0.025f, oldOmega - 4.6577f * 0.025f) };         // (Amax-(-Amax)) / 0.2147 (m) =  4.6577 (rad/s^2) and 0.025 is used to limit the response of the wheels
+
+        return Vel;
     }
 
 
@@ -1685,7 +1800,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             e.printStackTrace();
         }
 
-        Log.i(TAG, String.format("setOdometry result: %d MobileStatus: %d", result, SensorStatus[e_Status.BaseStatus]));
+        Log.i(TAG, String.format("setOdometry(%.3f, %.3f, %.3f) result: %d MobileStatus: %d", CmdData[0], CmdData[1], CmdData[2], result, SensorStatus[e_Status.BaseStatus]));
         return result;
     }
 
@@ -2227,6 +2342,15 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @param Lower
      * @return
      */
+    private double Bound(double x, double Upper, double Lower) {
+        if ( x>Upper) {
+            return(Upper);
+        } else if ( x<Lower ) {
+            return Lower;
+        } else {
+            return x;
+        }
+    }
     private float Bound(float x, float Upper, float Lower) {
         if ( x>Upper) {
             return(Upper);

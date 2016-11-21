@@ -369,6 +369,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                         if ( result>e_rtn.Initial ) {
                             QTRCount--;
                             enableAntiDropping(true);
+                            targetPoseA = new float[] {Float.parseFloat(mEdt_xA.getText().toString()), Float.parseFloat(mEdt_yA.getText().toString()), (float) Math.toRadians(Float.parseFloat(mEdt_thetaA.getText().toString()))};
                             mControlInterface.resetOdometry( targetPoseA[0], targetPoseB[1], 0);
                             msgs_QTRBase = "No anti-dropping mechanism is triggered. Please check the Drop IR sensors first!";
                             msgs = msgs_QTRBase + " ; " + msgs_QTRNeck;
@@ -394,7 +395,8 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                             targetPoseA = recoverFromAntiDrop();
                             mControlInterface.resetOdometry(targetPoseA[0], targetPoseA[1], targetPoseA[2]);
                             Log.i(TAG, String.format("5. targetPoseA(%.3f, %.3f, %.3f)", targetPoseA[0], targetPoseA[1], targetPoseA[2]));
-                        } else if ( result == e_rtn.FailTimeout || result == e_rtn.ResetStartPoint ) {
+                        } else if ( result == e_rtn.FailTimeout || result == e_rtn.ResetStartPoint ||
+                                    result == e_rtn.OverCurrent_Wheel_L || result == e_rtn.OverCurrent_Wheel_R || result == e_rtn.OverLoad_Wheel_L || result == e_rtn.OverLoad_Wheel_R || result == e_rtn.OverTemperature_Wheel_L || result == e_rtn.OverTemperature_Wheel_R) {
                             QTRCount--;
                             mControlInterface.setBaseVelocity(0.3f);
                             mControlInterface.relMoveTo(-0.1f, 0, (float) Math.toRadians(90), 0);

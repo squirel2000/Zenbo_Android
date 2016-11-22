@@ -2196,6 +2196,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
         Log.i(TAG,String.format("Clear all wheel protection flag"));
     }
 
+    public void sendMapToAstarPathPlanning(ArrayList<Uri> uri){
+        mAstarPathPlanning.setUriList(uri);
+    }
+
     /**
      * Bound the input value in the upper limit Upper and the lower limit Lower
      *

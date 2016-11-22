@@ -62,7 +62,6 @@ public class MotionService extends Service implements SensorEventListener {
 
     private final static String TAG = "MotionService";
     MotionAPI mMotionAPI = new MotionAPI();
-    AstarPathPlanning mAstarPathPlanning = new AstarPathPlanning();
     final RemoteCallbackList<ICallBack> mServerCallBacks = new RemoteCallbackList<ICallBack>();
     public RobotControlManager robotControlManager;
     public SensorManager mSensorManager;
@@ -1042,7 +1041,9 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB, boolean execute) throws RemoteException {
                 firstLaunch();
+                Log.i(TAG,String.format("goFromAToBSubmap"));
                 requestMapPermission();
+                Log.i(TAG,String.format("after requestMapPermission"));
                 int result = mMotionAPI.goFromAToBSubmapBridge(SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB, execute);
                 return result;
             }
@@ -1356,7 +1357,6 @@ public class MotionService extends Service implements SensorEventListener {
         robotControlManager = (RobotControlManager) getSystemService(Context.ROBOTCONTROL_SERVICE);
         mSensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
         this.registerReceiver(this.batteryInfoReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-
         try {
             robotControlManager.registerFeedbackPacketCallback(robotControlCallback);
             mMotionAPI.setContext(this);
@@ -1597,8 +1597,6 @@ public class MotionService extends Service implements SensorEventListener {
         Log.i(TAG,String.format("unbind data science service"));
     }
 
-
-    // receive intent from Sampling (YuHui)
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
 
@@ -1612,8 +1610,10 @@ public class MotionService extends Service implements SensorEventListener {
             // send request to access map
             requestMapPermission();
         }
+        YuHuiFlag = 1;
         return START_NOT_STICKY;
     }
+
 
     private void requestMapPermission(){
         Log.i(TAG,String.format("requestMapPermission !"));
@@ -1627,19 +1627,16 @@ public class MotionService extends Service implements SensorEventListener {
         bundle.putString("TYPE","Service");
         requestFileIntent.putExtras(bundle);
         startService(requestFileIntent);
+        try {
+            Thread.sleep(100);
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
     }
 
     private void getMapPermission(Intent intent) {
         ArrayList<Uri> maps = intent.getParcelableArrayListExtra("Maps");
         Log.i(TAG,String.format("maps: %s", maps.get(0)));
-        mAstarPathPlanning.setUriList(maps);
-        int iFileNum = 0;
-//        for (Uri eachUri : maps) {
-//            Uri uri = eachUri;
-//
-//        }
-//        mAstarPathPlanning.uri = maps.get(0);
-//        Log.i(TAG,String.format("maps.get(0): %s", maps.get(0)));
+        mMotionAPI.sendMapToAstarPathPlanning(maps);
     }
-
 }

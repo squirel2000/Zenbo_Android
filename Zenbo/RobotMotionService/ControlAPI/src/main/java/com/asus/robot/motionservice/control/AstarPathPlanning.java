@@ -65,7 +65,6 @@ public class AstarPathPlanning {
     private List<Path2D> RelSegPath = new ArrayList<>();
     private static final int BMP_WIDTH_OF_TIMES = 4;
     private static final int BYTE_PER_PIXEL = 3;
-    public static Uri uri;
     private ArrayList<Uri> UriList = new ArrayList<>();
 
     public Context getContext() {
@@ -99,7 +98,13 @@ public class AstarPathPlanning {
 
     public void setUriList(ArrayList<Uri> uri){
         UriList.clear();
+        for(int i = 0; i < uri.size(); i++){
+            Log.i(TAG,String.format("uri[%d]: %s", i, uri.get(i)));
+        }
         UriList = uri;
+        for(int i = 0; i < UriList.size(); i++){
+            Log.i(TAG,String.format("UriList[%d]: %s", i, UriList.get(i)));
+        }
     }
 
 
@@ -357,8 +362,6 @@ public class AstarPathPlanning {
 
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
 //        int[] gridPath = null;
-//        Log.i(TAG, String.format("uri in executeAstarAlgorithm : %s", uri));
-        Log.i(TAG,String.format("UriList: %s", UriList.get(0)));
         int[] gridPath = NativeGoFromAToB3(Start, Target, UriToMapTable(UriList, mSession, mSubmap));
 //        try {
 //            if(checkBitmapExist(mSubmap, mSession)){
@@ -627,13 +630,13 @@ public class AstarPathPlanning {
         mRobotMap.loadMapCreatedBySLAMService();
         // calculate the start map index in specific sessionID
         int index = 0;
-//        if(mSessionID.ID > 0){
-//            for(int i = 0; i < mSessionID.ID; i++){
-//                index += mRobotMap.getAllSubmapIds(i).size();
-//            }
-//        }else{
-//            index = mSubmapID.ID;
-//        }
+        if(mSessionID.ID > 0){
+            for(int i = 0; i < mSessionID.ID; i++){
+                index += mRobotMap.getAllSubmapIds(i).size();
+            }
+        }else{
+            index = mSubmapID.ID;
+        }
         Log.i(TAG,String.format("UriToMapTable"));
         Uri uri = UriList.get(index);
         Log.i(TAG,String.format("Uri: %s", uri));

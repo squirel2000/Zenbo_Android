@@ -9,10 +9,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
-import android.content.ComponentName;
-import android.content.Context;
-import android.content.Intent;
-import android.content.ServiceConnection;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -30,6 +26,8 @@ import android.util.Log;
 import com.asus.android.robot.RobotControlCallback;
 import com.asus.android.robot.RobotControlManager;
 import com.asus.robot.cvservice.aidl.ObstacleLocInterface;
+import com.asus.robot.datascience.aidl.IRobotDataScienceServiceCallBack;
+import com.asus.robot.datascience.aidl.IRobotDataScienceServiceInterface;
 import com.asus.robot.motionservice.aidl.ICallBack;
 import com.asus.robot.motionservice.aidl.MotionControl;
 import com.asus.robot.motionservice.aidl.MotionInterface;
@@ -41,12 +39,6 @@ import com.asus.robot.motionservice.control.MotionAPI;
 
 import java.util.Timer;
 import java.util.TimerTask;
-import android.os.BatteryManager;
-import android.content.BroadcastReceiver;
-import android.content.IntentFilter;
-
-import com.asus.robot.datascience.aidl.IRobotDataScienceServiceCallBack;
-import com.asus.robot.datascience.aidl.IRobotDataScienceServiceInterface;
 
 
 /**
@@ -1380,7 +1372,7 @@ public class MotionService extends Service implements SensorEventListener {
         // start timer for ObstacleLoc
         timer_cvservice.schedule(new CVTimerTask(), 0, 200);
         // bind data science service
-        bindDataScienceService();
+        // bindDataScienceService();
         // Register Sensor Manager
         mMotionAPI.sensorManagerRegister();
         this.sensorManagerRegister();

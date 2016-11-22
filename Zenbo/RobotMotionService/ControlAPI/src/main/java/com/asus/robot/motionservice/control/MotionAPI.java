@@ -1134,6 +1134,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return result;
     }
 
+    MotionUtil mMotionUtil = new MotionUtil();
     // public final static int Sonar_FL = 14, Sonar_FC = 15, Sonar_FR = 16, Sonar_Left = 17, Sonar_Right = 18;
     private final static float[] UpperBound = {0.50f, 0.50f, 0.50f, 0.25f, 0.25f};
     private final static float[] LowerBound = {0.35f, 0.35f, 0.35f, 0.15f, 0.15f};
@@ -1180,14 +1181,14 @@ public class MotionAPI extends Thread implements SensorEventListener {
         // Decide the velocities of the joint in pitch and wheels
         // Assign the velocity of the Pitch joint. Note that the speed is limited by minPitch_followUser and maxPitch_followUser
 //        float diffYaw = (cvYawAngle-SensorData[e_Sensor.NeckYawEnc]);
-        cvYawAngle = Bound(cvYawAngle, (float) Math.toRadians(45), (float) Math.toRadians(-45));
+        cvYawAngle = mMotionUtil.Bound(cvYawAngle, (float) Math.toRadians(45), (float) Math.toRadians(-45));
         float diffYaw = (float) (0.735898 * Math.tanh(3 * (cvYawAngle - SensorData[e_Sensor.NeckYawEnc]) / 0.735898));
         if (Math.abs(diffYaw) > ToleranceOfTrackFollowUser[0])
             velYaw = Bound(GainOfTrackFollowUser[0] * diffYaw, maxVel_followUser[0], -maxVel_followUser[0]);
         if (Math.abs(cvPitchAngle) > ToleranceOfTrackFollowUser[1])
             velPitch = Bound(GainOfTrackFollowUser[1] * cvPitchAngle, maxVel_followUser[1], -maxVel_followUser[1]);
 
-        // Calculate the translational and rotational speeds
+        // Calculate the linear and rotational speeds
         if ( !ChargingFlag ) {
             if ( Math.abs(cvRadius) <= ToleranceOfTrackFollowUser[2] ) {
                 // Vel[0] = 0; default value
@@ -1218,9 +1219,15 @@ public class MotionAPI extends Thread implements SensorEventListener {
             AngularVelocity = (vr - vl)/(2 * WHEELBASEBy2_m);
         } // else (ChargingFlag)    vl = vr = TranslationalVelocity = angularVelocity = 0;
 
-        //
-        Log.i(TAG, String.format("followUser: %.3f (sec); cv = (%.3f, %.3f, %.3f); vel = (%.3f, %.3f, %.3f, %.3f); task = (%.3f, %.3f); Encoder = (%.3f, %.3f)", SensorStatus[e_Status.TimeStamp] / 1000.0f, cvYawAngle, cvPitchAngle, cvRadius, velYaw, velPitch, vl, vr, Vel[0], Vel[1], SensorData[e_Sensor.NeckYawEnc], SensorData[e_Sensor.NeckPitchEnc]));
-        // send the different command to MCU
+
+        // Two kinds of logs for collection and debug
+        Log.i(TAG, String.format("followUser: %.3f; %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f, %.3f",
+                SensorStatus[e_Status.TimeStamp] / 1000.0f, SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], SensorData[e_Sensor.Odometry_Theta],
+                cvYawAngle, cvPitchAngle, cvRadius, velYaw, velPitch, Vel[0], Vel[1],
+                SensorData[e_Sensor.Sonar_FL], SensorData[e_Sensor.Sonar_FC], SensorData[e_Sensor.Sonar_FR], SensorData[e_Sensor.Sonar_Left], SensorData[e_Sensor.Sonar_Right] ));
+        // Log.i(TAG, String.format("followUser: %.3f (sec); cv = (%.3f, %.3f, %.3f); vel = (%.3f, %.3f, %.3f, %.3f); task = (%.3f, %.3f); Encoder = (%.3f, %.3f)", SensorStatus[e_Status.TimeStamp] / 1000.0f, cvYawAngle, cvPitchAngle, cvRadius, velYaw, velPitch, vl, vr, Vel[0], Vel[1], SensorData[e_Sensor.NeckYawEnc], SensorData[e_Sensor.NeckPitchEnc]));
+
+        // Send the different command to MCU
         if ((velYaw != oldVelYaw) || (velPitch != oldVelPitch) || (vl != oldvl) || (vr != oldvr)) {
             oldVelYaw = velYaw;
             oldVelPitch = velPitch;

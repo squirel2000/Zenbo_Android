@@ -170,7 +170,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     // Data science
-    public int DataScienceDetectionStatus = 0;
+    public int DataScienceDetectionStatus = e_BumpingStatus.Nothing;
 	
     //requestBatteryInfo
     private int preVoltage = 0;
@@ -1835,7 +1835,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
             status = e_rtn.AntiDrop;
         }
         Log.i(TAG, String.format("checkLocoMotionStatus : BaseStatus = %d ; return = %d", SensorStatus[e_Status.BaseStatus], status));
-        DataScienceDetectionStatus = 0;
         return status;
     }
 
@@ -2166,6 +2165,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         CmdData = new float[]{0.5f, 0.5f};
         setMotorVelocityBridge(e_MotorNo.Wheel_L, CmdData);
         setMotorVelocityBridge(e_MotorNo.Wheel_R, CmdData);
+        DataScienceDetectionStatus = e_BumpingStatus.Nothing;
         return status;
     }
 
@@ -2194,6 +2194,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 e.printStackTrace();
             }
         }
+        DataScienceDetectionStatus = e_BumpingStatus.Nothing;
         Log.i(TAG,String.format("Clear all wheel protection flag"));
     }
 

@@ -26,6 +26,7 @@ import com.asus.robot.motionservice.control.Constant.e_AvoidMode;
 import com.asus.robot.motionservice.control.Constant.e_MotorNo;
 import com.asus.robot.motionservice.control.Constant.e_Sensor;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
+import com.asus.robot.motionservice.control.Constant.e_BumpingStatus;
 import com.asus.robot.motionservice.control.MotionAPI;
 import com.asus.robot.motionservice.aidl.ICallBack;
 import com.asus.robot.motionservice.aidl.MotionControl;
@@ -1535,20 +1536,17 @@ public class MotionService extends Service implements SensorEventListener {
         @Override
         public void reportDetectionStatus(int detectionStatus) throws RemoteException {
             // Log.d(TAG, "Detection Status: " + detectionStatus);
-
+            if(mMotionAPI.DataScienceDetectionStatus == e_BumpingStatus.Nothing){
+                mMotionAPI.DataScienceDetectionStatus = detectionStatus;
+            }
             switch (detectionStatus) {
-                // Trapping
-                case 1:
+                case e_BumpingStatus.Trapping:
                     Log.i(TAG, String.format("Detection Status: Trapping!"));
-                    mMotionAPI.DataScienceDetectionStatus = detectionStatus;
                     break;
-                // Bumping
-                case 2:
+                case e_BumpingStatus.Bumping:
                     Log.i(TAG, String.format("Detection Status: Bumping!"));
-                    mMotionAPI.DataScienceDetectionStatus = detectionStatus;
                     break;
-                // Nothing
-                case 3:
+                case e_BumpingStatus.Nothing:
                     // Log.i(TAG, String.format("Detection Status: Nothing!"));
                     break;
                 default:

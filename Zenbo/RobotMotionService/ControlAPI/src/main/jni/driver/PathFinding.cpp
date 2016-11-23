@@ -107,12 +107,12 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     int n = Table[0].size();		// horizontal size of the map (x-axis) column number
 
     // Allocate dynamic 2d map[width][height] [x,y]
-    int ** map = new int*[n];
+    std::vector <std::vector<int> > map;
+    map = Table;
     int ** dir_map = new int*[n];			// dir_map[n][m] : map of directions
     int ** open_nodes_map = new int*[n];	// open_nodes_map[n][m] : map of open (not-yet-tried) nodes
     int ** closed_nodes_map = new int*[n];	// closed_nodes_map[n][m] : map of closed (tried-out) nodes
     for (int x = 0; x < n; ++x) {			// n = width
-        map[x] = new int[m];				// m = height
         dir_map[x] = new int[m];
         open_nodes_map[x] = new int[m];
         closed_nodes_map[x] = new int[m];
@@ -129,8 +129,6 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     // fill in the data from vector::table[height][width]
     for (int y = 0; y < m; ++y) {
         for (int x = 0; x < n; ++x) {
-            //map[x][y] = Table[y][x];	// int map[n][m];
-            map[x][y] = Table[x][y];
             dir_map[x][y] = 0;
             open_nodes_map[x][y] = 0;
             closed_nodes_map[x][y] = 0;
@@ -597,12 +595,10 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     }
     // Garbage collection
     for (int i = 0; i < n; i++) {
-        delete[] map[i];
         delete[] dir_map[i];			// dir_map[n][m] : map of directions
         delete[] open_nodes_map[i];		// open_nodes_map[n][m] : map of open (not-yet-tried) nodes
         delete[] closed_nodes_map[i];	// closed_nodes_map[n][m] : map of closed (tried-out) nodes
     }
-    delete[] map;
     delete[] dir_map;
     delete[] open_nodes_map;
     delete[] closed_nodes_map;

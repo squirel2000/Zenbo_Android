@@ -183,8 +183,6 @@ public class AstarPathPlanning {
         String FilePath;
         int[] Start, Target;
         for(int i = 0; i < mArrSection.size(); i++){
-//            FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mArrSection.get(i).session.ID) + "_" + Integer.toString(mArrSection.get(i).submap.ID) + ".bmp";
-//            FilePath = Environment.getExternalStorageDirectory() + File.separator + Integer.toString(mArrSection.get(i).session.ID) + "_" + Integer.toString(mArrSection.get(i).submap.ID) + ".bmp";
             // maybe check points in here
             if (mArrSection.get(i).start.x == 0 || mArrSection.get(i).start.y == 0) {
                 Start = new int[]{ Math.round(mArrSection.get(i).start.x / gridWidth), Math.round(mArrSection.get(i).start.y / gridWidth), Math.round(mArrSection.get(i).start.theta*1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
@@ -358,28 +356,13 @@ public class AstarPathPlanning {
         }
         Log.i(TAG, String.format("getAstarPath From (%d, %d, %.3f deg) to (%d, %d, %.3f deg)", Start[0], Start[1], Math.toDegrees(mStart.theta), Target[0], Target[1], Math.toDegrees(mTarget.theta)) );
 
-//        String FilePath = Environment.getExternalStorageDirectory() + File.separator + Integer.toString(mSession.ID) + "_" + Integer.toString(mSubmap.ID) + ".bmp";
-
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
-//        int[] gridPath = null;
         int[] gridPath = NativeGoFromAToB3(Start, Target, UriToMapTable(UriList, mSession, mSubmap));
-//        try {
-//            if(checkBitmapExist(mSubmap, mSession)){
-//                gridPath  = NativeGoFromAToB3(Start, Target, UriToMapTable(uri));  // relative path reference to (xA, yA, thetaA) instead of global position
-//            }
-//            else{
-//                result = e_rtn.NoSLAMMap;
-//            }
-//        } catch (IOException e) {
-//            e.printStackTrace();
-//        }
 
         // Check the points if not in the map or in the obstacle
         if (gridPath == null) {
-            if(result != e_rtn.NoSLAMMap){
-                Log.i(TAG, String.format("No route found from (%d, %d, %3.3f) to (%d, %d, %3.3f)!", Start[0], Start[1], mStart.theta, Target[0], Target[1], mTarget.theta));
-                result = e_rtn.NoRoute;
-            }
+            Log.i(TAG, String.format("No route found from (%d, %d, %3.3f) to (%d, %d, %3.3f)!", Start[0], Start[1], mStart.theta, Target[0], Target[1], mTarget.theta));
+            result = e_rtn.NoRoute;
         } else if ( gridPath[0] == FailMap ) {
             result = e_rtn.FailLoadMap;
         } else if ( gridPath[0] == ResetStartPoint ) {

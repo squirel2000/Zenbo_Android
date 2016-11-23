@@ -323,14 +323,8 @@ public class MotionService extends Service implements SensorEventListener {
 
                 Log.i(TAG, String.format("Start -- trackUser(float cvYawAngle, float cvPitchAngle) cvYawAngle: %3.5f cvPitchAngle: %3.5f ACFlag: %b ", cvYawAngle, cvPitchAngle, ACFlag));
 
-                if (ACFlag == true)
-                {
-                    Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
-                    return e_rtn.FailBatteryPluggedAC;
-                }
+                return mMotionAPI.trackUserBridge(cvYawAngle, cvPitchAngle, ACFlag);
 
-                Log.i(TAG, String.format("End -- trackUser(float cvYawAngle, float cvPitchAngle) cvYawAngle: %3.5f cvPitchAngle: %3.5f ACFlag: %b", cvYawAngle, cvPitchAngle, ACFlag));
-                return mMotionAPI.trackUserBridge(cvYawAngle, cvPitchAngle);
             }
 
             /**
@@ -1070,7 +1064,7 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int trackUser(float cvYawAngle, float cvPitchAngle) throws RemoteException {
-                return mMotionAPI.trackUserBridge(cvYawAngle, cvPitchAngle);
+                return mMotionAPI.trackUserBridge(cvYawAngle, cvPitchAngle, ACFlag);
             }
 
             /**

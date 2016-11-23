@@ -1031,14 +1031,14 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @param cvPitchAngle the angle of the user in pitch direction in the image (radian)
      * @return >0 Pass; <0 Fail
      */
-    public int trackUserBridge(float cvYawAngle, float cvPitchAngle) throws RemoteException {
+    public int trackUserBridge(float cvYawAngle, float cvPitchAngle, boolean ACFlag) throws RemoteException {
 
-        Log.i(TAG, String.format("trackUser(cvYawAngle, cvPitchAngle) = (%3.3f, %3.3f)", cvYawAngle, cvPitchAngle));
+        Log.i(TAG, String.format("trackUser(cvYawAngle, cvPitchAngle, ACFlag) = (%.3f, %.3f, %b)", cvYawAngle, cvPitchAngle, ACFlag));
         // clear over current, temperature, and load flag
         clearWheelProtectionFlag();
         clearNeckProtectionFlag();
 
-        String cmdTrackUser = trackUser(cvYawAngle, cvPitchAngle);
+        String cmdTrackUser = trackUser(cvYawAngle, cvPitchAngle, ACFlag);
         if ((cmdTrackUser) == null) {
             return e_rtn.Pass;
         } else {
@@ -1054,7 +1054,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @param cvPitchAngle the angle of the user in pitch direction in the image (radian)
      * @return true/false
      */
-    private String trackUser(float cvYawAngle, float cvPitchAngle) {     // Input values (cvYawAngle, cvPitchAngle) calculated by the computer vision team
+    private String trackUser(float cvYawAngle, float cvPitchAngle, boolean ACFlag) {     // Input values (cvYawAngle, cvPitchAngle) calculated by the computer vision team
         float[] gain_trackUser = {1, 1, 0.8f};   // Gain for (yaw, pitch, omega), these values should be finely tuned.
         float minVelYawRad = (float) Math.toRadians(5), minVelPitchRad = (float) Math.toRadians(5); // convert into rad/s.
         float maxVelYawRad = (float) Math.toRadians(45), maxVelPitchRad = (float) Math.toRadians(45);
@@ -1070,7 +1070,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         float velPitch = Donut(cvPitchAngle * gain_trackUser[1], minVel_trackUser[1], maxVel_trackUser[1]);
 
         // Drive the wheel to spin around while the yaw/pitch angle exceed this threshold (degree)
-        if (Math.abs(cvYawAngle) > Threshold) {         // yaw angle is larger than 10 degrees
+        if (Math.abs(cvYawAngle) > Threshold && !ACFlag) {         // yaw angle is larger than 10 degrees
             vl = Bound(-cvYawAngle * gain_trackUser[2] * WHEELBASEBy2_m, 0.5f, -0.5f);      // maxVx = 500, which should be modified
         }
 

@@ -27,6 +27,7 @@ import com.asus.robot.motionservice.control.Constant.e_MotorNo;
 import com.asus.robot.motionservice.control.Constant.e_Sensor;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
 import com.asus.robot.motionservice.control.Constant.e_BumpingStatus;
+import com.asus.robot.motionservice.control.Constant.e_Status;
 import com.asus.robot.motionservice.control.MotionAPI;
 import com.asus.robot.motionservice.aidl.ICallBack;
 import com.asus.robot.motionservice.aidl.MotionControl;
@@ -39,6 +40,12 @@ import android.content.IntentFilter;
 import com.asus.robot.datascience.aidl.IRobotDataScienceServiceCallBack;
 import com.asus.robot.datascience.aidl.IRobotDataScienceServiceInterface;
 
+import android.net.Uri;
+import android.database.ContentObserver;
+ 
+import android.content.ContentResolver;
+import android.database.Cursor;
+import android.content.ContentValues;
 
 /**
  * Input data unit table:
@@ -54,6 +61,9 @@ import com.asus.robot.datascience.aidl.IRobotDataScienceServiceInterface;
 public class MotionService extends Service implements SensorEventListener {
 
     private final static String TAG = "MotionService";
+    private static Uri motionUri;
+    private static final String MOTION_CONTENT_URI = "content://com.asus.robot.motionservice.MotionContentProvider/motion";
+    private static Context applicationContext;
     MotionAPI mMotionAPI = new MotionAPI();
     final RemoteCallbackList<ICallBack> mServerCallBacks = new RemoteCallbackList<ICallBack>();
     public RobotControlManager robotControlManager;
@@ -131,7 +141,10 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int Stop(int motorNo, float stopTime) throws RemoteException {
-                return mMotionAPI.StopBridge(motorNo, stopTime);
+                int returnValue = mMotionAPI.StopBridge(motorNo, stopTime);
+                if (motorNo == 4) { dbLockBaseWheel();  Log.i(TAG, "Stop - dbLockBaseWheel()");  }
+                if (motorNo == -4) { dbUnlockBaseWheel(); Log.i(TAG, "Stop - dbUnlockBaseWheel()");  }
+                return returnValue;
             }
 
             /**
@@ -213,6 +226,9 @@ public class MotionService extends Service implements SensorEventListener {
 
                 Log.i(TAG, String.format("Start -- remoteCtrlBase(int dir) dir: %d ACFlag: %b", dir, ACFlag));
 
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                Log.i(TAG, String.format("remoteCtrlBase - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
+
                 if (ACFlag == true)
                 {
                     Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
@@ -220,7 +236,10 @@ public class MotionService extends Service implements SensorEventListener {
                 }
 
                 Log.i(TAG, String.format("End -- remoteCtrlBase(int dir) dir: %d ACFlag: %b", dir, ACFlag));
-                return mMotionAPI.remoteCtrlBaseBridge(dir);
+                int returnValue = mMotionAPI.remoteCtrlBaseBridge(dir);
+                dbLockBaseWheel();  
+                Log.i(TAG, "remoteCtrlBase - dbLockBaseWheel()"); 
+                return returnValue;
             }
 
             /**
@@ -236,6 +255,9 @@ public class MotionService extends Service implements SensorEventListener {
 
                 Log.i(TAG, String.format("Start -- relMoveTo(float relX, float relY, float relTheta) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b ", relX, relY, relTheta, ACFlag));
 
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                Log.i(TAG, String.format("relMoveTo - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
+
                 if (ACFlag == true)
                 {
                     Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
@@ -243,7 +265,10 @@ public class MotionService extends Service implements SensorEventListener {
                 }
 
                 Log.i(TAG, String.format("End -- relMoveTo(float relX, float relY, float relTheta) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b", relX, relY, relTheta, ACFlag));
-                return mMotionAPI.relMoveToBridge(relX, relY, relTheta);
+                int returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta);
+                dbLockBaseWheel();  
+                Log.i(TAG, "relMoveTo - dbLockBaseWheel()");
+                return returnValue;
             }
 
             /**
@@ -266,7 +291,10 @@ public class MotionService extends Service implements SensorEventListener {
                 }
 
                 Log.i(TAG, String.format("End -- relMoveToPolar(float relRho, float relAlpha, float relBeta) relRho: %3.5f relAlpha: %3.5f relBeta: %3.5f ACFlag: %b", relRho, relAlpha, relBeta, ACFlag));
-                return mMotionAPI.relMoveToPolarBridge(relRho, relAlpha, relBeta);
+                int returnValue = mMotionAPI.relMoveToPolarBridge(relRho, relAlpha, relBeta);
+                dbLockBaseWheel();
+                Log.i(TAG, "relMoveToPolar - dbLockBaseWheel()");
+                return returnValue;
             }
 
             /**
@@ -294,8 +322,10 @@ public class MotionService extends Service implements SensorEventListener {
 
                 Log.i(TAG, String.format("End -- goFromAToB(float ixA, float iyA, float ithetaA, float ixB, float iyB, float ithetaB)"));
                 Log.i(TAG, String.format("ixA: %3.5f iyA: %3.5f ithetaA: %3.5f ixB: %3.5f iyB: %3.5f ithetaB: %3.5f ACFlag: %b", ixA , iyA, ithetaA, ixB, iyB, ithetaB, ACFlag));
-
-                return mMotionAPI.goFromAToBBridge(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
+                int returnValue = mMotionAPI.goFromAToBBridge(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
+                dbLockBaseWheel();
+                Log.i(TAG, "goFromAToB - dbLockBaseWheel()");
+                return returnValue;
             }
 
             /**
@@ -323,8 +353,17 @@ public class MotionService extends Service implements SensorEventListener {
 
                 Log.i(TAG, String.format("Start -- trackUser(float cvYawAngle, float cvPitchAngle) cvYawAngle: %3.5f cvPitchAngle: %3.5f ACFlag: %b ", cvYawAngle, cvPitchAngle, ACFlag));
 
-                return mMotionAPI.trackUserBridge(cvYawAngle, cvPitchAngle, ACFlag);
+                //if (ACFlag == true)
+                //{
+                //   Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                //   return e_rtn.FailBatteryPluggedAC;
+                //}
 
+                Log.i(TAG, String.format("End -- trackUser(float cvYawAngle, float cvPitchAngle) cvYawAngle: %3.5f cvPitchAngle: %3.5f ACFlag: %b", cvYawAngle, cvPitchAngle, ACFlag));
+                int returnValue = mMotionAPI.trackUserBridge(cvYawAngle, cvPitchAngle, ACFlag);
+                dbLockBaseWheel();
+                Log.i(TAG, "trackUser - dbLockBaseWheel()");
+                return returnValue;
             }
 
             /**
@@ -443,6 +482,9 @@ public class MotionService extends Service implements SensorEventListener {
 
                 Log.i(TAG, String.format("Start -- BasePosCtrl(float X, float Y, float Theta, float Time) X: %3.5f Y: %3.5f Theta: %3.5f Time: %3.5f ACFlag: %b", X, Y, Theta, Time, ACFlag));
 
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                Log.i(TAG, String.format("BasePosCtrl - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
+
                 if (ACFlag == true)
                 {
                     Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
@@ -472,7 +514,10 @@ public class MotionService extends Service implements SensorEventListener {
                 }
 
                 Log.i(TAG, String.format("End -- BasePosCtrl(float X, float Y, float Theta, float Time) X: %3.5f Y: %3.5f Theta: %3.5f Time: %3.5f ACFlag: %b", X, Y, Theta, Time, ACFlag));
-                return mMotionAPI.basePosCtrlBridge(X, Y, Theta, Time);
+                int returnValue = mMotionAPI.basePosCtrlBridge(X, Y, Theta, Time); 
+                dbLockBaseWheel(); 
+                Log.i(TAG, "BasePosCtrl - dbLockBaseWheel()");
+                return returnValue;
             }
 
             /**
@@ -632,6 +677,9 @@ public class MotionService extends Service implements SensorEventListener {
                 Log.i(TAG, String.format("Start -- BasePosCtrlSpeedLevel(float x, float y, float thetaRadians, int speedLevel)"));
                 Log.i(TAG, String.format("x: %3.5f y: %3.5f thetaRadians: %3.5f speedLevel: %d ACFlag: %b", x, y, thetaRadians, speedLevel, ACFlag));
 
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                Log.i(TAG, String.format("BasePosCtrlSpeedLevel - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
+
                 if (ACFlag == true)
                 {
                     Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
@@ -692,13 +740,23 @@ public class MotionService extends Service implements SensorEventListener {
 
                 Log.i(TAG, String.format("End -- BasePosCtrlSpeedLevel(float x, float y, float thetaRadians, int speedLevel)"));
                 Log.i(TAG, String.format("x: %3.5f y: %3.5f thetaRadians: %3.5f speedLevel: %d basePosCtrlTime: %3.5f ACFlag: %b", x, y, thetaRadians, speedLevel, basePosCtrlTime, ACFlag));
-                return mMotionAPI.basePosCtrlBridge(x, y, thetaRadians, basePosCtrlTime);
+                 int result = mMotionAPI.basePosCtrlBridge(x, y, thetaRadians, basePosCtrlTime);
+                 if (result == e_rtn.ExceedVelBound) {
+                     result = e_rtn.Pass; 
+                     Log.i(TAG, String.format("BasePosCtrlSpeedLevel: e_rtn.ExceedVelBound is changed as e_rtn.Pass"));  
+                 }
+                 dbLockBaseWheel();
+                 Log.i(TAG, "BasePosCtrlSpeedLevel - dbLockBaseWheel()");
+                 return result;
             }
 
             @Override
             public int performPredefinedAction(int ItemNo) throws RemoteException {
                 Log.i(TAG, String.format("performPredefinedAction(int ItemNo): ItemNo = %d ACFlag = %b", ItemNo, ACFlag));
-                return mMotionAPI.controlSpecificActionBridge(ItemNo, ACFlag);
+                int returnValue = mMotionAPI.controlSpecificActionBridge(ItemNo, ACFlag);
+                dbLockBaseWheel();
+                Log.i(TAG, "performPredefinedAction - dbLockBaseWheel()");
+                return returnValue;
             }
 
             @Override
@@ -715,7 +773,10 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public int absMoveTo(float absX, float absY, float absTheta, float Time) throws RemoteException {
                 Log.i(TAG, String.format("absMoveTo(float absX, float absY, float absTheta, float Time): %3.5f %3.5f %3.5f %3.5f", absX, absY, absTheta, Time));
-                return mMotionAPI.absMoveToBridge(absX, absY, absTheta,Time);
+                int returnValue = mMotionAPI.absMoveToBridge(absX, absY, absTheta,Time);
+                dbLockBaseWheel();
+                Log.i(TAG, "absMoveTo - dbLockBaseWheel()");
+                return returnValue;
             }
 
             @Override
@@ -737,6 +798,8 @@ public class MotionService extends Service implements SensorEventListener {
             public int relMoveToObstacleReturn(float relX, float relY, float relTheta, float[] doneOdometryData) throws RemoteException {
                
                 Log.i(TAG, String.format("Start -- relMoveToObstacleReturn(float relX, float relY, float relTheta...) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b ", relX, relY, relTheta, ACFlag));
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                Log.i(TAG, String.format("relMoveToObstacleReturn - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
                 startOdometryData[0] = SensorData[e_Sensor.Odometry_X];
                 startOdometryData[1] = SensorData[e_Sensor.Odometry_Y];
                 startOdometryData[2] = SensorData[e_Sensor.Odometry_Theta];
@@ -779,7 +842,8 @@ public class MotionService extends Service implements SensorEventListener {
                     Log.i(TAG, String.format("return e_rtn.Pass -- relMoveToObstacleReturn doneOdometryData[0]: %3.5f doneOdometryData[1]: %3.5f doneOdometryData[2]: %3.5f ", doneOdometryData[0], doneOdometryData[1], Math.toDegrees(doneOdometryData[2])));
 
                 }
-
+                dbLockBaseWheel();
+                Log.i(TAG, "relMoveToObstacleReturn - dbLockBaseWheel()");  
                 return returnValue;
             }
 
@@ -800,8 +864,10 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
-                //firstLaunch();
-                return mMotionAPI.goFromAToBSubmapBridge(SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB);
+                firstLaunch();
+                dbLockBaseWheel();
+                Log.i(TAG, "goFromAToBSubmap - dbLockBaseWheel()");
+                return e_rtn.Pass;
             }
 
             /**
@@ -814,7 +880,340 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int ctrlBaseVel(float vx, float wz, float time) throws RemoteException {
-                return mMotionAPI.ctrlBaseVelBridge(vx, wz, time);
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                Log.i(TAG, String.format("ctrlBaseVel - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
+                int returnValue = mMotionAPI.ctrlBaseVelBridge(vx, wz, time);
+                dbLockBaseWheel();
+                Log.i(TAG, "ctrlBaseVel - dbLockBaseWheel()");
+                return returnValue;
+            }
+
+            /**
+             * Without avoidance, drive the base toward a direction in speed control. (Each time the velocity of the base will increase/decrease (vx, wz) = (0.025 m/sec, 0.314 rad/sec))
+             * The vx is linear_velocity in (m/s), wz is angular_velocity (rad/s).  The max. velocity is limited by 0.4 m/sec, and the max. rotational speed is limited by 3.14 rad/sec
+             *
+             * @param dir 0: Stop, 1: Forward, 2: Backward, 3: TurnLeft, 4: TurnRight;
+             * @return >0 Pass; <0 Fail
+             */
+            @Override
+            public int remoteCtrlBaseWithoutAvoidance(int dir) throws RemoteException {
+
+                Log.i(TAG, String.format("Start -- remoteCtrlBaseWithoutAvoidance")); 
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.ByPass);
+                Log.i(TAG, String.format("remoteCtrlBaseWithoutAvoidance - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.ByPass)")); 
+                int returnValue = mMotionAPI.remoteCtrlBaseBridge(dir);
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                Log.i(TAG, String.format("remoteCtrlBaseWithoutAvoidance - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
+                Log.i(TAG, String.format("End -- remoteCtrlBaseWithoutAvoidance"));
+                dbLockBaseWheel();
+                Log.i(TAG, "remoteCtrlBaseWithoutAvoidance - dbLockBaseWheel()");
+                return returnValue;
+
+            }
+
+            /**
+             * Without avoidance, drive the base with a relative distance/angle (relX, relY, relTheta) in Cartesian coordinate
+             *
+             * @param relX     relative distance (m) in x-axis direction
+             * @param relY     relative distance (m) in y-axis direction
+             * @param relTheta relative rotational angle (radian) in z-axis direction
+             * @return >0 Pass; <0 Fail
+             */            
+            @Override
+            public int relMoveToWithoutAvoidance(float relX, float relY, float relTheta) throws RemoteException {
+
+                Log.i(TAG, String.format("Start -- relMoveToWithoutAvoidance(float relX, float relY, float relTheta) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b ", relX, relY, relTheta, ACFlag));
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.ByPass);
+                Log.i(TAG, String.format("relMoveToWithoutAvoidance - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.ByPass)"));
+
+                if (ACFlag == true) {
+                         Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                         return e_rtn.FailBatteryPluggedAC;
+                }
+               
+                int returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta);
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                Log.i(TAG, String.format("relMoveToWithoutAvoidance - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
+                Log.i(TAG, String.format("End -- relMoveToWithoutAvoidance(float relX, float relY, float relTheta) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b", relX, relY, relTheta, ACFlag));
+                dbLockBaseWheel();
+                Log.i(TAG, "relMoveToWithoutAvoidance - dbLockBaseWheel()");
+                return returnValue;
+
+            }
+
+            /**
+             * Without avoidance, drive the base with a distance/angle/interval (x, y, theta, time) in Cartesian coordinate
+             *
+             * @param X     distance (m) in x-axis direction
+             * @param Y     distance (m) in y-axis direction
+             * @param Theta rotational angle (radian) in z-axis direction
+             * @param Time  time interval
+             * @return >0 Pass; <0 Fail
+             */
+            @Override
+            public int BasePosCtrlWithoutAvoidance(float X, float Y, float Theta, float Time) throws RemoteException  { 
+
+                Log.i(TAG, String.format("Start -- BasePosCtrlWithoutAvoidance(float X, float Y, float Theta, float Time) X: %3.5f Y: %3.5f Theta: %3.5f Time: %3.5f ACFlag: %b", X, Y, Theta, Time, ACFlag));
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.ByPass);
+                Log.i(TAG, String.format("BasePosCtrlWithoutAvoidance - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.ByPass)"));
+
+                if (ACFlag == true) {
+                         Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                         return e_rtn.FailBatteryPluggedAC;
+                }
+
+                float thetaABS =  Math.abs(Theta);
+                double xDouble = (double) X;
+                xDouble  = Math.abs(xDouble);
+                double yDouble = (double) Y;
+                yDouble  = Math.abs(yDouble);
+
+                float distance = (float)  Math.sqrt (((xDouble*xDouble) + (yDouble*yDouble)));
+
+                float baseMoveSpeedUser = distance / Time,
+                baseRotateSpeedUser = thetaABS / Time;
+
+                if (distance != 0.0f) {
+                         if (baseMoveSpeedUser > baseMoveSpeedMax)
+                         return e_rtn.FailOutOfBounds;
+                }
+                else {
+                         if (baseRotateSpeedUser > baseRotateSpeedMax)
+                         return e_rtn.FailOutOfBounds;
+                }
+
+                int returnValue = mMotionAPI.basePosCtrlBridge(X, Y, Theta, Time);
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                Log.i(TAG, String.format("BasePosCtrlWithoutAvoidance - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
+                Log.i(TAG, String.format("End -- BasePosCtrlWithoutAvoidance(float X, float Y, float Theta, float Time) X: %3.5f Y: %3.5f Theta: %3.5f Time: %3.5f ACFlag: %b", X, Y, Theta, Time, ACFlag));
+                dbLockBaseWheel();
+                Log.i(TAG, "BasePosCtrlWithoutAvoidance - dbLockBaseWheel()");
+                return returnValue;
+
+            }
+
+            /**
+             * Without avoidance, drive the base with a distance/angle/speedLevel (x, y, thetaRadians, speedLevel) in Cartesian coordinate
+             *
+             * @param x     distance (m) in x-axis direction
+             * @param y     distance (m) in y-axis direction
+             * @param thetaRadians rotational angle (radian) in z-axis direction
+             * @param speedLevel speed level
+             * @return >0 Pass; <0 Fail
+             */
+            @Override
+            public int BasePosCtrlSpeedLevelWithoutAvoidance(float x, float y, float thetaRadians, int speedLevel) throws RemoteException {
+
+                Log.i(TAG, String.format("Start -- BasePosCtrlSpeedLevelWithoutAvoidance(float x, float y, float thetaRadians, int speedLevel)"));
+                Log.i(TAG, String.format("x: %3.5f y: %3.5f thetaRadians: %3.5f speedLevel: %d ACFlag: %b", x, y, thetaRadians, speedLevel, ACFlag));
+
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.ByPass);
+                Log.i(TAG, String.format("BasePosCtrlSpeedLevelWithoutAvoidance - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.ByPass)"));
+
+                if (ACFlag == true){
+                       Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                       return e_rtn.FailBatteryPluggedAC;
+                }
+
+                float thetaRadiansABS =  Math.abs(thetaRadians);
+                float basePosCtrlTime = 0;
+                double xDouble = (double) x;
+                xDouble  = Math.abs(xDouble);
+                double yDouble = (double) y;
+                yDouble  = Math.abs(yDouble);
+
+                float distance = (float)  Math.sqrt (((xDouble*xDouble) + (yDouble*yDouble)));
+
+                Log.i(TAG, String.format("BasePosCtrlSpeedLevelWithoutAvoidance x: %3.5f  y: %3.5f thetaRadians: %3.5f speedLevel: %d ", x, y,thetaRadians, speedLevel));
+                Log.i(TAG, String.format("baseMoveSpeedLevelUnit: %3.5f ", baseMoveSpeedLevelUnit));
+                Log.i(TAG, String.format("baseSpeedLevelArray[0][0]: %3.5f baseSpeedLevelArray[0][1]: %3.5f", baseSpeedLevelArray[0][0], baseSpeedLevelArray[0][1]));
+                Log.i(TAG, String.format("baseSpeedLevelArray[1][0]: %3.5f baseSpeedLevelArray[1][1]: %3.5f", baseSpeedLevelArray[1][0], baseSpeedLevelArray[1][1]));
+                Log.i(TAG, String.format("baseSpeedLevelArray[2][0]: %3.5f baseSpeedLevelArray[2][1]: %3.5f", baseSpeedLevelArray[2][0], baseSpeedLevelArray[2][1]));
+                Log.i(TAG, String.format("baseSpeedLevelArray[3][0]: %3.5f baseSpeedLevelArray[3][1]: %3.5f", baseSpeedLevelArray[3][0], baseSpeedLevelArray[3][1]));
+                Log.i(TAG, String.format("baseSpeedLevelArray[4][0]: %3.5f baseSpeedLevelArray[4][1]: %3.5f", baseSpeedLevelArray[4][0], baseSpeedLevelArray[4][1]));
+                Log.i(TAG, String.format("baseSpeedLevelArray[5][0]: %3.5f baseSpeedLevelArray[5][1]: %3.5f", baseSpeedLevelArray[5][0], baseSpeedLevelArray[5][1]));
+                Log.i(TAG, String.format("baseSpeedLevelArray[6][0]: %3.5f baseSpeedLevelArray[6][1]: %3.5f", baseSpeedLevelArray[6][0], baseSpeedLevelArray[6][1]));
+
+                switch (speedLevel) {
+                       case 1:
+                            if (distance != 0.0f) basePosCtrlTime =  distance / baseSpeedLevelArray[0][0];
+                            else   basePosCtrlTime = thetaRadiansABS / baseSpeedLevelArray[0][1];
+                            break;
+                        case 2:
+                             if (distance != 0.0f) basePosCtrlTime =  distance / baseSpeedLevelArray[1][0];
+                             else   basePosCtrlTime = thetaRadiansABS / baseSpeedLevelArray[1][1];
+                            break;
+                        case 3:
+                             if (distance != 0.0f) basePosCtrlTime =  distance / baseSpeedLevelArray[2][0];
+                             else   basePosCtrlTime = thetaRadiansABS / baseSpeedLevelArray[2][1];
+                             break;
+                        case 4:
+                             if (distance != 0.0f) basePosCtrlTime =  distance / baseSpeedLevelArray[3][0];
+                             else   basePosCtrlTime = thetaRadiansABS / baseSpeedLevelArray[3][1];
+                             break;
+                        case 5:
+                             if (distance != 0.0f) basePosCtrlTime =  distance / baseSpeedLevelArray[4][0];
+                             else   basePosCtrlTime = thetaRadiansABS / baseSpeedLevelArray[4][1];
+                             break;
+                        case 6:
+                             if (distance != 0.0f) basePosCtrlTime =  distance / baseSpeedLevelArray[5][0];
+                             else   basePosCtrlTime = thetaRadiansABS / baseSpeedLevelArray[5][1];
+                             break;
+                        case 7:
+                             if (distance != 0.0f) basePosCtrlTime =  distance / baseSpeedLevelArray[6][0];
+                             else   basePosCtrlTime = thetaRadiansABS / baseSpeedLevelArray[6][1];
+                             break;
+                        default:
+                             return e_rtn.FailOutOfBounds;
+                }
+
+                Log.i(TAG, String.format("x: %3.5f y: %3.5f thetaRadians: %3.5f speedLevel: %d basePosCtrlTime: %3.5f ACFlag: %b", x, y, thetaRadians, speedLevel, basePosCtrlTime, ACFlag));
+                int returnValue = mMotionAPI.basePosCtrlBridge(x, y, thetaRadians, basePosCtrlTime);
+                if (returnValue == e_rtn.ExceedVelBound) {
+                           returnValue = e_rtn.Pass;
+                           Log.i(TAG, String.format("BasePosCtrlSpeedLevelWithoutAvoidance: e_rtn.ExceedVelBound is changed as e_rtn.Pass"));
+                }
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                Log.i(TAG, String.format("BasePosCtrlSpeedLevelWithoutAvoidance - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
+                Log.i(TAG, String.format("End -- BasePosCtrlSpeedLevelWithoutAvoidance(float x, float y, float thetaRadians, int speedLevel)"));
+                dbLockBaseWheel();
+                Log.i(TAG, "BasePosCtrlSpeedLevelWithoutAvoidance - dbLockBaseWheel()");
+                return returnValue;
+
+		}
+
+            /**
+             * Without avoidance, drive the base with a relative distance/angle/doneOdometryData (relX, relY, relTheta, doneOdometryData) in Cartesian coordinate
+             *
+             * @param relX     relative distance (m) in x-axis direction
+             * @param relY     relative distance (m) in y-axis direction
+             * @param relTheta relative rotational angle (radian) in z-axis direction
+             * @param doneOdometryData reported done odometry data and if return e_rtn.Pass, odometry data is assigned as 0 
+             * @return >0 Pass; <0 Fail
+             */
+            @Override
+            public int relMoveToObstacleReturnWithoutAvoidance(float relX, float relY, float relTheta, float[] doneOdometryData) throws RemoteException {
+
+                Log.i(TAG, String.format("Start -- relMoveToObstacleReturnWithoutAvoidance(float relX, float relY, float relTheta...) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b ", relX, relY, relTheta, ACFlag));
+
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.ByPass);
+                Log.i(TAG, String.format("relMoveToObstacleReturnWithoutAvoidance - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.ByPass)"));
+
+                startOdometryData[0] = SensorData[e_Sensor.Odometry_X];
+                startOdometryData[1] = SensorData[e_Sensor.Odometry_Y];
+                startOdometryData[2] = SensorData[e_Sensor.Odometry_Theta];
+
+                Log.i(TAG, String.format("Start -- relMoveToObstacleReturnWithoutAvoidance Odometry_X: %3.5f Odometry_Y: %3.5f Odometry_Theta: %3.5f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
+
+                if (ACFlag == true)
+                {
+                    Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                    return e_rtn.FailBatteryPluggedAC;
+                }
+
+
+                int returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta);
+                if (returnValue != e_rtn.Pass)
+                {
+                    Log.i(TAG, String.format("Present -- relMoveToObstacleReturnWithoutAvoidance Odometry_X: %3.5f Odometry_Y: %3.5f Odometry_Theta: %3.5f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
+
+                    presentOdometryData[0] = SensorData[e_Sensor.Odometry_X];
+                    presentOdometryData[1] = SensorData[e_Sensor.Odometry_Y];
+                    presentOdometryData[2] = SensorData[e_Sensor.Odometry_Theta];
+
+                    doneOdometryData[0] = presentOdometryData[0] - startOdometryData[0];
+                    doneOdometryData[1] = presentOdometryData[1] - startOdometryData[1];
+                    doneOdometryData[2] = presentOdometryData[2] - startOdometryData[2];
+
+                    Log.i(TAG, String.format("return != e_rtn.Pass -- relMoveToObstacleReturnWithoutAvoidance doneOdometryData[0]: %3.5f doneOdometryData[1]: %3.5f doneOdometryData[2]: %3.5f ", doneOdometryData[0], doneOdometryData[1], Math.toDegrees(doneOdometryData[2])));
+
+                }
+                else {
+
+                    presentOdometryData[0] = 0;
+                    presentOdometryData[1] = 0;
+                    presentOdometryData[2] = 0;
+
+                    doneOdometryData[0] = 0;
+                    doneOdometryData[1] = 0;
+                    doneOdometryData[2] = 0;
+
+                    Log.i(TAG, String.format("return e_rtn.Pass -- relMoveToObstacleReturnWithoutAvoidance doneOdometryData[0]: %3.5f doneOdometryData[1]: %3.5f doneOdometryData[2]: %3.5f ", doneOdometryData[0], doneOdometryData[1], Math.toDegrees(doneOdometryData[2])));
+
+                }
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                Log.i(TAG, String.format("relMoveToObstacleReturnWithoutAvoidance - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
+                Log.i(TAG, String.format("End -- relMoveToObstacleReturnWithoutAvoidance(float relX, float relY, float relTheta...) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b", relX, relY, relTheta, ACFlag));
+                dbLockBaseWheel();
+                Log.i(TAG, "relMoveToObstacleReturnWithoutAvoidance - dbLockBaseWheel()");               
+                return returnValue;
+
+            }
+
+            /**
+             * Without avoidance, drive the robot to a given translational velocity (vx) and rotational speed (wz) within an interval (time).
+             *
+             * @param vx translational velocity (0.01 m/sec)
+             * @param wz (0.01 rad/sec)
+             * @param time interval for speeding up to the target velocities
+             * @return
+             */
+            @Override
+            public int ctrlBaseVelWithoutAvoidance(float vx, float wz, float time) throws RemoteException {
+
+                Log.i(TAG, String.format("Start -- ctrlBaseVelWithoutAvoidance"));
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.ByPass);
+                Log.i(TAG, String.format("ctrlBaseVelWithoutAvoidance - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.ByPass)"));
+                int returnValue = mMotionAPI.ctrlBaseVelBridge(vx, wz, time);
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                Log.i(TAG, String.format("ctrlBaseVelWithoutAvoidance - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
+                Log.i(TAG, String.format("End -- ctrlBaseVelWithoutAvoidance"));
+                dbLockBaseWheel();
+                Log.i(TAG, "ctrlBaseVelWithoutAvoidance - dbLockBaseWheel()");
+                return returnValue;
+
+            }
+
+            /**
+             * Return base wheel lock status. 
+             *
+             * @return If return true, Base Wheel is locked and vice versa.
+             */
+            @Override
+            public boolean getBaseWheelLockStatus() throws RemoteException {
+             
+                int[] sensorStatus = mMotionAPI.getSensorStatus();
+
+                if ((sensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_R) > 0) {
+                       dbUnlockBaseWheel();             
+                } 
+                
+                if ((sensorStatus[e_Status.CurrentFlag] & e_Status.OL_Wheel_R) > 0 ) {
+                       dbUnlockBaseWheel();
+                }
+ 
+                Cursor cursor = applicationContext.getContentResolver().query(motionUri, new String[]{"id", "baseWheelStatus"}, null, null, null);
+                cursor.moveToPosition(0);
+                boolean returnValue = false;
+
+                String baseWheelStatus = cursor.getString(1);
+                Log.i(TAG, String.format("getBaseWheelLockStatus() value: %s", baseWheelStatus));
+
+                if (baseWheelStatus.equals("lock"))
+                {
+                    returnValue = true;
+                    Log.d(TAG, "getBaseWheelLockStatus() lock");
+                }
+                else if (baseWheelStatus.equals("unlock"))
+                {
+                    returnValue = false; 
+                    Log.d(TAG, "getBaseWheelLockStatus() unlock");
+                } else {
+                    Log.d(TAG, "getBaseWheelLockStatus() nothing");
+                }
+
+                cursor.close();
+                return returnValue;             
             }
         };
     }
@@ -1341,22 +1740,23 @@ public class MotionService extends Service implements SensorEventListener {
         mSensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
         this.registerReceiver(this.batteryInfoReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
 
+        motionUri = Uri.parse(MOTION_CONTENT_URI);
         try {
             robotControlManager.registerFeedbackPacketCallback(robotControlCallback);
             mMotionAPI.setContext(this);
             mMotionAPI.setRobotControlManager(robotControlManager);
             mMotionAPI.setSensorManager(mSensorManager);
+            applicationContext = this.getApplicationContext();
+            getContentResolver().registerContentObserver(motionUri, true, motionContentObserver);
             Log.i(TAG, "--onCreate().RegisterFeedbackPacketCB-->");
         } catch(Exception e) {
             e.printStackTrace();
         }
         // Init Sensor Manager
         mMotionAPI.initSensorManager();
-        // Init Parameter
-        //mMotionAPI.initParameter();
         this.initSensorManager();
         // bind data science service
-//        bindDataScienceService();
+        bindDataScienceService();
         // Register Sensor Manager
         mMotionAPI.sensorManagerRegister();
         this.sensorManagerRegister();
@@ -1402,6 +1802,7 @@ public class MotionService extends Service implements SensorEventListener {
         mSensorManager.unregisterListener(mMotionAPI);
         mServerCallBacks.kill();
         mHandler.removeMessages(MotionAPI.BUMP_SENSOR);
+        getContentResolver().unregisterContentObserver(motionContentObserver);
         unbindDataScienceService();
         super.onDestroy();
     }
@@ -1412,6 +1813,7 @@ public class MotionService extends Service implements SensorEventListener {
         // Activate the obstacle-avoidance and anti-dropping mechanisms for K.L. test
         mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
         mMotionAPI.enableAntiDropping((byte) 5, true);
+        baseWheelStatusChange();
         if(intent.getAction().equals("android.intent.action.MotionService")){
             return mbinder;
         } else if (intent.getAction().equals("android.intent.action.MotionControl")) {
@@ -1451,7 +1853,7 @@ public class MotionService extends Service implements SensorEventListener {
             SensorData[e_Sensor.Odometry_Y] = event.values[1];
             SensorData[e_Sensor.Odometry_Theta] = event.values[2];
          
-//            Log.i(TAG, String.format("Changed -- onSensorChanged Odometry_X: %3.5f Odometry_Y: %3.5f Odometry_Theta: %3.5f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
+           // Log.i(TAG, String.format("Changed -- onSensorChanged Odometry_X: %3.5f Odometry_Y: %3.5f Odometry_Theta: %3.5f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
 
         }
 
@@ -1578,4 +1980,58 @@ public class MotionService extends Service implements SensorEventListener {
         unbindService(mConnection);
         Log.i(TAG,String.format("unbind data science service"));
     }
+
+    private final ContentObserver motionContentObserver = new ContentObserver(new Handler()) {
+        @Override
+        public void onChange(boolean selfChange, Uri uri) {
+ 
+               Log.d(TAG, "motionContentObserver: onChange");
+               baseWheelStatusChange();   
+         }
+     };
+ 
+     public void baseWheelStatusChange() {
+  
+             Cursor cursor = applicationContext.getContentResolver().query(motionUri, new String[]{"id", "baseWheelStatus"}, null, null, null);
+             cursor.moveToPosition(0);
+ 
+             String baseWheelStatus = cursor.getString(1);
+             Log.i(TAG, String.format("baseWheelStatus value: %s", baseWheelStatus));
+ 
+             // baseWheelStatus status change
+             if (baseWheelStatus.equals("lock"))
+             {
+                 Log.d(TAG, "baseWheelStatus lock");
+             }
+             else if (baseWheelStatus.equals("unlock"))
+             {
+                 Log.d(TAG, "baseWheelStatus unlock");
+             } else {
+                 Log.d(TAG, "baseWheelStatus nothing");
+             }
+ 
+             cursor.close();
+     }
+
+     public void dbLockBaseWheel(){
+
+            ContentValues values = new ContentValues();
+            values.put("baseWheelStatus", "lock");
+            String where = "id=?";
+            String[] where_args = {"1"};
+            applicationContext.getContentResolver().update(motionUri, values, where, where_args);           
+            Log.d(TAG, "dbLockBaseWheel()");
+
+     }
+
+     public void dbUnlockBaseWheel(){
+
+            ContentValues values = new ContentValues();
+            values.put("baseWheelStatus", "unlock");
+            String where = "id=?";
+            String[] where_args = {"1"};
+            applicationContext.getContentResolver().update(motionUri, values, where, where_args);
+            Log.d(TAG, "dbUnlockBaseWheel()");
+
+     }
 }

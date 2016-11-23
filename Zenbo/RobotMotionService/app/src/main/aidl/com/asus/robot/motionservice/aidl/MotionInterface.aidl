@@ -101,4 +101,41 @@ interface MotionInterface {
       */ 
      int ctrlBaseVel(in float vx, in float wz, in float time);
 
+     /**
+      *  Without avoidance, drive the base toward a direction in speed control.
+      */
+     int remoteCtrlBaseWithoutAvoidance(in int dir);
+
+     /**
+      *  Without avoidance, drive the base with a relative distance/angle (x, y, theta) in Cartesian coordinate.
+      */
+     int relMoveToWithoutAvoidance(in float relX, in float relY, in float relTheta);
+
+     /**
+      *  Without avoidance, drive the base with a distance/angle/interval (x, y, theta, time) in Cartesian coordinate.
+      */
+     int BasePosCtrlWithoutAvoidance(in float X, in float Y, in float Theta, in float Time);
+
+     /** 
+      *  Without avoidance, drive the base with a distance/angle/speedLevel (x, y, theta, speedLevel) in Cartesian coordinate.
+      */ 
+     int BasePosCtrlSpeedLevelWithoutAvoidance(in float x, in float y, in float thetaRadians, in int speedLevel);
+
+     /** 
+      *  Without avoidance, drive the base with a relative distance/angle (x, y, theta) and report done odometry data in Cartesian coordinate.
+      *  If return e_rtn.Pass, done odometry data is reported as 0.
+      */
+     int relMoveToObstacleReturnWithoutAvoidance(in float relX, in float relY, in float relTheta, out float[] doneOdometryData);
+
+     /** 
+      *  Without avoidance, drive the robot to a given translational velocity (vx) and rotational speed (wz) within an interval (time).
+      */
+     int ctrlBaseVelWithoutAvoidance(in float vx, in float wz, in float time);
+
+     /**
+      *  Return base wheel lock status. If return true, Base Wheel is locked and vice versa.
+      */
+     boolean getBaseWheelLockStatus();
+      
  }
+

@@ -236,15 +236,40 @@ jintArray Java_com_asus_robot_motionservice_control_MotionAPI_NativeGoFromAToB
 }
 
 jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrectedDoorOrientation
-        (JNIEnv *env, jobject thiz, jintArray init, jintArray target, jstring FilePath) {
-        const char* _FilePath = env->GetStringUTFChars(FilePath, NULL);
-        Table = readIn2dData(_FilePath);
+        (JNIEnv *env, jobject thiz, jintArray init, jintArray target, jobjectArray table) {
+       int row = env->GetArrayLength(table);
+       jintArray dim = (jintArray)env->GetObjectArrayElement(table, 0);
+       int col = env->GetArrayLength(dim);
+       int **localArray;
+       localArray = new int*[row];
+       std::vector <std::vector<int> > mArr;
+       // allocate localArray using row
+       for(int i = 0; i < row; i++){
+           std::vector <int> temp;
+           jintArray oneDim = (jintArray)env->GetObjectArrayElement(table, i);
+           jint *element = env->GetIntArrayElements(oneDim, 0);
+           //allocate localArray[i] using len2
+           localArray[i] = new int[col];
+           for(int j=0; j<col; ++j) {
+              localArray[i][j]= element[j];
+              temp.push_back(localArray[i][j]);
+           }
+           mArr.push_back(temp);
+       }
+       Table = mArr;
+       /*
+       for(int i = 0; i < row; i++){
+               delete[] (*(localArray + i));
+           }
+       delete[] localArray;
+       */
         // maybe check map here
         jint *initPose = (jint *) env->GetIntArrayElements(init, 0);
         jint *targetPose = (jint *) env->GetIntArrayElements(target, 0);
         jintArray result = (env)->NewIntArray(3);
         int *Dir = new int[3];
         Dir = getCorrectedDoorOrientation(initPose, targetPose);
+        LOGI("Dir[0]: %d", Dir[0]);
         (env)->SetIntArrayRegion(result, 0, 1 * 3, Dir);
         return result;
 }
@@ -268,13 +293,19 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFr
         jint *element = env->GetIntArrayElements(oneDim, 0);
         //allocate localArray[i] using len2
         localArray[i] = new int[col];
-        for(int j=0; j<col; ++j) {
+        for(int j=0; j<col; j++) {
            localArray[i][j]= element[j];
            temp.push_back(localArray[i][j]);
         }
         mArr.push_back(temp);
     }
     Table = mArr;
+    /*
+    for(int i = 0; i < row; i++){
+        delete[] (*(localArray + i));
+    }
+    delete[] localArray;
+    */
     // Initial pose (xA, yA, thetaA) and target pose (xB, yB, thetaB)
     jint *initPose = (jint *) env->GetIntArrayElements(init, 0);
     jint *targetPose = (jint *) env->GetIntArrayElements(target, 0);

@@ -134,11 +134,9 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
             dir_map[x][y] = 0;
             open_nodes_map[x][y] = 0;
             closed_nodes_map[x][y] = 0;
-            // cout << closed_nodes_map[x][y] << " ";
         }
-        // cout << endl;
     }
-
+    LOGI("Finish fill data");
     // create the start node and push into list of open nodes
     n0 = new node(xStart, yStart, 0, 0);
     n0->updatePriority(xFinish, yFinish);

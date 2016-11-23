@@ -1612,7 +1612,6 @@ public class MotionService extends Service implements SensorEventListener {
             // send request to access map
             requestMapPermission();
         }
-        YuHuiFlag = 1;
         return START_NOT_STICKY;
     }
 

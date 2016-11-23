@@ -49,7 +49,7 @@ public class AstarPathPlanning {
     // Motion control for the neck joint and the wheel base
     // private native int NativeReloadMapFile();                         // Initialization: Load the specific-action file
     private native int[] NativeGoFromAToB2(int initPose[], int targetPose[], String FilePath);
-    private native int[] NativeGetCorrectedDoorOrientation(int initPose[], int targetPose[], String FilePath);
+    private native int[] NativeGetCorrectedDoorOrientation(int initPose[], int targetPose[], int table[][]);
     private native int[] NativeGoFromAToB3(int initPose[], int targetPose[], int table[][]);
 
     private final static float AwayDoorDistance = 0.4f;     // (m)
@@ -184,7 +184,7 @@ public class AstarPathPlanning {
         int[] Start, Target;
         for(int i = 0; i < mArrSection.size(); i++){
 //            FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mArrSection.get(i).session.ID) + "_" + Integer.toString(mArrSection.get(i).submap.ID) + ".bmp";
-            FilePath = Environment.getExternalStorageDirectory() + File.separator + Integer.toString(mArrSection.get(i).session.ID) + "_" + Integer.toString(mArrSection.get(i).submap.ID) + ".bmp";
+//            FilePath = Environment.getExternalStorageDirectory() + File.separator + Integer.toString(mArrSection.get(i).session.ID) + "_" + Integer.toString(mArrSection.get(i).submap.ID) + ".bmp";
             // maybe check points in here
             if (mArrSection.get(i).start.x == 0 || mArrSection.get(i).start.y == 0) {
                 Start = new int[]{ Math.round(mArrSection.get(i).start.x / gridWidth), Math.round(mArrSection.get(i).start.y / gridWidth), Math.round(mArrSection.get(i).start.theta*1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
@@ -197,7 +197,7 @@ public class AstarPathPlanning {
                 Target = new int[]{Math.round(mArrSection.get(i).target.x / gridWidth) - 1, Math.round(mArrSection.get(i).target.y / gridWidth) - 1, Math.round(mArrSection.get(i).target.theta*1000)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
             }
             Log.i(TAG,String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", i, Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
-            result = NativeGetCorrectedDoorOrientation(Start, Target, FilePath);
+            result = NativeGetCorrectedDoorOrientation(Start, Target, UriToMapTable(UriList, mArrSection.get(i).session, mArrSection.get(i).submap));
             if(result[0] < e_rtn.Initial){
                 Log.i(TAG,String.format("Error happened: %d",result[0]));
             }else{
@@ -650,14 +650,14 @@ public class AstarPathPlanning {
         FileInputStream mFileInputStream = new FileInputStream(fd);
         Bitmap mBitmap;
         mBitmap = BitmapFactory.decodeStream(mFileInputStream);
-        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "test.png";
-        File file = new File(FilePath);
-        try {
-            FileOutputStream out = new FileOutputStream(file);
-            mBitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
-        } catch (FileNotFoundException e) {
-            e.printStackTrace();
-        }
+//        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "test.png";
+//        File file = new File(FilePath);
+//        try {
+//            FileOutputStream out = new FileOutputStream(file);
+//            mBitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+//        } catch (FileNotFoundException e) {
+//            e.printStackTrace();
+//        }
         try {
             mFileInputStream.close();
         } catch (IOException e) {

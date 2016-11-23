@@ -484,7 +484,9 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
             Log.i(TAG, String.format("2. Align the caster at %.3f deg in CCW and at %.3f deg in CW, Rotate: %.3f", Math.toDegrees(startAngle), Math.toDegrees(stopAngle), Math.toDegrees(rotateAngle)));
 
             // 4. Move forward a little bit. This one should be done by a coordinate transformation matrix.
+            mControlInterface.setAvoidanceMode(0);
             mControlInterface.relMoveTo((float) (ForwardDist*Math.cos(rotateAngle)), (float) (ForwardDist*Math.sin(rotateAngle)), rotateAngle, 0 );
+            mControlInterface.setAvoidanceMode(1);
             Thread.sleep(500);
             mControlInterface.setBaseVelocity(0.5f);
             Log.i(TAG, String.format("3. Align the caster at (%.3f, %.3f, %.3f) with relMoveTo(%.3f, %.3f, %.3f)", mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]), ForwardDist*Math.cos(rotateAngle), ForwardDist*Math.sin(rotateAngle), Math.toDegrees(rotateAngle)) );

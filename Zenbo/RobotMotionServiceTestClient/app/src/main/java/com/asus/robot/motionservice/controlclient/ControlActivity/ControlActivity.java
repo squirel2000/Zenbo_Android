@@ -180,7 +180,7 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
 
                         case e_Socket.relMoveTo:    // include relMoveTo and BasePosCtrl
                             msgs = String.format("relMoveTo(%.1f, %.1f, %.1f) (m, m, deg)", Float.parseFloat(tokens[1]), Float.parseFloat(tokens[2]), Float.parseFloat(tokens[3]));
-                            mControlInterface.relMoveTo(Float.parseFloat(tokens[1]), Float.parseFloat(tokens[2]), (float) Math.toRadians(Float.parseFloat(tokens[3])), Float.parseFloat(tokens[4]));
+                            mControlInterface.relMoveTo(Float.parseFloat(tokens[1]), Float.parseFloat(tokens[2]), (float) Math.toRadians(Float.parseFloat(tokens[3])), Float.parseFloat(tokens[4]), 1);
                             break;
 
                         case e_Socket.goFromAToB:

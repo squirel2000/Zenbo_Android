@@ -894,9 +894,8 @@ public class MotionService extends Service implements SensorEventListener {
              * @return >0 Pass; <0 Fail
              */
             @Override
-            public int remoteCtrlBase(int dir) throws RemoteException {
-                return mMotionAPI.remoteCtrlBaseBridge(dir);
-
+            public int remoteCtrlBase(int dir, int AvoidMode) throws RemoteException {
+                return mMotionAPI.remoteCtrlBaseBridge(dir, AvoidMode);
             }
 
             /**
@@ -920,8 +919,8 @@ public class MotionService extends Service implements SensorEventListener {
              * @return
              */
             @Override
-            public int ctrlBaseVel(float vx, float wz, float time) throws RemoteException {
-                return mMotionAPI.ctrlBaseVelBridge(vx, wz, time);
+            public int ctrlBaseVel(float vx, float wz, float time, int AvoidMode) throws RemoteException {
+                return mMotionAPI.ctrlBaseVelBridge(vx, wz, time, AvoidMode);
             }
 
 
@@ -964,15 +963,13 @@ public class MotionService extends Service implements SensorEventListener {
              * @return >0 Pass; <0 Fail
              */
             @Override
-            public int relMoveTo(float relX, float relY, float relTheta, float time) throws RemoteException {
-                int result = e_rtn.Initial;
-                if(time == 0){
-                    result = mMotionAPI.relMoveToBridge(relX, relY, relTheta);
+            public int relMoveTo(float relX, float relY, float relTheta, float time, int AvoidMode) throws RemoteException {
+
+                if (time == 0) {
+                    return mMotionAPI.relMoveToBridge(relX, relY, relTheta);
+                } else {
+                    return mMotionAPI.basePosCtrlBridge(relX, relY, relTheta, time, AvoidMode);
                 }
-                else {
-                    result = mMotionAPI.basePosCtrlBridge(relX, relY, relTheta, time);
-                }
-                return result;
             }
 
             /**

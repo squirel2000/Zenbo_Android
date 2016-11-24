@@ -9,6 +9,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.TextView;
@@ -61,12 +62,13 @@ public class Basic_Frag extends Fragment {
     static float VelYaw = 0, VelPitch = 0;
     // remoteCtrlBaseVelYaw
     private static boolean BaseStopFlag, NeckStopFlag, DockingFlag;
+    private static int AvoidMode = 1;
     private final static int dirStop = 0, dirForward = 1, dirBackward = 2, dirTurnLeft = 3, dirTurnRight = 4;
     private View.OnClickListener btnChevronDoubleDownOnClick = new View.OnClickListener() {
         @Override
         public void onClick(View v) {
             try {
-                if (mControlInterface.remoteCtrlBase(dirStop) < 0) {
+                if (mControlInterface.remoteCtrlBase(dirStop, AvoidMode) < 0) {
                     Log.i(TAG, "--remoteBaseCtrl-->Stop Failed!");
                     msgs = String.format("--remoteBaseCtrl-->Stop Failed!");
                     activity.runOnUiThread(updateThread);
@@ -81,7 +83,7 @@ public class Basic_Frag extends Fragment {
         @Override
         public void onClick(View v) {
             try {
-                if (mControlInterface.remoteCtrlBase(dirForward) < 0) {
+                if (mControlInterface.remoteCtrlBase(dirForward, AvoidMode) < 0) {
                     Log.i(TAG, "--remoteBaseCtrl-->Forward Failed!");
                 }
             } catch (RemoteException e) {
@@ -94,7 +96,7 @@ public class Basic_Frag extends Fragment {
         @Override
         public void onClick(View v) {
             try {
-                if (mControlInterface.remoteCtrlBase(dirBackward) < 0) {
+                if (mControlInterface.remoteCtrlBase(dirBackward, AvoidMode) < 0) {
                     Log.i(TAG, "--remoteBaseCtrl-->dirBackward Failed!");
                 }
             } catch (RemoteException e) {
@@ -107,7 +109,7 @@ public class Basic_Frag extends Fragment {
         @Override
         public void onClick(View v) {
             try {
-                if (mControlInterface.remoteCtrlBase(dirTurnLeft) > 0) {
+                if (mControlInterface.remoteCtrlBase(dirTurnLeft, AvoidMode) > 0) {
                     Log.i(TAG, "--remoteBaseCtrl-->dirTurnLeft Failed!");
                 }
             } catch (RemoteException e) {
@@ -120,7 +122,7 @@ public class Basic_Frag extends Fragment {
         @Override
         public void onClick(View v) {
             try {
-                if (mControlInterface.remoteCtrlBase(dirTurnRight) < 0) {
+                if (mControlInterface.remoteCtrlBase(dirTurnRight, AvoidMode) < 0) {
                     Log.i(TAG, "--remoteBaseCtrl-->dirTurnRight Failed!");
                 }
             } catch (RemoteException e) {
@@ -187,9 +189,21 @@ public class Basic_Frag extends Fragment {
         }
     };
 
+    private View.OnClickListener CB_AvoidModeOnClick = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            if (((CheckBox) v).isChecked())
+                AvoidMode = 1;
+            else
+                AvoidMode = 0;
+        }
+    };
+
+
     private TextView mTxtStatusUpdate;
     private ImageButton mBtnArrowLeft, mBtnArrowRight, mBtnArrowUp, mBtnArrowDown, mBtnChevronDoubleDown, mBtnNeckStop, mBtnBaseStop, mBtnReleaseNeck, mBtnReleaseBase;
     private EditText mEdtStopTime;
+    private CheckBox mCB_AvoidMode;
     private void findViews() {
         mTxtStatusUpdate = (TextView) mBasicView.findViewById(R.id.txtModerate_StatusUpdate);
 
@@ -205,6 +219,7 @@ public class Basic_Frag extends Fragment {
         mBtnNeckStop = (ImageButton) mBasicView.findViewById(R.id.btnNeckStop);
         mBtnBaseStop = (ImageButton) mBasicView.findViewById(R.id.btnBaseStop);
         mEdtStopTime = (EditText) mBasicView.findViewById(R.id.edt_stopTime);
+        mCB_AvoidMode = (CheckBox) mBasicView.findViewById(R.id.CB_AvoidMode);
     }
 
     private void setButtonOnClick() {
@@ -219,6 +234,7 @@ public class Basic_Frag extends Fragment {
         mBtnBaseStop.setOnClickListener(btnBaseStopOnclick);
         mBtnReleaseNeck.setOnClickListener(btnReleaseNeckOnClick);
         mBtnReleaseBase.setOnClickListener(btnReleaseBaseOnClick);
+        mCB_AvoidMode.setOnClickListener(CB_AvoidModeOnClick);
     }
 
 }

@@ -331,6 +331,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
         }).start();
     }
 
+    private int AvoidMode = 1;
     private void QTRBaseProcess() {
         new Thread(new Runnable() {
             @Override
@@ -397,7 +398,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                         } else if ( result == e_rtn.FailTimeout || result == e_rtn.ResetStartPoint ) {
                             QTRCount--;
                             mControlInterface.setBaseVelocity(0.3f);
-                            mControlInterface.relMoveTo(-0.1f, 0, (float) Math.toRadians(90), 0);
+                            mControlInterface.relMoveTo(-0.1f, 0, (float) Math.toRadians(90), 0, AvoidMode);
                             Thread.sleep(1000);
                             mControlInterface.resetOdometry( targetPoseA[0], targetPoseB[1], 0 );
                             msgs_QTRBase = String.format("Recover from FailTimeout or ResetStartPoint state at (%.3f, %.3f, 0)", targetPoseA[0], targetPoseB[1]);
@@ -441,12 +442,12 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
              */
             mControlInterface.setBaseVelocity(0.2f);
             // 1. Select the starting point by detecting the rising edge of the DropIR_Flag_B60
-            mControlInterface.ctrlBaseVel(0, RotateSpeed, 1);   // (vx, wz, time) Rotate in CCW
+            mControlInterface.ctrlBaseVel(0, RotateSpeed, 1, 0);                    // (vx, wz, time) Rotate in CCW
             float startAngle = detectEdge_B60(e_Status.DropIR_Flag_B60);           // Find the left side edge in CCW
             enableAntiDropping(false);              // Disable the anti-drop mechanism, and turn around in CW / CCW
 
             // 2. Select the ending point by detecting the falling edge of the DropIR_Flag_B60
-            mControlInterface.ctrlBaseVel(0, -RotateSpeed, 1);     // (vx, wz, time) Rotate in CW
+            mControlInterface.ctrlBaseVel(0, -RotateSpeed, 1, 0);     // (vx, wz, time) Rotate in CW
             Thread.sleep(1500);         // Make sure the rear caster is out of the dropping zone.
             float stopAngle = detectEdge_B60(e_Status.DropIR_Flag_B60);           // Find the left side edge in CCW enableAntiDropping(true);  // Enable the anti-drop mechanism after 500 msec
 
@@ -455,7 +456,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
             Log.i(TAG, String.format("2. Align the caster at %.3f deg in CCW and at %.3f deg in CW, Rotate: %.3f", Math.toDegrees(startAngle), Math.toDegrees(stopAngle), Math.toDegrees(rotateAngle)));
 
             // 4. Move forward a little bit. This one should be done by a coordinate transformation matrix.
-            mControlInterface.relMoveTo((float) (ForwardDist*Math.cos(rotateAngle)), (float) (ForwardDist*Math.sin(rotateAngle)), rotateAngle, 0 );
+            mControlInterface.relMoveTo((float) (ForwardDist*Math.cos(rotateAngle)), (float) (ForwardDist*Math.sin(rotateAngle)), rotateAngle, 0, AvoidMode);
             Thread.sleep(500);
             mControlInterface.setBaseVelocity(0.5f);
             Log.i(TAG, String.format("3. Align the caster at (%.3f, %.3f, %.3f) with relMoveTo(%.3f, %.3f, %.3f)", mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]), ForwardDist*Math.cos(rotateAngle), ForwardDist*Math.sin(rotateAngle), Math.toDegrees(rotateAngle)) );
@@ -564,7 +565,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                 }
                 Count_detectEdge++;
             }
-            mControlInterface.remoteCtrlBase(0);    // Emergency stop
+            mControlInterface.remoteCtrlBase(0, AvoidMode);    // Emergency stop
             Thread.sleep(500);
 
         } catch (InterruptedException e) {
@@ -830,7 +831,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                     msgs = String.format("Start Anti-Dropping Mechanism: (%.3f, %.3f, %.1f, %.1f) ", 3.0f, 0.0f, 0.0f, 0.0f);
                     activity.runOnUiThread(updateThread);
                     mControlInterface.ctrlNeckJoint(0, 1, 0, 1);
-                    int result = mControlInterface.relMoveTo(3, 0, 0, 0);
+                    int result = mControlInterface.relMoveTo(3, 0, 0, 0, 0);
                     mControlInterface.ctrlNeckJoint(0, 1, (float) Math.toRadians(50), 1);    // Let the head face to the user
 //
                     Log.i(TAG, String.format("DropIR Status = %d", result));

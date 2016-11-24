@@ -47,7 +47,7 @@ public class e_rtn {
 
     // Avoid-Obstacle / Anti-drop
     public static final int Avoidance = -46;
-    public static final int AntiDrop = -47;         // This errer will be shown up at "ctrlBasePos" once any drop IR is triggered.
+    public static final int AntiDrop = -47;         // This error will be shown up at "ctrlBasePos" once any drop IR is triggered.
 
     // Speed Level
     public static final int FailOutOfBounds = -56;

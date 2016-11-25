@@ -1363,27 +1363,23 @@ public class MotionService extends Service implements SensorEventListener {
         @Override
         public void onReceive(Context ctxt, Intent intent) {
 
-            String acOrUSB = "";
             int plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED,0);
             int voltage = intent.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0);
 
             switch (plugged) {
                 case BatteryManager.BATTERY_PLUGGED_AC:
-                    acOrUSB = "AC";
                     ACFlag = true;
                     break;
                 case BatteryManager.BATTERY_PLUGGED_USB:
-                    acOrUSB = "USB";
                     ACFlag = false;
                     break;
                 default:
-                    acOrUSB = "None";
                     ACFlag = false;
                     break;
             }
-            Log.i(TAG, String.format("Battery status: %s %b", acOrUSB, ACFlag));
+            Log.i(TAG, String.format("Battery status: %b", ACFlag));
             try {
-                mMotionAPI.requestBatteryInfo(ACFlag, voltage);
+                mMotionAPI.requestHardwareInfo(ACFlag, voltage);
             } catch (RemoteException e) {
                 e.printStackTrace();
             }

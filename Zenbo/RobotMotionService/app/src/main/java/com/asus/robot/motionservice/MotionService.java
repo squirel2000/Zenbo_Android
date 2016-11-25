@@ -26,6 +26,7 @@ import com.asus.robot.motionservice.control.Constant.e_AvoidMode;
 import com.asus.robot.motionservice.control.Constant.e_MotorNo;
 import com.asus.robot.motionservice.control.Constant.e_Sensor;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
+import com.asus.robot.motionservice.control.Constant.e_BumpingStatus;
 import com.asus.robot.motionservice.control.MotionAPI;
 import com.asus.robot.motionservice.aidl.ICallBack;
 import com.asus.robot.motionservice.aidl.MotionControl;
@@ -322,14 +323,8 @@ public class MotionService extends Service implements SensorEventListener {
 
                 Log.i(TAG, String.format("Start -- trackUser(float cvYawAngle, float cvPitchAngle) cvYawAngle: %3.5f cvPitchAngle: %3.5f ACFlag: %b ", cvYawAngle, cvPitchAngle, ACFlag));
 
-                if (ACFlag == true)
-                {
-                    Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
-                    return e_rtn.FailBatteryPluggedAC;
-                }
+                return mMotionAPI.trackUserBridge(cvYawAngle, cvPitchAngle, ACFlag);
 
-                Log.i(TAG, String.format("End -- trackUser(float cvYawAngle, float cvPitchAngle) cvYawAngle: %3.5f cvPitchAngle: %3.5f ACFlag: %b", cvYawAngle, cvPitchAngle, ACFlag));
-                return mMotionAPI.trackUserBridge(cvYawAngle, cvPitchAngle);
             }
 
             /**
@@ -1069,7 +1064,7 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int trackUser(float cvYawAngle, float cvPitchAngle) throws RemoteException {
-                return mMotionAPI.trackUserBridge(cvYawAngle, cvPitchAngle);
+                return mMotionAPI.trackUserBridge(cvYawAngle, cvPitchAngle, ACFlag);
             }
 
             /**
@@ -1361,7 +1356,7 @@ public class MotionService extends Service implements SensorEventListener {
         //mMotionAPI.initParameter();
         this.initSensorManager();
         // bind data science service
-        bindDataScienceService();
+//        bindDataScienceService();
         // Register Sensor Manager
         mMotionAPI.sensorManagerRegister();
         this.sensorManagerRegister();
@@ -1537,21 +1532,19 @@ public class MotionService extends Service implements SensorEventListener {
         @Override
         public void reportDetectionStatus(int detectionStatus) throws RemoteException {
             // Log.d(TAG, "Detection Status: " + detectionStatus);
-
+            if(mMotionAPI.DataScienceDetectionStatus == e_BumpingStatus.Nothing){
+                mMotionAPI.DataScienceDetectionStatus = detectionStatus;
+            }
             switch (detectionStatus) {
-                // Trapping
-                case 1:
+                case e_BumpingStatus.Trapping:
                     Log.i(TAG, String.format("Detection Status: Trapping!"));
-                    mMotionAPI.DataScienceDetectionStatus = detectionStatus;
                     break;
-                // Bumping
-                case 2:
+                case e_BumpingStatus.Bumping:
                     Log.i(TAG, String.format("Detection Status: Bumping!"));
                     // TY Turn off the bumping detection for testing
                     mMotionAPI.DataScienceDetectionStatus = 3;    // mMotionAPI.DataScienceDetectionStatus = detectionStatus;
                     break;
-                // Nothing
-                case 3:
+                case e_BumpingStatus.Nothing:
                     // Log.i(TAG, String.format("Detection Status: Nothing!"));
                     break;
                 default:

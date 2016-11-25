@@ -34,4 +34,18 @@ public class MotionUtil {
     }
 
 
+    public float Donut(float x, float Min, float Max) {
+        if ( x>Max ) {
+            return Max;
+        }  else if ( x<Min && x>0) {
+            return Min;
+        } else if ( x<0 && x>-Min) {
+            return -Min;
+        }  else if ( x<=-Max ) {
+            return -Max;
+        } else {    // ( x<=Upper && x>=Lower) || ( x<=-Lower && x>=-Upper) || x==0
+            return x;
+        }
+    }
+
 }

@@ -62,7 +62,7 @@ public class MotionService extends Service implements SensorEventListener {
 
     private final static String TAG = "MotionService";
     private static Uri motionUri;
-    private static final String MOTION_CONTENT_URI = "content://com.asus.robot.motionservice.MotionContentProvider/motion";
+    private static final String MOTION_CONTENT_URI = "content://com.asus.robot.motionservice/motionbasewheelstatus";
     private static Context applicationContext;
     MotionAPI mMotionAPI = new MotionAPI();
     final RemoteCallbackList<ICallBack> mServerCallBacks = new RemoteCallbackList<ICallBack>();
@@ -141,6 +141,8 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int Stop(int motorNo, float stopTime) throws RemoteException {
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                Log.i(TAG, String.format("Stop - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
                 int returnValue = mMotionAPI.StopBridge(motorNo, stopTime);
                 if (motorNo == 4) { dbLockBaseWheel();  Log.i(TAG, "Stop - dbLockBaseWheel()");  }
                 if (motorNo == -4) { dbUnlockBaseWheel(); Log.i(TAG, "Stop - dbUnlockBaseWheel()");  }
@@ -282,6 +284,8 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public int relMoveToPolar(float relRho, float relAlpha, float relBeta) {
 
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                Log.i(TAG, String.format("relMoveToPolar - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
                 Log.i(TAG, String.format("Start -- relMoveToPolar(float relRho, float relAlpha, float relBeta) relRho: %3.5f relAlpha: %3.5f relBeta: %3.5f ACFlag: %b", relRho, relAlpha, relBeta, ACFlag));
 
                 if (ACFlag == true)
@@ -310,6 +314,8 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int goFromAToB(float ixA,float iyA, float ithetaA, float ixB, float iyB, float ithetaB) throws RemoteException {
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                Log.i(TAG, String.format("goFromAToB - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
                 firstLaunch();
                 Log.i(TAG, String.format("Start -- goFromAToB(float ixA, float iyA, float ithetaA, float ixB, float iyB, float ithetaB)"));
                 Log.i(TAG, String.format("ixA: %3.5f iyA: %3.5f ithetaA: %3.5f ixB: %3.5f iyB: %3.5f ithetaB: %3.5f ACFlag: %b", ixA , iyA, ithetaA, ixB, iyB, ithetaB, ACFlag));
@@ -351,6 +357,8 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public int trackUser(float cvYawAngle, float cvPitchAngle) throws RemoteException {
 
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                Log.i(TAG, String.format("trackUser - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
                 Log.i(TAG, String.format("Start -- trackUser(float cvYawAngle, float cvPitchAngle) cvYawAngle: %3.5f cvPitchAngle: %3.5f ACFlag: %b ", cvYawAngle, cvPitchAngle, ACFlag));
 
                 //if (ACFlag == true)
@@ -377,6 +385,8 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public int followUser(float cvYawAngle, float cvPitchAngle, float cvRadius) throws RemoteException {
 
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                Log.i(TAG, String.format("followUser  - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
                 Log.i(TAG, String.format("Start -- followUser(float cvYawAngle, float cvPitchAngle, float cvRadius)"));
                 Log.i(TAG, String.format("cvYawAngle: %3.5f cvPitchAngle: %3.5f cvRadius: %3.5f ACFlag: %b", cvYawAngle, cvPitchAngle, cvRadius, ACFlag));
 
@@ -389,7 +399,10 @@ public class MotionService extends Service implements SensorEventListener {
                 Log.i(TAG, String.format("End -- followUser(float cvYawAngle, float cvPitchAngle, float cvRadius)"));
                 Log.i(TAG, String.format("cvYawAngle: %3.5f cvPitchAngle: %3.5f cvRadius: %3.5f ACFlag: %b", cvYawAngle, cvPitchAngle, cvRadius, ACFlag));
 
-                return mMotionAPI.followUserBridge(cvYawAngle, cvPitchAngle, cvRadius);
+                int returnValue = mMotionAPI.followUserBridge(cvYawAngle, cvPitchAngle, cvRadius);
+                dbLockBaseWheel();
+                Log.i(TAG, "followUser - dbLockBaseWheel()");
+                return returnValue;
             }
 
             /**
@@ -752,6 +765,8 @@ public class MotionService extends Service implements SensorEventListener {
 
             @Override
             public int performPredefinedAction(int ItemNo) throws RemoteException {
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                Log.i(TAG, String.format("performPredefinedAction - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
                 Log.i(TAG, String.format("performPredefinedAction(int ItemNo): ItemNo = %d ACFlag = %b", ItemNo, ACFlag));
                 int returnValue = mMotionAPI.controlSpecificActionBridge(ItemNo, ACFlag);
                 dbLockBaseWheel();
@@ -772,6 +787,8 @@ public class MotionService extends Service implements SensorEventListener {
 
             @Override
             public int absMoveTo(float absX, float absY, float absTheta, float Time) throws RemoteException {
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                Log.i(TAG, String.format("absMoveTo - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
                 Log.i(TAG, String.format("absMoveTo(float absX, float absY, float absTheta, float Time): %3.5f %3.5f %3.5f %3.5f", absX, absY, absTheta, Time));
                 int returnValue = mMotionAPI.absMoveToBridge(absX, absY, absTheta,Time);
                 dbLockBaseWheel();
@@ -864,6 +881,8 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
+                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                Log.i(TAG, String.format("goFromAToBSubmap - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
                 firstLaunch();
                 dbLockBaseWheel();
                 Log.i(TAG, "goFromAToBSubmap - dbLockBaseWheel()");
@@ -902,8 +921,10 @@ public class MotionService extends Service implements SensorEventListener {
                 mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.ByPass);
                 Log.i(TAG, String.format("remoteCtrlBaseWithoutAvoidance - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.ByPass)")); 
                 int returnValue = mMotionAPI.remoteCtrlBaseBridge(dir);
+                if ( (MotionAPI.vx == 0) && ( MotionAPI.wz == 0 ) ) {
                 mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
                 Log.i(TAG, String.format("remoteCtrlBaseWithoutAvoidance - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
+                }
                 Log.i(TAG, String.format("End -- remoteCtrlBaseWithoutAvoidance"));
                 dbLockBaseWheel();
                 Log.i(TAG, "remoteCtrlBaseWithoutAvoidance - dbLockBaseWheel()");

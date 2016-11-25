@@ -123,7 +123,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private short[] dataLength =    {4,     1,  1,  1,  1,  1,  1,  1,  1,  1,  1};
 
     // Mobile base remote control
-    static float VelYaw = 0, VelPitch = 0, vx = 0, wz = 0;
+    public static float VelYaw = 0, VelPitch = 0, vx = 0, wz = 0;
     public final static int Release = -1, Stop = 0, Forward = 1, Backward = 2, TurnLeft = 3, TurnRight = 4;
 
     // Request feedback sensor RAW data type

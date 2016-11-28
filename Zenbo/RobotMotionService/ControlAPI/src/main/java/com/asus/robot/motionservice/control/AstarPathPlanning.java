@@ -153,7 +153,8 @@ public class AstarPathPlanning {
             }
             //Modified arrSection here
             arrSection = getCorrectedDoorOrientation(arrSection);
-            result = calculateRelSegPath(arrSection);
+            if(arrSection == null) result = e_rtn.CheckDoorLabel;
+            else result = calculateRelSegPath(arrSection);
         }
 
         return result;
@@ -198,6 +199,7 @@ public class AstarPathPlanning {
             result = NativeGetCorrectedDoorOrientation(Start, Target, UriToMapTable(UriList, mArrSection.get(i).session, mArrSection.get(i).submap));
             if(result[0] < e_rtn.Initial){
                 Log.i(TAG,String.format("Error happened: %d",result[0]));
+                break;
             }else{
                 if(result[1] != 1 && i > 0){
                     mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta + Math.PI);
@@ -215,7 +217,11 @@ public class AstarPathPlanning {
                 }
             }
         }
-        return mArrSection;
+        if(result[0] < e_rtn.Initial ){
+            return null;
+        }else{
+            return mArrSection;
+        }
     }
 
 	

@@ -9,6 +9,7 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Message;
@@ -29,6 +30,7 @@ import com.asus.robot.motionservice.control.Constant.e_rtn;
 import com.asus.robot.motionservice.control.Constant.e_BumpingStatus;
 import com.asus.robot.motionservice.control.Constant.e_Status;
 import com.asus.robot.motionservice.control.MotionAPI;
+import com.asus.robot.motionservice.control.AstarPathPlanning;
 import com.asus.robot.motionservice.aidl.ICallBack;
 import com.asus.robot.motionservice.aidl.MotionControl;
 import com.asus.robot.motionservice.aidl.MotionInterface;
@@ -46,6 +48,13 @@ import android.database.ContentObserver;
 import android.content.ContentResolver;
 import android.database.Cursor;
 import android.content.ContentValues;
+
+import java.io.File;
+import java.io.FileDescriptor;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.util.ArrayList;
+
 
 /**
  * Input data unit table:
@@ -1445,6 +1454,9 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB, boolean execute) throws RemoteException {
                 firstLaunch();
+                Log.i(TAG,String.format("goFromAToBSubmap"));
+                requestMapPermission();
+                Log.i(TAG,String.format("after requestMapPermission"));
                 int result = mMotionAPI.goFromAToBSubmapBridge(SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB, execute);
                 return result;
             }
@@ -1751,13 +1763,13 @@ public class MotionService extends Service implements SensorEventListener {
     public void onCreate() {
         super.onCreate();
         // firstLaunch();
+//        requestMapPermission();
         Log.i(TAG, "--onCreate()-->");
         mHandler.sendEmptyMessage(MotionAPI.BUMP_SENSOR);
         // noinspection ResourceType
         robotControlManager = (RobotControlManager) getSystemService(Context.ROBOTCONTROL_SERVICE);
         mSensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
         this.registerReceiver(this.batteryInfoReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-
         motionUri = Uri.parse(MOTION_CONTENT_URI);
         try {
             robotControlManager.registerFeedbackPacketCallback(robotControlCallback);
@@ -1832,6 +1844,7 @@ public class MotionService extends Service implements SensorEventListener {
         mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
         mMotionAPI.enableAntiDropping((byte) 5, true);
         baseWheelStatusChange();
+
         if(intent.getAction().equals("android.intent.action.MotionService")){
             return mbinder;
         } else if (intent.getAction().equals("android.intent.action.MotionControl")) {
@@ -2042,7 +2055,7 @@ public class MotionService extends Service implements SensorEventListener {
 
      }
 
-     public void dbUnlockBaseWheel(){
+    public void dbUnlockBaseWheel(){
 
             ContentValues values = new ContentValues();
             values.put("baseWheelStatus", "unlock");
@@ -2051,5 +2064,47 @@ public class MotionService extends Service implements SensorEventListener {
             applicationContext.getContentResolver().update(motionUri, values, where, where_args);
             Log.d(TAG, "dbUnlockBaseWheel()");
 
-     }
+    }
+	 
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+
+        Log.i(TAG,String.format("Connect to Sampling"));
+        if(intent.getAction() != null){
+            switch(intent.getAction()){
+                case "REPLY_MAP_PERMISSION":
+                    getMapPermission(intent);
+            }
+        }else {
+            // send request to access map
+            requestMapPermission();
+        }
+        return START_NOT_STICKY;
+    }
+
+
+    private void requestMapPermission(){
+        Log.i(TAG,String.format("requestMapPermission !"));
+        Intent requestFileIntent = new Intent();
+        requestFileIntent.setComponent(new ComponentName("com.asus.robotframework.sampling",
+                "com.asus.robotframework.sampling.sampling"));
+        requestFileIntent.setAction("REQUEST_MAP");
+        Bundle bundle = new Bundle();
+        bundle.putString("PACKAGENAME", "com.asus.robot.motionservice");
+        bundle.putString("CLASSNAME", "com.asus.robot.motionservice.MotionService");
+        bundle.putString("TYPE","Service");
+        requestFileIntent.putExtras(bundle);
+        startService(requestFileIntent);
+        try {
+            Thread.sleep(100);
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void getMapPermission(Intent intent) {
+        ArrayList<Uri> maps = intent.getParcelableArrayListExtra("Maps");
+        Log.i(TAG,String.format("maps: %s", maps.get(0)));
+        mMotionAPI.sendMapToAstarPathPlanning(maps);
+    }
 }

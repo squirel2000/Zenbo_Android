@@ -6,6 +6,7 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.net.Uri;
 import android.os.Environment;
 import android.os.RemoteException;
 import android.util.Log;
@@ -2213,6 +2214,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
         }
         DataScienceDetectionStatus = e_BumpingStatus.Nothing;
         Log.i(TAG,String.format("Clear all wheel protection flag"));
+    }
+
+    public void sendMapToAstarPathPlanning(ArrayList<Uri> uri){
+        mAstarPathPlanning.setUriList(uri);
     }
 
     /**

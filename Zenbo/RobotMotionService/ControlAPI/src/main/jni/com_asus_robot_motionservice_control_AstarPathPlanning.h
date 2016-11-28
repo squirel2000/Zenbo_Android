@@ -26,10 +26,18 @@ JNIEXPORT jintArray JNICALL Java_com_asus_robot_motionservice_control_AstarPathP
 /*
  * Class:     com_asus_robot_motionservice_control_AstarPathPlanning
  * Method:    NativeGetCorrectedDoorOrientation
- * Signature: ([I[ILjava/lang/String;)[I
+ * Signature: ([I[I[[I)[I
  */
 JNIEXPORT jintArray JNICALL Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrectedDoorOrientation
-  (JNIEnv *, jobject, jintArray, jintArray, jstring);
+  (JNIEnv *, jobject, jintArray, jintArray, jobjectArray);
+
+/*
+ * Class:     com_asus_robot_motionservice_control_AstarPathPlanning
+ * Method:    NativeGoFromAToB3
+ * Signature: ([I[I[[I)[I
+ */
+JNIEXPORT jintArray JNICALL Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFromAToB3
+  (JNIEnv *, jobject, jintArray, jintArray, jobjectArray);
 
 #ifdef __cplusplus
 }

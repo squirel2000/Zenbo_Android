@@ -1657,17 +1657,12 @@ public class MotionService extends Service implements SensorEventListener {
         // noinspection ResourceType
         robotControlManager = (RobotControlManager) getSystemService(Context.ROBOTCONTROL_SERVICE);
         mSensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
-<<<<<<< HEAD
-        this.registerReceiver(this.batteryInfoReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-=======
         IntentFilter chargingServiceIntentFilter = new IntentFilter();
         chargingServiceIntentFilter.addAction("com.asus.robotframework.charging.action.UNKNOWN");
         chargingServiceIntentFilter.addAction("com.asus.robotframework.charging.action.CHARGING");
         chargingServiceIntentFilter.addAction("com.asus.robotframework.charging.action.NO_CHARGING");
         this.registerReceiver(this.chargingServiceInfoReceiver, chargingServiceIntentFilter);
-
         motionUri = Uri.parse(MOTION_CONTENT_URI);
->>>>>>> master
         try {
             robotControlManager.registerFeedbackPacketCallback(robotControlCallback);
             mMotionAPI.setContext(this);
@@ -1743,11 +1738,7 @@ public class MotionService extends Service implements SensorEventListener {
         // Activate the obstacle-avoidance and anti-dropping mechanisms for K.L. test
         mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
         mMotionAPI.enableAntiDropping((byte) 5, true);
-<<<<<<< HEAD
-
-=======
         baseWheelStatusChange();
->>>>>>> master
         if(intent.getAction().equals("android.intent.action.MotionService")){
             return mbinder;
         } else if (intent.getAction().equals("android.intent.action.MotionControl")) {
@@ -1915,8 +1906,6 @@ public class MotionService extends Service implements SensorEventListener {
         Log.i(TAG,String.format("unbind data science service"));
     }
 
-<<<<<<< HEAD
-=======
     private final ContentObserver motionContentObserver = new ContentObserver(new Handler()) {
         @Override
         public void onChange(boolean selfChange, Uri uri) {
@@ -1970,8 +1959,7 @@ public class MotionService extends Service implements SensorEventListener {
             Log.d(TAG, "dbUnlockBaseWheel()");
 
     }
-	 
->>>>>>> master
+
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
 

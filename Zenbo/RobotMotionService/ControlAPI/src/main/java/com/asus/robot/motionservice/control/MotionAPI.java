@@ -180,7 +180,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     static final int BatteryThreshold = 100; //100mV
 
     // foFromAToB debug flag
-    private boolean LogOn = false;
+    private boolean LogOdometryOn = false;
     private long timeStamp_Debug = 0;
     public int map_session = 0;
     public int map_submap = 0;
@@ -749,7 +749,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         Pose2D PoseB = new Pose2D(ixB, iyB, ithetaB);
         mAstarPathPlanning.setAstarPathPlanning(new SessionID(iSessionA), new SubmapID(iSubmapA), PoseA, new SessionID(iSessionB), new SubmapID(iSubmapB), PoseB);
         int result = e_rtn.Initial;
-        LogOn = true;
+        LogOdometryOn = true;
         while ( result == e_rtn.Initial || result == e_rtn.FailObstacle ) {
             result = mAstarPathPlanning.calculatePathFromAToB();
             if ( result>e_rtn.Initial ) {
@@ -769,7 +769,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
                         if ( sendCommand(relMoveTo(Volume, (short) index, mInterPose, AvoidMode)) > 0 ) {
                             Log.i(TAG,String.format("RelSegPath index: %d", index));
-                            if(index > 5) getRobotLocation(RelSegPath, index);
+                            if(index > 6) getRobotLocation(RelSegPath, index);
                             result = checkLocomotionBuffer();
                             Log.i(TAG, String.format("result: %d", result));
                             if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70) {
@@ -811,7 +811,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         }
         Log.i(TAG, String.format("goFromAToBSubmap result: %d", result));
         Log.i(TAG, String.format("goFromAToBSubmap Odometry after action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
-        LogOn = false;
+        LogOdometryOn = false;
         return result;
     }
 
@@ -1905,7 +1905,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     private int checkLocomotionStatus(List<Path2D> arrayList) {
         int status = e_rtn.Initial, count = 0;
-
         do {
             try {
                 Log.i(TAG,String.format("DataScienceDetectionStatus: %d", DataScienceDetectionStatus));
@@ -1978,8 +1977,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
         int runIndex = index - bufIndex; // executed command index in MCU
         if(arrayList.get(runIndex).submapID != arrayList.get(runIndex - 1).submapID) {
             // To do
-        }
+            map_session = arrayList.get(runIndex).sessionID;
+            map_submap = arrayList.get(runIndex).submapID;
+            Log.i(TAG,String.format("checkLocomotionBuffer: Robot pass through the door from %d_%d.bmp to %d_%d.bmp", arrayList.get(runIndex - 1).sessionID ,arrayList.get(runIndex - 1).submapID, arrayList.get(runIndex).sessionID, arrayList.get(runIndex).submapID));
 
+        }
     }
 
     private void getRobotLocation(List<Path2D> arrayList){
@@ -1987,6 +1989,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
         int volume = arrayList.size();
         if(arrayList.get(volume - bufIndex).submapID != arrayList.get(volume - bufIndex - 1).submapID){
             // To do
+            map_session = arrayList.get(volume - bufIndex).sessionID;
+            map_submap = arrayList.get(volume - bufIndex).submapID;
+            Log.i(TAG,String.format("checkLocomotionStatus: Robot pass through the door from %d_%d.bmp to %d_%d.bmp", arrayList.get(volume - bufIndex - 1).sessionID ,arrayList.get(volume - bufIndex - 1).submapID, arrayList.get(volume - bufIndex).sessionID, arrayList.get(volume - bufIndex).submapID));
         }
     }
 
@@ -2585,7 +2590,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             SensorData[e_Sensor.AvoidTarget_Y] = event.values[1];
         }
         // Justin debug
-        if (LogOn) {
+        if (LogOdometryOn) {
             if (System.currentTimeMillis() - timeStamp_Debug > 1000) {
                 timeStamp_Debug = System.currentTimeMillis();
                 Log.i(TAG, String.format("Changed -- onSensorChanged Odometry_X: %3.3f Odometry_Y: %3.3f Odometry_Theta: %3.3f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));

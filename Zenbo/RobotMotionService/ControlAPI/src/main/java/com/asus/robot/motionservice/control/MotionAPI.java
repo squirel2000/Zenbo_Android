@@ -2274,42 +2274,39 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     private void clearNeckProtectionFlag(){
-        int CmdSize = 10;
-        int CmdID = e_CmdID.Vendor;
-        for(int i = 0; i < 3; i++){
-            byte[] CmdData = {0, 3, 0, 1, 2, (byte)i, 3, 0, 0, 0};
-            try {
-                directSendBridge(CmdID, CmdSize, CmdData);
-            } catch (RemoteException e) {
-                e.printStackTrace();
+        if((SensorStatus[e_Status.CurrentFlag] & 0x33) > 0){
+            int CmdSize = 10;
+            int CmdID = e_CmdID.Vendor;
+            for(int i = 0; i < 3; i++){
+                byte[] CmdData = {0, 3, 0, 1, 2, (byte)i, 3, 0, 0, 0};
+                try {
+                    directSendBridge(CmdID, CmdSize, CmdData);
+                } catch (RemoteException e) {
+                    e.printStackTrace();
+                }
             }
+            Log.i(TAG,String.format("Clear all neck protection flag"));
         }
-        Log.i(TAG,String.format("Clear all neck protection flag"));
     }
 
     private void clearWheelProtectionFlag(){
-        int CmdSize = 10;
-        int CmdID = e_CmdID.Vendor;
-        for(int i = 0; i < 3; i++){
-            byte[] CmdData = {0, 3, 0, 1, 2, (byte)i, 12, 0, 0, 0};
-            try {
-                directSendBridge(CmdID, CmdSize, CmdData);
-            } catch (RemoteException e) {
-                e.printStackTrace();
+        if((SensorStatus[e_Status.CurrentFlag] & 0xCC) > 0){
+            int CmdSize = 10;
+            int CmdID = e_CmdID.Vendor;
+            for(int i = 0; i < 3; i++){
+                byte[] CmdData = {0, 3, 0, 1, 2, (byte)i, 12, 0, 0, 0};
+                try {
+                    directSendBridge(CmdID, CmdSize, CmdData);
+                } catch (RemoteException e) {
+                    e.printStackTrace();
+                }
             }
+            Log.i(TAG,String.format("Clear all wheel protection flag"));
         }
-        Log.i(TAG,String.format("Clear all wheel protection flag"));
     }
 
     public void sendMapToAstarPathPlanning(ArrayList<Uri> uri){
         mAstarPathPlanning.setUriList(uri);
-    }
-
-    private void acquireRobotInWhichMap(ArrayList<Path2D> arrayList){
-        int Volume = arrayList.size();
-        if(Volume < 5){
-
-        }
     }
 
     /**

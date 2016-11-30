@@ -67,5 +67,5 @@ interface MotionControl {
     int setTaskSpaceVel(in float Vel, in float Omega, in float Time);
     String getVersionNO();
     int setBaseTurningCoeff(in float velocity, in float omega);
-
+    boolean enableDataScienceService(in boolean EnableSwitch);
  }

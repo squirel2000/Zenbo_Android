@@ -124,6 +124,8 @@ public class MotionService extends Service implements SensorEventListener {
     // public enum NeckCtrlSpeedLevel { SLOW, MEDIUM, FAST }
     // public enum BaseMoveSpeedLevel { SLOWEST, VERY_SLOW, SLOW, MEDIUM, FAST, VERY_FAST, FASTEST }
 
+    // diable data science detection
+    private boolean DataScienceOn = true;
     private final MotionInterface.Stub mbinder;
     {
         mbinder = new MotionInterface.Stub() {
@@ -1568,6 +1570,12 @@ public class MotionService extends Service implements SensorEventListener {
                 return mMotionAPI.setBaseTurningCoeffBridge(velocity, omega);
             }
 
+            @Override
+            public boolean enableDataScienceService(boolean EnableSwitch) throws RemoteException {
+                DataScienceOn = EnableSwitch;
+                return DataScienceOn;
+            }
+
             /**
              * Set the tempo of the specific action
              * @param tempo if tempo smaller than 1, Zenbo will do specific action fast.
@@ -1678,7 +1686,7 @@ public class MotionService extends Service implements SensorEventListener {
         //mMotionAPI.initParameter();
         this.initSensorManager();
         // bind data science service
-//        bindDataScienceService();
+        bindDataScienceService();
         // Register Sensor Manager
         mMotionAPI.sensorManagerRegister();
         this.sensorManagerRegister();
@@ -1855,7 +1863,8 @@ public class MotionService extends Service implements SensorEventListener {
         @Override
         public void reportDetectionStatus(int detectionStatus) throws RemoteException {
             // Log.d(TAG, "Detection Status: " + detectionStatus);
-            if(mMotionAPI.DataScienceDetectionStatus == e_BumpingStatus.Nothing){
+            if(mMotionAPI.DataScienceDetectionStatus == e_BumpingStatus.Nothing && DataScienceOn){
+//                Log.i(TAG,String.format("DataScience On!"));
                 mMotionAPI.DataScienceDetectionStatus = detectionStatus;
             }
             switch (detectionStatus) {

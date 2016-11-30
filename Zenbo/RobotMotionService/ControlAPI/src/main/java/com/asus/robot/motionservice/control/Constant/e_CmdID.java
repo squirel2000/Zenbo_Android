@@ -30,4 +30,6 @@ public class e_CmdID {
     public final static short Vendor = 0x25;
 
     public final static short RequestBatteryInfo = 0x33;
+
+    public final static short DockingChargerCtrl = 0x50;
 }

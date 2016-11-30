@@ -49,6 +49,7 @@ public class e_MCUIndex {
     public static final int PWM_Pitch = 42;
     public static final int PWM_LeftWheel = 43;
     public static final int PWM_RightWheel = 44;
+    public static final int DropIRInfo = 45;
 
 
 

@@ -395,12 +395,12 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
 
 
     // remoteCtrlBase
-    private final static int dirStop = 0, dirForward = 1, dirBackward = 2, dirTurnLeft = 3, dirTurnRight = 4;
+    private final static int dirStop = 0, dirForward = 1, dirBackward = 2, dirTurnLeft = 3, dirTurnRight = 4, AvoidMode = 1;
     private View.OnClickListener btnChevronDoubleDownOnClick = new View.OnClickListener() {
         @Override
         public void onClick(View v) {
             try {
-                if (mControlInterface.remoteCtrlBase(dirStop) < 0) {
+                if (mControlInterface.remoteCtrlBase(dirStop, AvoidMode) < 0) {
                     Log.i(TAG, "--remoteBaseCtrl-->Stop Failed!");
                 }
             } catch (RemoteException e) {
@@ -413,7 +413,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
         @Override
         public void onClick(View v) {
             try {
-                if (mControlInterface.remoteCtrlBase(dirForward) < 0) {
+                if (mControlInterface.remoteCtrlBase(dirForward, AvoidMode) < 0) {
                     Log.i(TAG, "--remoteBaseCtrl-->Forward Failed!");
                 }
             } catch (RemoteException e) {
@@ -426,7 +426,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
         @Override
         public void onClick(View v) {
             try {
-                if (mControlInterface.remoteCtrlBase(dirBackward) < 0) {
+                if (mControlInterface.remoteCtrlBase(dirBackward, AvoidMode) < 0) {
                     Log.i(TAG, "--remoteBaseCtrl-->dirBackward Failed!");
                 }
             } catch (RemoteException e) {
@@ -439,7 +439,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
         @Override
         public void onClick(View v) {
             try {
-                if (mControlInterface.remoteCtrlBase(dirTurnLeft) > 0) {
+                if (mControlInterface.remoteCtrlBase(dirTurnLeft, AvoidMode) > 0) {
                     Log.i(TAG, "--remoteBaseCtrl-->dirTurnLeft Failed!");
                 }
             } catch (RemoteException e) {
@@ -452,7 +452,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
         @Override
         public void onClick(View v) {
             try {
-                if (mControlInterface.remoteCtrlBase(dirTurnRight) < 0) {
+                if (mControlInterface.remoteCtrlBase(dirTurnRight, AvoidMode) < 0) {
                     Log.i(TAG, "--remoteBaseCtrl-->dirTurnRight Failed!");
                 }
             } catch (RemoteException e) {
@@ -561,7 +561,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                 public void run() {
                     Log.i(TAG, String.format("before action"));
                     try {
-                        mControlInterface.relMoveTo(iRelX, iRelY, iRelTheta, iRelTime);
+                        mControlInterface.relMoveTo(iRelX, iRelY, iRelTheta, iRelTime, AvoidMode);
                         Log.i(TAG, String.format("relMoveTo(%3.1f, %3.1f, %3.1f, %3.1f)", iRelX, iRelY, Math.toDegrees(iRelTheta), iRelTime));
                     } catch (RemoteException e) {
                         e.printStackTrace();
@@ -630,7 +630,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                 @Override
                 public void run() {
                     try {
-                        mControlInterface.relMoveTo(iRelX, iRelY, iRelTheta, 0);
+                        mControlInterface.relMoveTo(iRelX, iRelY, iRelTheta, 0, AvoidMode);
                         Log.i(TAG, String.format("relMoveTo(%3.1f, %3.1f, %3.1f)", iRelX, iRelY, Math.toDegrees(iRelTheta)));
                     } catch (RemoteException e) {
                         e.printStackTrace();
@@ -865,7 +865,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                 @Override
                 public void run() {
                     try {
-                        int rtnAutoFrame = mControlInterface.relMoveTo(iRelX, iRelY, iRelTheta, 0);
+                        int rtnAutoFrame = mControlInterface.relMoveTo(iRelX, iRelY, iRelTheta, 0, AvoidMode);
                         Log.i(TAG, String.format("AutoFrame(%f, %f, %f)", iRelX, iRelY, Math.toDegrees(iRelTheta)));
                     } catch (RemoteException e) {
                         e.printStackTrace();
@@ -1007,7 +1007,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                         switch (Status) {
                             case 0:
                                 try {
-                                    mControlInterface.relMoveTo(1.5f, 0, 0, 0);
+                                    mControlInterface.relMoveTo(1.5f, 0, 0, 0, AvoidMode);
                                     Thread.sleep(1500);
                                 } catch (RemoteException e) {
                                     e.printStackTrace();
@@ -1018,7 +1018,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                                 break;
                             case 1:
                                 try {
-                                    mControlInterface.relMoveTo(0, 0, (float) Math.toRadians(-90), 0);
+                                    mControlInterface.relMoveTo(0, 0, (float) Math.toRadians(-90), 0, AvoidMode);
                                     Thread.sleep(1500);
                                 } catch (RemoteException e) {
                                     e.printStackTrace();
@@ -1029,7 +1029,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                                 break;
                             case 2:
                                 try {
-                                    mControlInterface.relMoveTo(1.5f, 0, 0, 0);
+                                    mControlInterface.relMoveTo(1.5f, 0, 0, 0, AvoidMode);
                                     Thread.sleep(1500);
                                 } catch (RemoteException e) {
                                     e.printStackTrace();
@@ -1040,7 +1040,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                                 break;
                             case 3:
                                 try {
-                                    mControlInterface.relMoveTo(0, 0, (float) Math.toRadians(-90), 0);
+                                    mControlInterface.relMoveTo(0, 0, (float) Math.toRadians(-90), 0, AvoidMode);
                                     Thread.sleep(1500);
                                 } catch (RemoteException e) {
                                     e.printStackTrace();
@@ -1051,7 +1051,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                                 break;
                             case 4:
                                 try {
-                                    mControlInterface.relMoveTo(1.5f, 0, 0, 0);
+                                    mControlInterface.relMoveTo(1.5f, 0, 0, 0, AvoidMode);
                                     Thread.sleep(1500);
                                 } catch (RemoteException e) {
                                     e.printStackTrace();
@@ -1062,7 +1062,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                                 break;
                             case 5:
                                 try {
-                                    mControlInterface.relMoveTo(0, 0, (float) Math.toRadians(-90), 0);
+                                    mControlInterface.relMoveTo(0, 0, (float) Math.toRadians(-90), 0, AvoidMode);
                                     Thread.sleep(1500);
                                 } catch (RemoteException e) {
                                     e.printStackTrace();
@@ -1073,7 +1073,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                                 break;
                             case 6:
                                 try {
-                                    mControlInterface.relMoveTo(1.5f, 0, 0, 0);
+                                    mControlInterface.relMoveTo(1.5f, 0, 0, 0, AvoidMode);
                                     Thread.sleep(1500);
                                 } catch (RemoteException e) {
                                     e.printStackTrace();
@@ -1101,7 +1101,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                         switch (Status) {
                             case 0:
                                 try {
-                                    mControlInterface.relMoveTo(1.5f, 0, 0, 0);
+                                    mControlInterface.relMoveTo(1.5f, 0, 0, 0, AvoidMode);
                                     Thread.sleep(1500);
                                 } catch (RemoteException e) {
                                     e.printStackTrace();
@@ -1112,7 +1112,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                                 break;
                             case 1:
                                 try {
-                                    mControlInterface.relMoveTo(0, 0, (float) Math.toRadians(90), 0);
+                                    mControlInterface.relMoveTo(0, 0, (float) Math.toRadians(90), 0, AvoidMode);
                                     Thread.sleep(1500);
                                 } catch (RemoteException e) {
                                     e.printStackTrace();
@@ -1123,7 +1123,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                                 break;
                             case 2:
                                 try {
-                                    mControlInterface.relMoveTo(1.5f, 0, 0, 0);
+                                    mControlInterface.relMoveTo(1.5f, 0, 0, 0, AvoidMode);
                                     Thread.sleep(1500);
                                 } catch (RemoteException e) {
                                     e.printStackTrace();
@@ -1134,7 +1134,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                                 break;
                             case 3:
                                 try {
-                                    mControlInterface.relMoveTo(0, 0, (float) Math.toRadians(90), 0);
+                                    mControlInterface.relMoveTo(0, 0, (float) Math.toRadians(90), 0, AvoidMode);
                                     Thread.sleep(1500);
                                 } catch (RemoteException e) {
                                     e.printStackTrace();
@@ -1145,7 +1145,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                                 break;
                             case 4:
                                 try {
-                                    mControlInterface.relMoveTo(1.5f, 0, 0, 0);
+                                    mControlInterface.relMoveTo(1.5f, 0, 0, 0, AvoidMode);
                                     Thread.sleep(1500);
                                 } catch (RemoteException e) {
                                     e.printStackTrace();
@@ -1156,7 +1156,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                                 break;
                             case 5:
                                 try {
-                                    mControlInterface.relMoveTo(0, 0, (float) Math.toRadians(90), 0);
+                                    mControlInterface.relMoveTo(0, 0, (float) Math.toRadians(90), 0, AvoidMode);
                                     Thread.sleep(1500);
                                 } catch (RemoteException e) {
                                     e.printStackTrace();
@@ -1167,7 +1167,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                                 break;
                             case 6:
                                 try {
-                                    mControlInterface.relMoveTo(1.5f, 0, 0, 0);
+                                    mControlInterface.relMoveTo(1.5f, 0, 0, 0, AvoidMode);
                                     Thread.sleep(1500);
                                 } catch (RemoteException e) {
                                     e.printStackTrace();
@@ -1277,7 +1277,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                                 // mControlInterface.goToB(TargetPoseArray[index][1], TargetPoseArray[index][2], (float) Math.toRadians(TargetPoseArray[index][3]));
                                 index++;
                             } else if (TargetPoseArray[index][0] == 2) {    // BasePosCtrl
-                                mControlInterface.relMoveTo(TargetPoseArray[index][1], TargetPoseArray[index][2], (float) Math.toRadians(TargetPoseArray[index][3]), TargetPoseArray[index][4] / 1000);
+                                mControlInterface.relMoveTo(TargetPoseArray[index][1], TargetPoseArray[index][2], (float) Math.toRadians(TargetPoseArray[index][3]), TargetPoseArray[index][4] / 1000, AvoidMode);
                                 index++;
                             } else if (TargetPoseArray[index][0] == 3) {     // multisegment
                                 for (int i = 0; i < MultiSegRow; i++) {
@@ -1288,7 +1288,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                                 }
                                 mControlInterface.MultiSegments(TargetPose1DArray);
                             } else { // ( TargetPoseArray[index][0]==0 )  // relMoveTo
-                                mControlInterface.relMoveTo(TargetPoseArray[index][1], TargetPoseArray[index][2], (float) Math.toRadians(TargetPoseArray[index][3]), 0);
+                                mControlInterface.relMoveTo(TargetPoseArray[index][1], TargetPoseArray[index][2], (float) Math.toRadians(TargetPoseArray[index][3]), 0, AvoidMode);
                                 index++;
                             }
                         } catch (RemoteException e) {
@@ -1411,7 +1411,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                             try {
                                 Log.i(TAG, String.format("before action"));
                                 Log.i(TAG, String.format("relMoveTo30(%d, %d, %.2f) in (m, m, degree)", 0, 0, relTheta));
-                                mControlInterface.relMoveTo(0, 0, (float) Math.toRadians(relTheta), 0);
+                                mControlInterface.relMoveTo(0, 0, (float) Math.toRadians(relTheta), 0, AvoidMode);
                                 Log.i(TAG, String.format("after action"));
                             } catch (RemoteException e) {
                                 e.printStackTrace();
@@ -1442,7 +1442,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                         try {
                             Log.i(TAG, String.format("The point of the hexagon: %d", index));
                             Log.i(TAG, String.format("Relhexagon (%.2f, %.2f, %.2f)", ActionArray[index][0], ActionArray[index][1], Math.toDegrees(ActionArray[index][2])));
-                            mControlInterface.relMoveTo((float) ActionArray[index][0], (float) ActionArray[index][1], (float) ActionArray[index][2], 0);
+                            mControlInterface.relMoveTo((float) ActionArray[index][0], (float) ActionArray[index][1], (float) ActionArray[index][2], 0, AvoidMode);
                         } catch (RemoteException e) {
                             e.printStackTrace();
                         }

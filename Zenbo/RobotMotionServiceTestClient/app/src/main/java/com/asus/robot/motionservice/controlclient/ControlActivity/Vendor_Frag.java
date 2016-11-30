@@ -45,6 +45,9 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
     // QTR Test
     private static boolean QTRFlag = false;
     public static int QTRCount;
+    private static double rotate_angle = 0.0;
+    private static boolean ReadAngleFlagL45 = true;
+    private static boolean ReadAngleFlagR45 = true;
 
     // TODO: Rename parameter arguments, choose names that match
     // the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
@@ -126,8 +129,14 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                     displaySonarBar(mSensorData);
                     if((mSensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L45) > 0){
                         mImageViewJoker_L45.setVisibility(View.VISIBLE);
+                        if (ReadAngleFlagL45){
+                            rotate_angle = Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]);
+                            Log.i(TAG, String.format("rotate_angle1 = %f", rotate_angle));
+                            ReadAngleFlagL45 = false;
+                        }
                     }else{
                         mImageViewJoker_L45.setVisibility(View.INVISIBLE);
+                        ReadAngleFlagL45 = true;
                     }
                     if((mSensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70) > 0){
                         mImageViewJoker_L70.setVisibility(View.VISIBLE);
@@ -136,8 +145,14 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                     }
                     if((mSensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R45) > 0){
                         mImageViewJoker_R45.setVisibility(View.VISIBLE);
+                        if (ReadAngleFlagR45){
+                            rotate_angle = Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]);
+                            Log.i(TAG, String.format("rotate_angle1 = %f", rotate_angle));
+                            ReadAngleFlagR45 = false;
+                        }
                     }else{
                         mImageViewJoker_R45.setVisibility(View.INVISIBLE);
+                        ReadAngleFlagR45 = true;
                     }
                     if((mSensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70) > 0){
                         mImageViewJoker_R70.setVisibility(View.VISIBLE);
@@ -259,6 +274,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
     private final static float widthOfTrack = 1.6f;
     private final static float ForwardDist = 0.35f;         // 0.55f+0.5f = 0.35 + 0.375/2 + 0.5 (buffer)
     private final static float RotateSpeed = 0.75f;                             // Assume 0.5 rad/sec ~ 28.6 deg/sec ~ 5cm/sec
+    private final static float ForwardDistForDrop = 0.5f;
     private static float [] targetPoseA, targetPoseB;
 
     private View.OnClickListener mBtnQTRStopOnClick = new View.OnClickListener() {
@@ -271,7 +287,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                     QTRFlag = sensorUpdateFlag = false;
                     float iStopTime = 1.0f;
                     try {
-                        enableAntiDropping(true);
+                        enableAntiDropping((byte)5, true);
                         enableFourSegmentDropIR(true);
                         enableGyrodometry(true);
                         mControlInterface.Stop(e_MotorNo.AllWheel, iStopTime);
@@ -331,6 +347,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
         }).start();
     }
 
+    private int AvoidMode = 1;
     private void QTRBaseProcess() {
         new Thread(new Runnable() {
             @Override
@@ -343,7 +360,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
 
                 // Initialization by resetting the current odometry
                 try {
-                    enableAntiDropping(true);
+                    enableAntiDropping((byte)5, true);
                     enableFourSegmentDropIR(true);
                     enableGyrodometry(true);
                     mControlInterface.setAvoidanceMode(1);
@@ -368,7 +385,8 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                         // Check the return value and do some calculation
                         if ( result>e_rtn.Initial ) {
                             QTRCount--;
-                            enableAntiDropping(true);
+                            enableAntiDropping((byte)5, true);
+                            targetPoseA = new float[] {Float.parseFloat(mEdt_xA.getText().toString()), Float.parseFloat(mEdt_yA.getText().toString()), (float) Math.toRadians(Float.parseFloat(mEdt_thetaA.getText().toString()))};
                             mControlInterface.resetOdometry( targetPoseA[0], targetPoseB[1], 0);
                             msgs_QTRBase = "No anti-dropping mechanism is triggered. Please check the Drop IR sensors first!";
                             msgs = msgs_QTRBase + " ; " + msgs_QTRNeck;
@@ -385,19 +403,31 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                             }
                             if ( QTRFlag ) {    // set the odometry as ( 1.3<x<3.5, y=1.8, theta), and then retry the whole process again
                                 QTRCount--;
-                                enableAntiDropping(true);
+                                enableAntiDropping((byte)5, true);
                                 mControlInterface.resetOdometry( Math.max(Math.min(mSensorData[e_Sensor.Odometry_X], targetPoseB[0]-2), targetPoseA[0]), targetPoseB[1], mSensorData[e_Sensor.Odometry_Theta]);
                             } else {
                                 break;
                             }
-                        } else if ( result == e_rtn.FailDropIR_LR70 || result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70) {
+                        } else if ( result == e_rtn.FailDropIR_LR70 || result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45 ) {
+                            Log.i(TAG, String.format("rotate_angle2 = %f", Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta])));
+                            rotate_angle = Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]) - rotate_angle;
+                            enableAntiDropping((byte)0, false); //L45
+                            enableAntiDropping((byte)2, false); //R45
+                            Thread.sleep(1000);
+                            Log.i(TAG, String.format("angle = %f", rotate_angle));
+                            mControlInterface.relMoveTo( 0, (float) 0, (float)(Math.toRadians(-rotate_angle)), 0, 1);
+                            Thread.sleep(1000);
+                            mControlInterface.relMoveTo( ForwardDistForDrop, (float) 0, (float) 0, 0, 1);
+                            Thread.sleep(1000);
+                            enableAntiDropping((byte)5, true);
                             targetPoseA = recoverFromAntiDrop();
                             mControlInterface.resetOdometry(targetPoseA[0], targetPoseA[1], targetPoseA[2]);
                             Log.i(TAG, String.format("5. targetPoseA(%.3f, %.3f, %.3f)", targetPoseA[0], targetPoseA[1], targetPoseA[2]));
-                        } else if ( result == e_rtn.FailTimeout || result == e_rtn.ResetStartPoint ) {
+                        } else if ( result == e_rtn.FailTimeout || result == e_rtn.ResetStartPoint ||
+                                result == e_rtn.OverCurrent_Wheel_L || result == e_rtn.OverCurrent_Wheel_R || result == e_rtn.OverLoad_Wheel_L || result == e_rtn.OverLoad_Wheel_R || result == e_rtn.OverTemperature_Wheel_L || result == e_rtn.OverTemperature_Wheel_R) {
                             QTRCount--;
                             mControlInterface.setBaseVelocity(0.3f);
-                            mControlInterface.relMoveTo(-0.1f, 0, (float) Math.toRadians(90), 0);
+                            mControlInterface.relMoveTo(-0.1f, 0, (float) Math.toRadians(90), 0, AvoidMode);
                             Thread.sleep(1000);
                             mControlInterface.resetOdometry( targetPoseA[0], targetPoseB[1], 0 );
                             msgs_QTRBase = String.format("Recover from FailTimeout or ResetStartPoint state at (%.3f, %.3f, 0)", targetPoseA[0], targetPoseB[1]);
@@ -412,7 +442,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                             break;
                         } else {    // result < 0
                             QTRCount--;
-                            enableAntiDropping(true);
+                            enableAntiDropping((byte)5, true);
                             mControlInterface.resetOdometry( targetPoseA[0], targetPoseB[1], 0);
                             msgs_QTRBase = String.format("QTR testing is failed with error code: %d", result);
                             msgs = msgs_QTRBase + " ; " + msgs_QTRNeck;
@@ -441,12 +471,12 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
              */
             mControlInterface.setBaseVelocity(0.2f);
             // 1. Select the starting point by detecting the rising edge of the DropIR_Flag_B60
-            mControlInterface.ctrlBaseVel(0, RotateSpeed, 1);   // (vx, wz, time) Rotate in CCW
+            mControlInterface.ctrlBaseVel(0, RotateSpeed, 1, 0);                    // (vx, wz, time) Rotate in CCW
             float startAngle = detectEdge_B60(e_Status.DropIR_Flag_B60);           // Find the left side edge in CCW
-            enableAntiDropping(false);              // Disable the anti-drop mechanism, and turn around in CW / CCW
+            enableAntiDropping((byte)5, false);              // Disable the anti-drop mechanism, and turn around in CW / CCW
 
             // 2. Select the ending point by detecting the falling edge of the DropIR_Flag_B60
-            mControlInterface.ctrlBaseVel(0, -RotateSpeed, 1);     // (vx, wz, time) Rotate in CW
+            mControlInterface.ctrlBaseVel(0, -RotateSpeed, 1, 0);     // (vx, wz, time) Rotate in CW
             Thread.sleep(1500);         // Make sure the rear caster is out of the dropping zone.
             float stopAngle = detectEdge_B60(e_Status.DropIR_Flag_B60);           // Find the left side edge in CCW enableAntiDropping(true);  // Enable the anti-drop mechanism after 500 msec
 
@@ -455,7 +485,9 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
             Log.i(TAG, String.format("2. Align the caster at %.3f deg in CCW and at %.3f deg in CW, Rotate: %.3f", Math.toDegrees(startAngle), Math.toDegrees(stopAngle), Math.toDegrees(rotateAngle)));
 
             // 4. Move forward a little bit. This one should be done by a coordinate transformation matrix.
-            mControlInterface.relMoveTo((float) (ForwardDist*Math.cos(rotateAngle)), (float) (ForwardDist*Math.sin(rotateAngle)), rotateAngle, 0 );
+            mControlInterface.setAvoidanceMode(0);
+            mControlInterface.relMoveTo((float) (ForwardDist*Math.cos(rotateAngle)), (float) (ForwardDist*Math.sin(rotateAngle)), rotateAngle, 0, 0);
+            mControlInterface.setAvoidanceMode(1);
             Thread.sleep(500);
             mControlInterface.setBaseVelocity(0.5f);
             Log.i(TAG, String.format("3. Align the caster at (%.3f, %.3f, %.3f) with relMoveTo(%.3f, %.3f, %.3f)", mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]), ForwardDist*Math.cos(rotateAngle), ForwardDist*Math.sin(rotateAngle), Math.toDegrees(rotateAngle)) );
@@ -503,8 +535,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
         }
     }
 
-    private void enableAntiDropping(boolean mode) {
-        byte SelDropIR = 5; // All drop IR sensors
+    private void enableAntiDropping(byte SelDropIR, boolean mode) {
         byte[] iCmdData;
 
         if (mode) { // Enable the anti-dropping mechanism
@@ -546,7 +577,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
         int Count_detectEdge = 0, count_debounce = 0;
 
         try {
-            enableAntiDropping(true);
+            enableAntiDropping((byte)5, true);
             while ( count_debounce<3 ) {                // Set three cycles as the debounce window
 
                 Thread.sleep(20);
@@ -564,7 +595,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                 }
                 Count_detectEdge++;
             }
-            mControlInterface.remoteCtrlBase(0);    // Emergency stop
+            mControlInterface.remoteCtrlBase(0, AvoidMode);    // Emergency stop
             Thread.sleep(500);
 
         } catch (InterruptedException e) {
@@ -734,7 +765,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                     // Reset the settings including obstacle-avoidance mode and anti-dropping mode based on the 4-segment algorithm
                     mControlInterface.setAvoidanceMode(0);
                     enableFourSegmentDropIR(true);
-                    enableAntiDropping(true);
+                    enableAntiDropping((byte)5, true);
 
                     // Near-field docking algorithm
                     msgs = String.format("Start the near-Field searching process ...");
@@ -765,7 +796,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                     activity.runOnUiThread(updateThread);
                     mControlInterface.goBackAwayStation(e_Docking.Mode_Stop);
                     enableFourSegmentDropIR(false);
-                    enableAntiDropping(false);
+                    enableAntiDropping((byte)5, false);
                 } catch (RemoteException e) {
                     e.printStackTrace();
                 }
@@ -824,13 +855,13 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                     // Enable the anti-dropping mechanism
                     mControlInterface.setAvoidanceMode(0);
                     enableFourSegmentDropIR(true);
-                    enableAntiDropping(true);
+                    enableAntiDropping((byte)5, true);
                     mControlInterface.setBaseVelocity(0.5f);
 
                     msgs = String.format("Start Anti-Dropping Mechanism: (%.3f, %.3f, %.1f, %.1f) ", 3.0f, 0.0f, 0.0f, 0.0f);
                     activity.runOnUiThread(updateThread);
                     mControlInterface.ctrlNeckJoint(0, 1, 0, 1);
-                    int result = mControlInterface.relMoveTo(3, 0, 0, 0);
+                    int result = mControlInterface.relMoveTo(3, 0, 0, 0, 0);
                     mControlInterface.ctrlNeckJoint(0, 1, (float) Math.toRadians(50), 1);    // Let the head face to the user
 //
                     Log.i(TAG, String.format("DropIR Status = %d", result));

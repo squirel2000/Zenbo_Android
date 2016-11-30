@@ -8,8 +8,8 @@ android {
         applicationId "com.asus.robot.motionservice.controlclient"
         minSdkVersion 15
         targetSdkVersion 23
-        versionCode 1
-        versionName "1.0.0"
+        versionCode 161124
+        versionName "PR1.0.1"
     }
     buildTypes {
         release {

@@ -255,8 +255,11 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetC
               temp.push_back(localArray[i][j]);
            }
            mArr.push_back(temp);
+           env->DeleteLocalRef(oneDim);
        }
        Table = mArr;
+       env->DeleteLocalRef(dim);
+
        /*
        for(int i = 0; i < row; i++){
                delete[] (*(localArray + i));
@@ -298,8 +301,10 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFr
            temp.push_back(localArray[i][j]);
         }
         mArr.push_back(temp);
+        env->DeleteLocalRef(oneDim);
     }
     Table = mArr;
+    env->DeleteLocalRef(dim);
     /*
     for(int i = 0; i < row; i++){
         delete[] (*(localArray + i));

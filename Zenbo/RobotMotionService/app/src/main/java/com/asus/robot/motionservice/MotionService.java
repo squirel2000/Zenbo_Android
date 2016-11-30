@@ -855,8 +855,12 @@ public class MotionService extends Service implements SensorEventListener {
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
                 firstLaunch();
                 dbLockBaseWheel();
+                Log.i(TAG,String.format("goFromAToBSubmap"));
+                requestMapPermission();
+                Log.i(TAG,String.format("after requestMapPermission"));
+                int result = mMotionAPI.goFromAToBSubmapBridge(SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB);
                 Log.i(TAG, "goFromAToBSubmap - dbLockBaseWheel()");
-                return e_rtn.Pass;
+                return result;
             }
 
             /**
@@ -1672,7 +1676,7 @@ public class MotionService extends Service implements SensorEventListener {
         mMotionAPI.initSensorManager();
         this.initSensorManager();
         // bind data science service
-        bindDataScienceService();
+        //bindDataScienceService();
         // Register Sensor Manager
         mMotionAPI.sensorManagerRegister();
         this.sensorManagerRegister();
@@ -1904,7 +1908,7 @@ public class MotionService extends Service implements SensorEventListener {
         public void onChange(boolean selfChange, Uri uri) {
  
                Log.d(TAG, "motionContentObserver: onChange");
-               baseWheelStatusChange();   
+               baseWheelStatusChange();
          }
      };
  

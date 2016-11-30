@@ -674,6 +674,7 @@ public class AstarPathPlanning {
                 table[j][height-i-1] = value;
             }
         }
+        Log.i(TAG,String.format("UriToMapTable End"));
         return table;
     }
 }

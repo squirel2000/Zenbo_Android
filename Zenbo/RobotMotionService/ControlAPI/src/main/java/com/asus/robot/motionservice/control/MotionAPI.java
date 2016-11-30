@@ -6,6 +6,7 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.net.Uri;
 import android.os.Environment;
 import android.os.RemoteException;
 import android.util.Log;
@@ -123,7 +124,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private short[] dataLength =    {4,     1,  1,  1,  1,  1,  1,  1,  1,  1,  1};
 
     // Mobile base remote control
-    static float VelYaw = 0, VelPitch = 0, vx = 0, wz = 0;
+    public static float VelYaw = 0, VelPitch = 0, vx = 0, wz = 0;
     public final static int Release = -1, Stop = 0, Forward = 1, Backward = 2, TurnLeft = 3, TurnRight = 4;
 
     // Request feedback sensor RAW data type
@@ -419,12 +420,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 }else if(DropIRflag == e_DropIR.DropIR_VL53L0) {
                     if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
                             || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
-                        Log.i(TAG,String.format("There is a cliff in front of me"));
                         result = recoverFromAntiDrop(result);
                     }
                 }else if(DropIRflag == e_DropIR.DropIR_VL6180) {
                     if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70) {
-                        Log.i(TAG,String.format("There is a cliff in front of me"));
                         result = recoverFromAntiDrop(result);
                     }
                 }
@@ -513,12 +512,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
             if(DropIRflag == e_DropIR.DropIR_VL53L0) {
                 if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
                         || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
-                    Log.i(TAG,String.format("There is a cliff in front of me"));
                     result = recoverFromAntiDrop(result);
                 }
             }else if(DropIRflag == e_DropIR.DropIR_VL6180) {
                 if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70) {
-                    Log.i(TAG,String.format("There is a cliff in front of me"));
                     result = recoverFromAntiDrop(result);
                 }
             }else if(result == e_rtn.Bumping){
@@ -622,12 +619,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
                         }else if(DropIRflag == e_DropIR.DropIR_VL53L0) {
                             if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
                                     || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
-                                Log.i(TAG,String.format("There is a cliff in front of me"));
                                 result = recoverFromAntiDrop(result);
                             }
                         }else if(DropIRflag == e_DropIR.DropIR_VL6180) {
                             if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70) {
-                                Log.i(TAG,String.format("There is a cliff in front of me"));
                                 result = recoverFromAntiDrop(result);
                             }
                         }else if(result == e_rtn.Bumping) {
@@ -795,7 +790,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
                             }
                         }else if(DropIRflag == e_DropIR.DropIR_VL6180) {
                             if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70) {
-                                Log.i(TAG,String.format("There is a cliff in front of me"));
                                 result = recoverFromAntiDrop(result);
                             }
                         }else if(result == e_rtn.Bumping) {
@@ -2155,11 +2149,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     private int recoverFromAntiDrop(int status) throws RemoteException {
+        Log.i(TAG,String.format("There is a cliff in front of me"));
         float RotateSpeed = 0.75f, turnDir = 1;
         float[] CmdData = {0.2f, 0.2f};
         short Volume = 1, Index = 0, count = 0, timeout_AntiDrop = 48;   // 3.1415/RotateSpeed = 4.2 sec = 42*100. However, due to the acceleration, the time interval is extended to 4.8 sec
         float[] targetPose = new float[]{-BackwardDist, 0, 0};
-
         setMotorVelocityBridge(e_MotorNo.Wheel_L, CmdData);
         setMotorVelocityBridge(e_MotorNo.Wheel_R, CmdData);
         if ( status==e_rtn.FailDropIR_L70 || status==e_rtn.FailDropIR_LR70 || status==e_rtn.FailDropIR_L45 || status==e_rtn.FailDropIR_LR45 ) {
@@ -2258,6 +2252,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
         }
         DataScienceDetectionStatus = e_BumpingStatus.Nothing;
         Log.i(TAG,String.format("Clear all wheel protection flag"));
+    }
+
+    public void sendMapToAstarPathPlanning(ArrayList<Uri> uri){
+        mAstarPathPlanning.setUriList(uri);
     }
 
     /**

@@ -28,5 +28,5 @@ public class e_CmdID {
     public final static short ReleaseMotor = 0x25;
     public final static short VendorCmd = 0x25;
 
-    public final static short DockingChargingCtrl = 0x50;
+    public final static short DockingChargerCtrl = 0x50;
 }

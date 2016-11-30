@@ -777,6 +777,18 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                         msgs = String.format("Retry Near-Field Docking more than 3 times ...");
                     } else {
                         msgs = String.format("Near-Field searching algorithm with Result: %d ", result );
+
+                        if ( result==e_rtn.Pass ){
+                            byte[] CmdData = {0x01, 0}; //0x01: Enable docking charger
+                            mControlInterface.directSend(e_CmdID.DockingChargerCtrl, CmdData.length, CmdData);
+                            try {
+                                Thread.sleep(4000);
+                            } catch (InterruptedException e) {
+                                e.printStackTrace();
+                            }
+                            CmdData = new byte[] {0x00, 0}; //0x00: Disable docking charger
+                            mControlInterface.directSend(e_CmdID.DockingChargerCtrl, CmdData.length, CmdData);
+                        }
                     }
                     activity.runOnUiThread(updateThread);
                     Log.i(TAG, msgs);

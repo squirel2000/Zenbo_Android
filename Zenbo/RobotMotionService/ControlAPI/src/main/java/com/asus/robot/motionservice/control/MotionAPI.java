@@ -506,21 +506,23 @@ public class MotionAPI extends Thread implements SensorEventListener {
         // clear over current, temperature, and load flag
         clearWheelProtectionFlag();
 
-        if ( sendCommand(cmdBytesToHex(e_CmdID.BasePosCtrl, targetPose)) > 0 ){
+        if ( sendCommand(ctrlBasePosition(targetPose)) > 0 ){
             result = checkLocomotionStatus();
 
-            if(DropIRflag == e_DropIR.DropIR_VL53L0) {
-                if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
-                        || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
-                    result = recoverFromAntiDrop(result);
-                }
-            }else if(DropIRflag == e_DropIR.DropIR_VL6180) {
-                if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70) {
-                    result = recoverFromAntiDrop(result);
-                }
-            }else if(result == e_rtn.Bumping){
-                result = recoverFromBumping(result);
-            } else if (SensorStatus[e_Status.ExceedVelBound] > 0){
+//            if (DropIRflag == e_DropIR.DropIR_VL53L0) {
+//                if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
+//                        || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
+//                    result = recoverFromAntiDrop(result);
+//                }
+//            } else if (DropIRflag == e_DropIR.DropIR_VL6180) {
+//                if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70) {
+//                    result = recoverFromAntiDrop(result);
+//                }
+//            } else
+            if ( result < e_rtn.Initial ) {
+                if ( result == e_rtn.Bumping )  //
+                    result = recoverFromBumping(result);
+            } else if ( SensorStatus[e_Status.ExceedVelBound] > 0 ){
                 result = e_rtn.ExceedVelBound;
             }
         }

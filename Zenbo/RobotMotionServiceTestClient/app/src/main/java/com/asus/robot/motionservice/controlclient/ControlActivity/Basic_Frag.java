@@ -109,7 +109,7 @@ public class Basic_Frag extends Fragment {
         @Override
         public void onClick(View v) {
             try {
-                if (mControlInterface.remoteCtrlBase(dirTurnLeft, AvoidMode) > 0) {
+                if (mControlInterface.remoteCtrlBase(dirTurnLeft, AvoidMode) < 0) {
                     Log.i(TAG, "--remoteBaseCtrl-->dirTurnLeft Failed!");
                 }
             } catch (RemoteException e) {

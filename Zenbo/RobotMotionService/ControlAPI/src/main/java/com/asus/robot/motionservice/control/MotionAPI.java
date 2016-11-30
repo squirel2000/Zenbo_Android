@@ -1577,15 +1577,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private int goAwayDockingStation() throws RemoteException {
         // short backforth = 0x02;             // 0x01: go back to the charging station; 0x02: move forward; 0x03: stop
 
-        // disable docking charger
-        byte[] CmdData = {0x00, 0}; //0x00: disable
-        directSendBridge(e_CmdID.DockingChargerCtrl, CmdData.length, CmdData);
-        try {
-            Thread.sleep(1000); //1sec delay after disable  docking charger
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
-
         // Theoretically, the position should be (ixB-ixA)*Math.cos(ithetaB)
         ctrlNeckJointBridge(0, 2, 0, 2);
         int result = basePosCtrlBridge(1.0f, 0, 0, 10);  // basePosCtrlBridge(float X, float Y, float Theta, float Time)

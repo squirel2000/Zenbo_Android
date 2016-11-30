@@ -748,6 +748,15 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
 
                 try {
                     msgs = String.format("Go Away Docking Station:");
+                    // disable docking charger
+                    byte[] CmdData = {0x00, 0}; //0x00: disable
+                    mControlInterface.directSend(e_CmdID.DockingChargerCtrl, CmdData.length, CmdData);
+                    try {
+                        Thread.sleep(1000); //1sec delay after disable  docking charger
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                    }
+
                     activity.runOnUiThread(updateThread);
                     mControlInterface.goBackAwayStation(e_Docking.Mode_Away);
                 } catch (RemoteException e) {

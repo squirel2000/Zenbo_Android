@@ -36,6 +36,7 @@
                 android:layout_height="wrap_content"
                 android:text="Bind" />
 
+
             <Button
                 android:id="@+id/btnUnbind"
                 android:layout_width="wrap_content"
@@ -47,6 +48,14 @@
                 android:layout_height="wrap_content"
                 android:text="Firmware Version"
                 android:id="@+id/btnFirmwareInfo" />
+
+            <ToggleButton
+                android:text="OFF"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:id="@+id/togglebtnEnableDataScience"
+                android:textOn="DataScience ON"
+                android:textOff="DataScience OFF" />
         </LinearLayout>
 
 

@@ -10,6 +10,7 @@ public class e_CmdID {
     public final static short NeckJointCtrl = 0x04;
     public final static short BaseTaskSize = 0x06;
     public final static short BaseTaskData = 0x07;
+    public final static short RequestExtraInfo = 0x09;
     public final static short BasePosCtrl = 0x0B;  // for BaseSpecificAction
     public final static short NeckJointCtrlTrk = 0x0C; // only for userTrack and userFollow
 
@@ -29,4 +30,6 @@ public class e_CmdID {
     public final static short Vendor = 0x25;
 
     public final static short RequestBatteryInfo = 0x33;
+
+    public final static short DockingChargerCtrl = 0x50;
 }

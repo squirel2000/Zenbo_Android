@@ -174,6 +174,43 @@ public class Moderate_Frag extends Fragment {
         }
     };
 
+    private int absAvoidMode = 1;
+    private View.OnClickListener CB_absAvoidModeOnClick = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            if (((CheckBox) v).isChecked())
+                absAvoidMode = 1;
+            else
+                absAvoidMode = 0;
+        }
+    };
+
+
+    private View.OnClickListener btnAbsMoveToOnClick = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    float absX = Float.parseFloat(mEdt_absX.getText().toString());   // Integer.parseInt
+                    float absY = Float.parseFloat(mEdt_absY.getText().toString());
+                    float absTheta = (float) Math.toRadians(Float.parseFloat(mEdt_absTheta.getText().toString()));
+                    float absTime = Float.parseFloat(mEdt_absTime.getText().toString());
+
+                    msgs = String.format("absMoveTo(%3.1f, %3.1f, %3.1f, %3.1f, %d)",absX, absY, absTheta, absTime, absAvoidMode);
+                    activity.runOnUiThread(updateThread);
+                    try {
+                        mControlInterface.absMoveTo(absX, absY, absTheta, absTime, absAvoidMode);
+                    } catch (RemoteException e) {
+                        e.printStackTrace();
+                    }
+                }
+            }).start();
+        }
+
+    };
+
+
     private View.OnClickListener mBtnPathFindingOnClick = new View.OnClickListener() {
         @Override
         public void onClick(View v) {
@@ -210,28 +247,6 @@ public class Moderate_Frag extends Fragment {
         }
     };
 
-    private View.OnClickListener btnAbsMoveToOnClick = new View.OnClickListener() {
-        @Override
-        public void onClick(View v) {
-            final float absX = Float.parseFloat(mEdt_absX.getText().toString());   // Integer.parseInt
-            final float absY = Float.parseFloat(mEdt_absY.getText().toString());
-            final float absTheta = (float) Math.toRadians(Float.parseFloat(mEdt_absTheta.getText().toString()));
-            final float absTime = Float.parseFloat(mEdt_absTime.getText().toString());
-            new Thread(new Runnable() {
-                @Override
-                public void run() {
-                    msgs = String.format("absMoveTo(%3.1f, %3.1f, %3.1f, %3.1f)",absX, absY, absTheta, absTime);
-                    activity.runOnUiThread(updateThread);
-                    try {
-                        mControlInterface.absMoveTo(absX,absY,absTheta,absTime);
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    }
-                }
-            }).start();
-        }
-
-    };
 
     private View.OnClickListener btnPocketMonOnClick = new View.OnClickListener() {
         @Override
@@ -258,7 +273,7 @@ public class Moderate_Frag extends Fragment {
     private static TextView mTxtStatusUpdate;
     private Button mBtnNeck, mBtnRelMoveTo, mBtnRelMoveStop, mBtnAbsMoveTo, mBtnRunStory, mBtnStopStory;
     private EditText mEdt_relCycles, mEdt_relX, mEdt_relY, mEdt_relTheta, mEdt_relTime, mEdtYawAngle, mEdtYawTime, mEdtPitchAngle, mEdtPitchTime;
-    private CheckBox mCB_Execute, mCB_AvoidMode;
+    private CheckBox mCB_Execute, mCB_AvoidMode, mCB_absAvoidMode;
     private EditText mEdt_SessionA, mEdt_SubmapA, mEdt_xA, mEdt_yA, mEdt_thetaA, mEdt_SessionB, mEdt_SubmapB, mEdt_xB, mEdt_yB, mEdt_thetaB;
     private ImageButton mBtnPathFinding, mPocketMon;
     private EditText mEdt_absX, mEdt_absY, mEdt_absTheta, mEdt_absTime;
@@ -283,6 +298,16 @@ public class Moderate_Frag extends Fragment {
         mBtnRelMoveStop = (Button) mModerateView.findViewById(R.id.btnRelMoveStop);
         mCB_AvoidMode = (CheckBox) mModerateView.findViewById(R.id.CB_AvoidMode);
 
+
+        // absMoveTo
+        mCB_absAvoidMode = (CheckBox) mModerateView.findViewById(R.id.CB_absAvoidMode);
+        mEdt_absX = (EditText) mModerateView.findViewById(R.id.edt_absX);
+        mEdt_absY = (EditText) mModerateView.findViewById(R.id.edt_absY);
+        mEdt_absTheta = (EditText) mModerateView.findViewById(R.id.edt_absTheta);
+        mEdt_absTime = (EditText) mModerateView.findViewById(R.id.edt_absTime);
+        mBtnAbsMoveTo = (Button) mModerateView.findViewById(R.id.btnAbsMoveTo);
+        mSwt_dummyCoordinate = (Switch) mModerateView.findViewById(R.id.swt_dummyCoordinate);
+
         // A* Path-finding
         mCB_Execute = (CheckBox) mModerateView.findViewById(R.id.CB_Execute);
         mEdt_SessionA = (EditText) mModerateView.findViewById(R.id.edt_SessionA);
@@ -297,13 +322,6 @@ public class Moderate_Frag extends Fragment {
         mEdt_thetaB = (EditText) mModerateView.findViewById(R.id.edt_thetaB);
         mBtnPathFinding = (ImageButton) mModerateView.findViewById(R.id.btnPathFinding);
 
-        // absMoveTo
-        mEdt_absX = (EditText) mModerateView.findViewById(R.id.edt_absX);
-        mEdt_absY = (EditText) mModerateView.findViewById(R.id.edt_absY);
-        mEdt_absTheta = (EditText) mModerateView.findViewById(R.id.edt_absTheta);
-        mEdt_absTime = (EditText) mModerateView.findViewById(R.id.edt_absTime);
-        mBtnAbsMoveTo = (Button) mModerateView.findViewById(R.id.btnAbsMoveTo);
-        mSwt_dummyCoordinate = (Switch) mModerateView.findViewById(R.id.swt_dummyCoordinate);
 
         // test
         mPocketMon = (ImageButton) mModerateView.findViewById(R.id.btnPocketMon);
@@ -321,11 +339,12 @@ public class Moderate_Frag extends Fragment {
         mBtnRelMoveStop.setOnClickListener(btnRelMoveStopOnClick);
         mCB_AvoidMode.setOnClickListener(CB_AvoidModeOnClick);
 
-        // A* path-finding
-        mBtnPathFinding.setOnClickListener(mBtnPathFindingOnClick);
-
         // absMoveTo
         mBtnAbsMoveTo.setOnClickListener(btnAbsMoveToOnClick);
+        mCB_absAvoidMode.setOnClickListener(CB_absAvoidModeOnClick);
+
+        // A* path-finding
+        mBtnPathFinding.setOnClickListener(mBtnPathFindingOnClick);
 
         // test
         mPocketMon.setOnClickListener(btnPocketMonOnClick);

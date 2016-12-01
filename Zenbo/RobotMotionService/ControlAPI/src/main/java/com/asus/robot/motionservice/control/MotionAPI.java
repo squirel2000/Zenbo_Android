@@ -79,7 +79,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     //  ++ Benjamin ++
     public void setContext(Context context) {
         this.mSpecificAction.setContext(context);
-        this.mParameterXML.setContext(context);
+        // this.mParameterXML.setContext(context);
         this.mAstarPathPlanning.setContext(context);
     }
 
@@ -88,7 +88,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     SpecificAction mSpecificAction = new SpecificAction();
     TrajectoryPlanning mTrajectoryPlanning = new TrajectoryPlanning();
-    ParameterXML mParameterXML = new ParameterXML();
+    // ParameterXML mParameterXML = new ParameterXML();
     AstarPathPlanning mAstarPathPlanning = new AstarPathPlanning();
     public RobotControlManager motionAPIRobotControlManager;
     public SensorManager motionAPISensorManager;
@@ -168,9 +168,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private final static float BackwardDist = 0.095f, RotateAngle = 10;
     private static int DropIRflag = 0;
 
-    public void initParameter(){
-        mParameterXML.getMotionParameter();
-    }
+    // public void initParameter(){
+    //     mParameterXML.getMotionParameter();
+    // }
 
     // Data science
     public int DataScienceDetectionStatus = e_BumpingStatus.Nothing;
@@ -509,16 +509,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         if ( sendCommand(ctrlBasePosition(targetPose)) > 0 ){
             result = checkLocomotionStatus();
 
-//            if (DropIRflag == e_DropIR.DropIR_VL53L0) {
-//                if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
-//                        || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
-//                    result = recoverFromAntiDrop(result);
-//                }
-//            } else if (DropIRflag == e_DropIR.DropIR_VL6180) {
-//                if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70) {
-//                    result = recoverFromAntiDrop(result);
-//                }
-//            } else
             if ( result < e_rtn.Initial ) {
                 if ( result == e_rtn.Bumping )  //
                     result = recoverFromBumping(result);
@@ -2139,6 +2129,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         float[] CmdData = {0.2f, 0.2f};
         short Volume = 1, Index = 0, count = 0, timeout_AntiDrop = 48;   // 3.1415/RotateSpeed = 4.2 sec = 42*100. However, due to the acceleration, the time interval is extended to 4.8 sec
         float[] targetPose = new float[]{-BackwardDist, 0, 0};
+
         setMotorVelocityBridge(e_MotorNo.Wheel_L, CmdData);
         setMotorVelocityBridge(e_MotorNo.Wheel_R, CmdData);
         if ( status==e_rtn.FailDropIR_L70 || status==e_rtn.FailDropIR_LR70 || status==e_rtn.FailDropIR_L45 || status==e_rtn.FailDropIR_LR45 ) {
@@ -2585,7 +2576,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     public String convertStatusMsg(int[] mSensorStatus, float[] mSensorData, int[] mFirmwareInfo){
         // convert into degree and meter
-        return (String.format(" ' %.3f(sec)\n" +
+        return (String.format(" TimeStamp: %.3f(sec)\n" +
                         " OverCurrent: %d, Drop: %d, OverTemp: %d, Neck: %d, Mobile: %d, Power: %d, Docking: %d, Buffer: %d, EVB: %d\n" +
                         " LeftWheel: %3.3f(deg), RightWheel: %3.3f(deg), NeckYaw: %3.3f(deg), NeckPitch: %3.3f(deg)\n" +
                         " Task.x: %3.3f(m), Task.y: %3.3f(m), Task.theta: %3.3f(deg)\n" +

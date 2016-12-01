@@ -128,8 +128,6 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
         // cout << endl;
     }
 
-    LOGI("map[x][y] = Table[x][y]");
-
     // create the start node and push into list of open nodes
     n0 = new node(xStart, yStart, 0, 0);
     n0->updatePriority(xFinish, yFinish);

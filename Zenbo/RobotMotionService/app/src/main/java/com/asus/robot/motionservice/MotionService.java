@@ -126,6 +126,8 @@ public class MotionService extends Service implements SensorEventListener {
     // public enum NeckCtrlSpeedLevel { SLOW, MEDIUM, FAST }
     // public enum BaseMoveSpeedLevel { SLOWEST, VERY_SLOW, SLOW, MEDIUM, FAST, VERY_FAST, FASTEST }
 
+    // diable data science detection
+    private boolean DataScienceOn = true;
     private final MotionInterface.Stub mbinder;
     {
         mbinder = new MotionInterface.Stub() {
@@ -1317,8 +1319,8 @@ public class MotionService extends Service implements SensorEventListener {
              * @throws RemoteException
              */
             @Override
-            public int absMoveTo(float absX, float absY, float absTheta, float Time) throws RemoteException {
-                return mMotionAPI.absMoveToBridge2(absX, absY, absTheta,Time);
+            public int absMoveTo(float absX, float absY, float absTheta, float Time, int AvoidMode) throws RemoteException {
+                return mMotionAPI.absMoveToBridge(absX, absY, absTheta, Time, AvoidMode);
             }
 
             /**
@@ -1570,6 +1572,12 @@ public class MotionService extends Service implements SensorEventListener {
                 return mMotionAPI.setBaseTurningCoeffBridge(velocity, omega);
             }
 
+            @Override
+            public boolean enableDataScienceService(boolean EnableSwitch) throws RemoteException {
+                DataScienceOn = EnableSwitch;
+                return DataScienceOn;
+            }
+
             /**
              * Set the tempo of the specific action
              * @param tempo if tempo smaller than 1, Zenbo will do specific action fast.
@@ -1657,11 +1665,8 @@ public class MotionService extends Service implements SensorEventListener {
         // noinspection ResourceType
         robotControlManager = (RobotControlManager) getSystemService(Context.ROBOTCONTROL_SERVICE);
         mSensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
-        IntentFilter chargingServiceIntentFilter = new IntentFilter();
-        chargingServiceIntentFilter.addAction("com.asus.robotframework.charging.action.UNKNOWN");
-        chargingServiceIntentFilter.addAction("com.asus.robotframework.charging.action.CHARGING");
-        chargingServiceIntentFilter.addAction("com.asus.robotframework.charging.action.NO_CHARGING");
-        this.registerReceiver(this.chargingServiceInfoReceiver, chargingServiceIntentFilter);
+        this.registerReceiver(this.batteryInfoReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+
         motionUri = Uri.parse(MOTION_CONTENT_URI);
         try {
             robotControlManager.registerFeedbackPacketCallback(robotControlCallback);
@@ -1676,39 +1681,38 @@ public class MotionService extends Service implements SensorEventListener {
         }
         // Init Sensor Manager
         mMotionAPI.initSensorManager();
-        // Init Parameter
-        //mMotionAPI.initParameter();
         this.initSensorManager();
         // bind data science service
-//        bindDataScienceService();
+        bindDataScienceService();
         // Register Sensor Manager
         mMotionAPI.sensorManagerRegister();
         this.sensorManagerRegister();
     }
 
-    private BroadcastReceiver chargingServiceInfoReceiver = new BroadcastReceiver(){
+    private BroadcastReceiver batteryInfoReceiver = new BroadcastReceiver(){
         @Override
         public void onReceive(Context ctxt, Intent intent) {
 
-            String chargingServiceAction = intent.getAction();
-            Log.i(TAG, String.format("chargingService: %s,", chargingServiceAction));
-            int voltage = intent.getIntExtra("Voltage", -1); 
+            String acOrUSB = "";
+            int plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED,0);
+            int voltage = intent.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0);
 
-            if (chargingServiceAction.compareTo("com.asus.robotframework.charging.action.CHARGING") == 0) {
-                
-                Log.i(TAG, String.format("chargingService: CHARGING")); 
+            switch (plugged) {
+                case BatteryManager.BATTERY_PLUGGED_AC:
+                    acOrUSB = "AC";
                     ACFlag = true;
-
-            }
- 
-            if (chargingServiceAction.compareTo("com.asus.robotframework.charging.action.NO_CHARGING") == 0) {
- 
-                Log.i(TAG, String.format("chargingService: NO_CHARGING"));
+                    break;
+                case BatteryManager.BATTERY_PLUGGED_USB:
+                    acOrUSB = "USB";
                     ACFlag = false;
-
+                    break;
+                default:
+                    acOrUSB = "None";
+                    ACFlag = false;
+                    break;
             }
-          
-            Log.i(TAG, String.format("ACFlag: %b, voltage: %d", ACFlag, voltage));           
+
+            Log.i(TAG, String.format("Battery status: %s %b, voltage: %d", acOrUSB, ACFlag, voltage));
 
             try {
                 mMotionAPI.requestHardwareInfo(ACFlag, voltage);
@@ -1723,7 +1727,7 @@ public class MotionService extends Service implements SensorEventListener {
         Log.i(TAG, "--onDestroy()-->");
         // Unregiester Sensor Manager
         robotControlManager.unregisterFeedbackPacketCallback(robotControlCallback);
-        this.unregisterReceiver(this.chargingServiceInfoReceiver);
+        this.unregisterReceiver(this.batteryInfoReceiver);
         mSensorManager.unregisterListener(mMotionAPI);
         mServerCallBacks.kill();
         mHandler.removeMessages(MotionAPI.BUMP_SENSOR);
@@ -1857,7 +1861,8 @@ public class MotionService extends Service implements SensorEventListener {
         @Override
         public void reportDetectionStatus(int detectionStatus) throws RemoteException {
             // Log.d(TAG, "Detection Status: " + detectionStatus);
-            if(mMotionAPI.DataScienceDetectionStatus == e_BumpingStatus.Nothing){
+            if(mMotionAPI.DataScienceDetectionStatus == e_BumpingStatus.Nothing && DataScienceOn){
+//                Log.i(TAG,String.format("DataScience On!"));
                 mMotionAPI.DataScienceDetectionStatus = detectionStatus;
             }
             switch (detectionStatus) {

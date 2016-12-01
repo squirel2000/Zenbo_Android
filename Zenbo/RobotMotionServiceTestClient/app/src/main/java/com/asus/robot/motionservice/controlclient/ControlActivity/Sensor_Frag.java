@@ -14,6 +14,7 @@ import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.ToggleButton;
 
 import com.asus.robot.motionservice.aidl.MotionControl;
 import com.asus.robot.motionservice.controlclient.R;
@@ -115,6 +116,29 @@ public class Sensor_Frag extends Fragment {
             }
         }
     };
+
+    private View.OnClickListener btnEnableDataScience = new View.OnClickListener(){
+        @Override
+        public void onClick(View v) {
+            // click this button first
+            if (mToggleBtnEnableDataScience.isChecked()) {
+                try {
+                    mControlInterface.enableDataScienceService(false);
+                } catch (RemoteException e) {
+                    e.printStackTrace();
+                }
+            }
+            // click this again
+            else {
+                try {
+                    mControlInterface.enableDataScienceService(true);
+                } catch (RemoteException e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+    };
+
     private void getRawDataFromMCU(){
         int CmdSize = 10; byte[] CmdData;int CmdID;
         Log.i(TAG,String.format("Parse gSensor Data!"));
@@ -172,6 +196,7 @@ public class Sensor_Frag extends Fragment {
     public static TextView mTxtStatusUpdate, mTxtSocketUpdate, mTxtSensorInfo;
     private ProgressBar mProgressBar_SonarLeft, mProgressBar_SonarFL, mProgressBar_SonarFC, mProgressBar_SonarFR, mProgressBar_SonarRight, mProgressBar_SonarRear;
     private TextView mTxtSonarRight, mTxtSonarFR, mTxtSonarFC, mTxtSonarFL, mTxtSonarLeft, mTxtSonarRear;
+    private ToggleButton mToggleBtnEnableDataScience;
     private void findViews() {
         mBtnBind = (Button) mSensorView.findViewById(R.id.btnBind);
         mBtnUnBind = (Button) mSensorView.findViewById(R.id.btnUnbind);
@@ -179,6 +204,7 @@ public class Sensor_Frag extends Fragment {
         mTxtStatusUpdate = (TextView) mSensorView.findViewById(R.id.txtSensor_StatusUpdate);
         mTxtSocketUpdate = (TextView) mSensorView.findViewById(R.id.txtSocketUpdate);
         mTxtSensorInfo = (TextView) mSensorView.findViewById(R.id.txtSensorInfo);
+        mToggleBtnEnableDataScience = (ToggleButton) mSensorView.findViewById(R.id.togglebtnEnableDataScience);
 
         // Sonar data display
         mProgressBar_SonarLeft = (ProgressBar) mSensorView.findViewById(R.id.progressBar_SonarLeft);
@@ -200,6 +226,7 @@ public class Sensor_Frag extends Fragment {
         mBtnBind.setOnClickListener(btnBindOnclick);
         mBtnUnBind.setOnClickListener(btnUnBindOnClick);
         mBtnFirmwareInfo.setOnClickListener(btnFirmwareInfoOnClick);
+        mToggleBtnEnableDataScience.setOnClickListener(btnEnableDataScience);
 
     }
 

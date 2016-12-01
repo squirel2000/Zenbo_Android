@@ -1357,7 +1357,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                 @Override
                 public void run() {
                     try {
-                        mControlInterface.absMoveTo(absX, absY, (float) Math.toRadians(absTheta), absTime);
+                        mControlInterface.absMoveTo(absX, absY, (float) Math.toRadians(absTheta), absTime, 0);
                         Log.i(TAG, String.format("moveInPreciseWay(%.2f, %.2f, %.2f, %.2f) in (m, m, degree, s)", absX, absY, absTheta, absTime));
                     } catch (RemoteException e) {
                         e.printStackTrace();
@@ -1382,7 +1382,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                         while (absTheta < ((count + 1) * 360 + 1)) {
                             try {
                                 Log.i(TAG, String.format("moveInPreciseWay(%d, %d, %.2f, %d) in (m, m, degree, ms)", 0, 0, absTheta, (short) Time * 1000));
-                                mControlInterface.absMoveTo(0, 0, (float) Math.toRadians(absTheta), Time);
+                                mControlInterface.absMoveTo(0, 0, (float) Math.toRadians(absTheta), Time, 0);
                             } catch (RemoteException e) {
                                 e.printStackTrace();
                             }
@@ -1475,7 +1475,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                         try {
                             Log.i(TAG, String.format("The point of the hexagon: %d", index));
                             Log.i(TAG, String.format("Precisehexagon (%.2f, %.2f, %.2f, %d)", ActionArray[index][0], ActionArray[index][1], Math.toDegrees(ActionArray[index][2]), (short) Time * 1000));
-                            mControlInterface.absMoveTo((float) ActionArray[index][0], (float) ActionArray[index][1], (float) ActionArray[index][2], Time);
+                            mControlInterface.absMoveTo((float) ActionArray[index][0], (float) ActionArray[index][1], (float) ActionArray[index][2], Time, 0);
                         } catch (RemoteException e) {
                             e.printStackTrace();
                         }

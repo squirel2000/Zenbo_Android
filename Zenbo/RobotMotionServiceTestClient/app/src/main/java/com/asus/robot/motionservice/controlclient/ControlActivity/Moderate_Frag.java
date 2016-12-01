@@ -217,6 +217,7 @@ public class Moderate_Frag extends Fragment {
         }
     };
 
+    private static int AvoidMode = 1;
     private static boolean relMoveTo_flag;
     private View.OnClickListener btnRelMoveToOnClick = new View.OnClickListener() {
         @Override
@@ -235,7 +236,7 @@ public class Moderate_Frag extends Fragment {
                         while ( index<iRelCycles && relMoveTo_flag) {
                             msgs = String.format("(%d/%d) relMoveTo(%3.1f, %3.1f, %3.1f, %3.1f)",  index+1, iRelCycles, iRelX, iRelY, Math.toDegrees(iRelTheta), iRelTime);
                             activity.runOnUiThread(updateThread);
-                            mControlInterface.relMoveTo(iRelX, iRelY, iRelTheta, iRelTime);
+                            mControlInterface.relMoveTo(iRelX, iRelY, iRelTheta, iRelTime, AvoidMode);
                             Log.i(TAG, msgs);
                             if ( iRelCycles>1 ) {
                                 Thread.sleep(1000);
@@ -258,11 +259,21 @@ public class Moderate_Frag extends Fragment {
         @Override
         public void onClick(View v) {
             try {
-                mControlInterface.remoteCtrlBase(0);
+                mControlInterface.remoteCtrlBase(0, AvoidMode);
             } catch (RemoteException e) {
                 e.printStackTrace();
             }
             relMoveTo_flag = false;
+        }
+    };
+
+    private View.OnClickListener CB_AvoidModeOnClick = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            if (((CheckBox) v).isChecked())
+                AvoidMode = 1;
+            else
+                AvoidMode = 0;
         }
     };
 
@@ -326,19 +337,6 @@ public class Moderate_Frag extends Fragment {
     };
 
 
-    private static TextView mTxtStatusUpdate, mTxtSensorInfo;
-    private Button mBtnNeck, mBtnRelMoveTo, mBtnRelMoveStop, mBtnAbsMoveTo, mBtnRunStory, mBtnStopStory;
-    private EditText mEdt_relCycles, mEdt_relX, mEdt_relY, mEdt_relTheta, mEdt_relTime, mEdtYawAngle, mEdtYawTime, mEdtPitchAngle, mEdtPitchTime;
-    private CheckBox mCB_Execute;
-    private EditText mEdt_SessionA, mEdt_SubmapA, mEdt_xA, mEdt_yA, mEdt_thetaA, mEdt_SessionB, mEdt_SubmapB, mEdt_xB, mEdt_yB, mEdt_thetaB;
-    private ImageButton mBtnPathFinding, mPocketMon;
-    private EditText mEdt_absX, mEdt_absY, mEdt_absTheta, mEdt_absTime;
-    private Switch mSwt_dummyCoordinate;
-    private ProgressBar mProgressBar_SonarLeft, mProgressBar_SonarFL, mProgressBar_SonarFC, mProgressBar_SonarFR, mProgressBar_SonarRight, mProgressBar_SonarRear;
-    private TextView mTxtSonarRight, mTxtSonarFR, mTxtSonarFC, mTxtSonarFL, mTxtSonarLeft, mTxtSonarRear, mTxtBumpStatus;
-    private ImageView mImageViewJoker_L45, mImageViewJoker_L70, mImageViewJoker_R45, mImageViewJoker_R70, mImageViewJoker_B60;
-
-
     private View.OnClickListener btnPocketMonOnClick = new View.OnClickListener() {
         @Override
         public void onClick(View v) {
@@ -361,6 +359,17 @@ public class Moderate_Frag extends Fragment {
     };
 
 
+    private static TextView mTxtStatusUpdate, mTxtSensorInfo;
+    private Button mBtnNeck, mBtnRelMoveTo, mBtnRelMoveStop, mBtnAbsMoveTo, mBtnRunStory, mBtnStopStory;
+    private EditText mEdt_relCycles, mEdt_relX, mEdt_relY, mEdt_relTheta, mEdt_relTime, mEdtYawAngle, mEdtYawTime, mEdtPitchAngle, mEdtPitchTime;
+    private CheckBox mCB_Execute, mCB_AvoidMode;
+    private EditText mEdt_SessionA, mEdt_SubmapA, mEdt_xA, mEdt_yA, mEdt_thetaA, mEdt_SessionB, mEdt_SubmapB, mEdt_xB, mEdt_yB, mEdt_thetaB;
+    private ImageButton mBtnPathFinding, mPocketMon;
+    private EditText mEdt_absX, mEdt_absY, mEdt_absTheta, mEdt_absTime;
+    private Switch mSwt_dummyCoordinate;
+    private ProgressBar mProgressBar_SonarLeft, mProgressBar_SonarFL, mProgressBar_SonarFC, mProgressBar_SonarFR, mProgressBar_SonarRight, mProgressBar_SonarRear;
+    private TextView mTxtSonarRight, mTxtSonarFR, mTxtSonarFC, mTxtSonarFL, mTxtSonarLeft, mTxtSonarRear, mTxtBumpStatus;
+    private ImageView mImageViewJoker_L45, mImageViewJoker_L70, mImageViewJoker_R45, mImageViewJoker_R70, mImageViewJoker_B60;
     private void findViews() {
         mTxtStatusUpdate = (TextView) mModerateView.findViewById(R.id.txtModerate_StatusUpdate);
         mTxtSensorInfo = (TextView) mModerateView.findViewById(R.id.txtSensorInfo);
@@ -380,6 +389,7 @@ public class Moderate_Frag extends Fragment {
         mEdt_relTime = (EditText) mModerateView.findViewById(R.id.edt_relTime);
         mBtnRelMoveTo = (Button) mModerateView.findViewById(R.id.btnRelMoveTo);
         mBtnRelMoveStop = (Button) mModerateView.findViewById(R.id.btnRelMoveStop);
+        mCB_AvoidMode = (CheckBox) mModerateView.findViewById(R.id.CB_AvoidMode);
 
         // A* Path-finding
         mCB_Execute = (CheckBox) mModerateView.findViewById(R.id.CB_Execute);
@@ -438,6 +448,7 @@ public class Moderate_Frag extends Fragment {
         // relMoveTo
         mBtnRelMoveTo.setOnClickListener(btnRelMoveToOnClick);
         mBtnRelMoveStop.setOnClickListener(btnRelMoveStopOnClick);
+        mCB_AvoidMode.setOnClickListener(CB_AvoidModeOnClick);
 
         // A* path-finding
         mBtnPathFinding.setOnClickListener(mBtnPathFindingOnClick);

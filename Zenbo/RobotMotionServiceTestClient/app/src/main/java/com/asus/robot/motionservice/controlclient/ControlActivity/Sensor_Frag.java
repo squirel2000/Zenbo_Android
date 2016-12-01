@@ -14,6 +14,7 @@ import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.ToggleButton;
 
 import com.asus.robot.motionservice.aidl.MotionControl;
 import com.asus.robot.motionservice.controlclient.R;
@@ -105,11 +106,39 @@ public class Sensor_Frag extends Fragment {
             byte[] CmdData = {2, 0, 0, 0, 0, 0, 0, 0, 0, 0};
             try {
                 mControlInterface.directSend(CmdID, CmdSize,CmdData);
+                CmdData = new byte[]{4, 0, 0, 0, 0, 0, 0, 0, 0, 0}; // 0x04: Require DropIR Type
+                mControlInterface.directSend(CmdID, CmdSize,CmdData);
+                Thread.sleep(100);
             } catch (RemoteException e) {
+                e.printStackTrace();
+            } catch (InterruptedException e) {
                 e.printStackTrace();
             }
         }
     };
+
+    private View.OnClickListener btnEnableDataScience = new View.OnClickListener(){
+        @Override
+        public void onClick(View v) {
+            // click this button first
+            if (mToggleBtnEnableDataScience.isChecked()) {
+                try {
+                    mControlInterface.enableDataScienceService(false);
+                } catch (RemoteException e) {
+                    e.printStackTrace();
+                }
+            }
+            // click this again
+            else {
+                try {
+                    mControlInterface.enableDataScienceService(true);
+                } catch (RemoteException e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+    };
+
     private void getRawDataFromMCU(){
         int CmdSize = 10; byte[] CmdData;int CmdID;
         Log.i(TAG,String.format("Parse gSensor Data!"));
@@ -167,6 +196,7 @@ public class Sensor_Frag extends Fragment {
     public static TextView mTxtStatusUpdate, mTxtSocketUpdate, mTxtSensorInfo;
     private ProgressBar mProgressBar_SonarLeft, mProgressBar_SonarFL, mProgressBar_SonarFC, mProgressBar_SonarFR, mProgressBar_SonarRight, mProgressBar_SonarRear;
     private TextView mTxtSonarRight, mTxtSonarFR, mTxtSonarFC, mTxtSonarFL, mTxtSonarLeft, mTxtSonarRear;
+    private ToggleButton mToggleBtnEnableDataScience;
     private void findViews() {
         mBtnBind = (Button) mSensorView.findViewById(R.id.btnBind);
         mBtnUnBind = (Button) mSensorView.findViewById(R.id.btnUnbind);
@@ -174,6 +204,7 @@ public class Sensor_Frag extends Fragment {
         mTxtStatusUpdate = (TextView) mSensorView.findViewById(R.id.txtSensor_StatusUpdate);
         mTxtSocketUpdate = (TextView) mSensorView.findViewById(R.id.txtSocketUpdate);
         mTxtSensorInfo = (TextView) mSensorView.findViewById(R.id.txtSensorInfo);
+        mToggleBtnEnableDataScience = (ToggleButton) mSensorView.findViewById(R.id.togglebtnEnableDataScience);
 
         // Sonar data display
         mProgressBar_SonarLeft = (ProgressBar) mSensorView.findViewById(R.id.progressBar_SonarLeft);
@@ -195,6 +226,7 @@ public class Sensor_Frag extends Fragment {
         mBtnBind.setOnClickListener(btnBindOnclick);
         mBtnUnBind.setOnClickListener(btnUnBindOnClick);
         mBtnFirmwareInfo.setOnClickListener(btnFirmwareInfoOnClick);
+        mToggleBtnEnableDataScience.setOnClickListener(btnEnableDataScience);
 
     }
 
@@ -219,9 +251,9 @@ public class Sensor_Frag extends Fragment {
 //                            " YawCurrent: %3.0f(mA), PitchCurrent: %3.0f(mA), LeftWheelCurrent: %3.0f(mA), RightWheelCurrent: %3.0f(mA)\n" +
 //                            " RSYaw: %3.2f(deg), RSPitch: %3.2f(deg), RSLeftWheel: %1.2f(m/s), RSRightWheel: %1.2f(m/s)\n" +
 //                            " PWMYaw: %4.0f(count), PWMPitch: %4.0f(count), PWMLeftWheel: %4.0f(count), PWMRightWheel: %4.0f(count)\n" +
-                            " FW.No: %.0f.%.0f.%.0f.%.0f, Limit: %.0f.%.0f.%.0f.%.0f.%.0f.%.0f, Offset: %.0f.%.0f.%.0f.%.0f, PID: %.0f.%.0f.%.0f.%.0f.%.0f.%.0f.%.0f.%.0f\n",
+                            " FW.No: %.0f.%.0f.%.0f.%.0f, Limit: %.0f.%.0f.%.0f.%.0f.%.0f.%.0f, Offset: %.0f.%.0f.%.0f.%.0f, PID: %.0f.%.0f.%.0f.%.0f.%.0f.%.0f.%.0f.%.0f, DropIR.type: %.0f\n",
                     mSensorData[e_Sensor.TimeStamp],
-                    mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.TempFlag], mSensorStatus[e_Status.DropIRFlag], mSensorStatus[e_Status.SonarFlag], mSensorStatus[e_Status.NeckStatus], mSensorStatus[e_Status.BaseStatus], mSensorStatus[e_Status.BatteryStatus], mSensorStatus[e_Status.DockingStatus], mSensorStatus[e_Status.NeckBufferFlag], mSensorStatus[e_Status.ExceedVelBound],
+                    mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.DropIRFlag], mSensorStatus[e_Status.SonarFlag], mSensorStatus[e_Status.TempFlag], mSensorStatus[e_Status.NeckStatus], mSensorStatus[e_Status.BaseStatus], mSensorStatus[e_Status.BatteryStatus], mSensorStatus[e_Status.DockingStatus], mSensorStatus[e_Status.NeckBufferFlag], mSensorStatus[e_Status.ExceedVelBound],
                     Math.toDegrees(mSensorData[e_Sensor.LeftWheelEnc])*0.01, Math.toDegrees(mSensorData[e_Sensor.RightWheelEnc])*0.01, Math.toDegrees(mSensorData[e_Sensor.NeckYawEnc]), Math.toDegrees(mSensorData[e_Sensor.NeckPitchEnc]),
                     mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]), mSensorData[e_Sensor.AvoidTarget_X], mSensorData[e_Sensor.AvoidTarget_Y],
                     mSensorData[e_Sensor.DropIR_Dist_R45], mSensorData[e_Sensor.DropIR_Rate_R45], mSensorData[e_Sensor.DropIR_Dist_R70], mSensorData[e_Sensor.DropIR_Rate_R70], mSensorData[e_Sensor.DropIR_Dist_L45], mSensorData[e_Sensor.DropIR_Rate_L45], mSensorData[e_Sensor.DropIR_Dist_L70], mSensorData[e_Sensor.DropIR_Rate_L70], mSensorData[e_Sensor.DropIR_Dist_B60], mSensorData[e_Sensor.DropIR_Rate_B60],
@@ -230,7 +262,7 @@ public class Sensor_Frag extends Fragment {
 //                    mFirmwareInfo[e_MCUIndex.ReferenceSpeed_Yaw], mFirmwareInfo[e_MCUIndex.ReferenceSpeed_Pitch], mFirmwareInfo[e_MCUIndex.ReferenceSpeed_LeftWheel], mFirmwareInfo[e_MCUIndex.ReferenceSpeed_RightWheel],
 //                    mFirmwareInfo[e_MCUIndex.PWM_Yaw], mFirmwareInfo[e_MCUIndex.PWM_Pitch], mFirmwareInfo[e_MCUIndex.PWM_LeftWheel], mFirmwareInfo[e_MCUIndex.PWM_RightWheel],
                     mFirmwareInfo[e_MCUIndex.Firmware0], mFirmwareInfo[e_MCUIndex.Firmware1], mFirmwareInfo[e_MCUIndex.Firmware2], mFirmwareInfo[e_MCUIndex.Firmware3], mFirmwareInfo[e_MCUIndex.Limit0], mFirmwareInfo[e_MCUIndex.Limit1], mFirmwareInfo[e_MCUIndex.Limit2], mFirmwareInfo[e_MCUIndex.Limit3], mFirmwareInfo[e_MCUIndex.Limit4], mFirmwareInfo[e_MCUIndex.Limit5], mFirmwareInfo[e_MCUIndex.Offset0], mFirmwareInfo[e_MCUIndex.Offset1], mFirmwareInfo[e_MCUIndex.Offset2], mFirmwareInfo[e_MCUIndex.Offset3], mFirmwareInfo[e_MCUIndex.PID0], mFirmwareInfo[e_MCUIndex.PID1], mFirmwareInfo[e_MCUIndex.PID2], mFirmwareInfo[e_MCUIndex.PID3],
-                    mFirmwareInfo[e_MCUIndex.PID4], mFirmwareInfo[e_MCUIndex.PID5], mFirmwareInfo[e_MCUIndex.PID6], mFirmwareInfo[e_MCUIndex.PID7]);
+                    mFirmwareInfo[e_MCUIndex.PID4], mFirmwareInfo[e_MCUIndex.PID5], mFirmwareInfo[e_MCUIndex.PID6], mFirmwareInfo[e_MCUIndex.PID7], mFirmwareInfo[e_MCUIndex.DropIRInfo]);
 
             mTxtStatusUpdate.setText(activity.getMessage());
             mTxtSocketUpdate.setText(SocketUpdate);

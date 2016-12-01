@@ -1317,8 +1317,8 @@ public class MotionService extends Service implements SensorEventListener {
              * @throws RemoteException
              */
             @Override
-            public int absMoveTo(float absX, float absY, float absTheta, float Time) throws RemoteException {
-                return mMotionAPI.absMoveToBridge2(absX, absY, absTheta,Time);
+            public int absMoveTo(float absX, float absY, float absTheta, float Time, int AvoidMode) throws RemoteException {
+                return mMotionAPI.absMoveToBridge(absX, absY, absTheta, Time, AvoidMode);
             }
 
             /**

@@ -210,32 +210,12 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                 @Override
                 public void run() {
 
-                    try {
-                        mControlInterface.resetOdometry(0, 0, 0);
-                        mSensorData = activity.getSensorData();
-                        float UMBWidth = 1.5f;
-                        float [][] PoseArray;
-                        int ArrayLength = 8;
-                        for (int index = 0; index < ArrayLength; index++) {
-                            mSensorData = activity.getSensorData();
-                            PoseArray = new float[][]{{UMBWidth, 0, 0, 0},
-                            { mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], (float) Math.toRadians(-90), 0},
-                            { UMBWidth, -UMBWidth, mSensorData[e_Sensor.Odometry_Theta], 0},
-                            { mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], (float) Math.toRadians(-180), 0},
-                            { 0, -UMBWidth, mSensorData[e_Sensor.Odometry_Theta], 0},
-                            { mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], (float) Math.toRadians(-270), 0},
-                            { 0, 0, mSensorData[e_Sensor.Odometry_Theta], 0},
-                            { mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], 0, 0}};
-
-                            mControlInterface.absMoveTo(PoseArray[index][0], PoseArray[index][1], PoseArray[index][2], PoseArray[index][3]);
-                        }
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    }
+                    MEUMB_Array(-1);    // -1: CW
                 }
             }).start();
         }
     };
+
 
     private View.OnClickListener mBtnMETestCCWOnClick = new View.OnClickListener() {
         @Override
@@ -243,32 +223,39 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
             new Thread(new Runnable() {
                 @Override
                 public void run() {
-                    try {
-                        mControlInterface.resetOdometry(0, 0, 0);
-                        mSensorData = activity.getSensorData();
-                        float UMBWidth = 1.5f;
-                        float[][] PoseArray;
-                        int ArrayLength = 8;
-                        for (int index = 0; index < ArrayLength; index++) {
-                            mSensorData = activity.getSensorData();
-                            PoseArray = new float[][]{{UMBWidth, 0, 0, 0},
-                                    {mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], (float) Math.toRadians(90), 0},
-                                    {UMBWidth, UMBWidth, mSensorData[e_Sensor.Odometry_Theta], 0},
-                                    {mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], (float) Math.toRadians(180), 0},
-                                    {0, UMBWidth, mSensorData[e_Sensor.Odometry_Theta], 0},
-                                    {mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], (float) Math.toRadians(270), 0},
-                                    {0, 0, mSensorData[e_Sensor.Odometry_Theta], 0},
-                                    {mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], 0, 0}};
 
-                            mControlInterface.absMoveTo(PoseArray[index][0], PoseArray[index][1], PoseArray[index][2], PoseArray[index][3]);
-                        }
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    }
+                    MEUMB_Array(1);    // 1: CCW
                 }
             }).start();
         }
     };
+
+    private void MEUMB_Array(int Dir) {   // Dir(Direction): -1: CW ; +1: CCW
+        try {
+            mControlInterface.resetOdometry(0, 0, 0);
+            mSensorData = activity.getSensorData();
+            float UMBWidth = Float.parseFloat(edt_METestDist.getText().toString());
+            float [][] PoseArray;
+            int ArrayLength = 8;
+
+            for (int index = 0; index < ArrayLength; index++) {
+                mSensorData = activity.getSensorData();
+                PoseArray = new float[][]{{UMBWidth, 0, 0, 0},
+                        { mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], (float) Math.toRadians(Dir*90), 0},
+                        { UMBWidth, Dir*UMBWidth, mSensorData[e_Sensor.Odometry_Theta], 0},
+                        { mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], (float) Math.toRadians(Dir*180), 0},
+                        { 0, Dir*UMBWidth, mSensorData[e_Sensor.Odometry_Theta], 0},
+                        { mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], (float) Math.toRadians(Dir*270), 0},
+                        { 0, 0, mSensorData[e_Sensor.Odometry_Theta], 0},
+                        { mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], 0, 0}};
+
+                mControlInterface.absMoveTo(PoseArray[index][0], PoseArray[index][1], PoseArray[index][2], PoseArray[index][3], 1); // AvoidMode is nonsense for relMoveTo.
+            }
+        } catch (RemoteException e) {
+            e.printStackTrace();
+        }
+    }
+
 
     // QTR Test
     private final static float widthOfTrack = 1.6f;
@@ -612,6 +599,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
     private ProgressBar mProgressBar_SonarLeft, mProgressBar_SonarFL, mProgressBar_SonarFC, mProgressBar_SonarFR, mProgressBar_SonarRight, mProgressBar_SonarRear;
     private TextView mTxtSonarRight, mTxtSonarFR, mTxtSonarFC, mTxtSonarFL, mTxtSonarLeft, mTxtSonarRear;
     // ME Test
+    private EditText edt_METestDist;
     private ImageButton mBtnMETestCW, mBtnMETestCCW;
     // QTR Test
     private CheckBox mCB_NeckCheck, mCB_BaseCheck;
@@ -680,6 +668,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
         mBtnAntiDrop_Q = (ImageButton) mVendorView.findViewById(R.id.btnAntiDrop_Q);
 
         // ME test
+        edt_METestDist = (EditText) mVendorView.findViewById(R.id.edt_METestDist);
         mBtnMETestCW = (ImageButton) mVendorView.findViewById(R.id.btnMETestCW);
         mBtnMETestCCW = (ImageButton) mVendorView.findViewById(R.id.btnMETestCCW);
     }

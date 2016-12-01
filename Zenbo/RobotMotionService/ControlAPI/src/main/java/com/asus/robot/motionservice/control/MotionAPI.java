@@ -809,28 +809,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
 
-    public int absMoveToBridge(float absX, float absY, float absTheta, float Time) throws RemoteException{
-        return absMoveTo(absX, absY, absTheta, Time);
-    }
-
-    private int absMoveTo (float absX, float absY, float absTheta, float Time) throws RemoteException{
-        int result = e_rtn.Initial;
-        float OdometryX = SensorData[e_Sensor.Odometry_X];
-        float OdometryY = SensorData[e_Sensor.Odometry_Y];
-        float OdometryTheta = SensorData[e_Sensor.Odometry_Theta];
-        float relX = (float) ((absX - OdometryX)*Math.cos(OdometryTheta) + (absY - OdometryY)*Math.sin(OdometryTheta));
-        float relY = (float) ((absY - OdometryY)*Math.cos(OdometryTheta) - (absX - OdometryX)*Math.sin(OdometryTheta));
-        float relTheta = absTheta - OdometryTheta;
-        Log.i(TAG,String.format("OdometryX: %.3f, OdometryY: %.3f, OdometryTheta: %.3f",OdometryX, OdometryY, Math.toDegrees(OdometryTheta)));
-        if(Time > 0){
-            result = basePosCtrlBridge(relX, relY, relTheta, Time);
-        }else{
-            result = relMoveToBridge(relX, relY, relTheta);
-
-        }
-        return result;
-    }
-
     public int createDummyCoordinateBridge(boolean DummyCoordinate){
         return createDummyCoordinate(DummyCoordinate);
     }
@@ -839,7 +817,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             DummyOdometryX = SensorData[e_Sensor.Odometry_X];
             DummyOdometryY = SensorData[e_Sensor.Odometry_Y];
             DummyOdometryTheta = SensorData[e_Sensor.Odometry_Theta];
-            Log.i(TAG,String.format("Dummy Coordinate(%.3f, %.3f, %.3f)",DummyOdometryX, DummyOdometryY, DummyOdometryTheta));
+            Log.i(TAG,String.format("Dummy Coordinate(%.3f, %.3f, %.3f)", DummyOdometryX, DummyOdometryY, DummyOdometryTheta));
         }else{
             DummyOdometryX = 0;
             DummyOdometryY = 0;
@@ -848,11 +826,16 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return e_rtn.Pass;
     }
 
-    public int absMoveToBridge2(float absX, float absY, float absTheta, float Time) throws RemoteException{
-        return absMoveTo2(absX, absY, absTheta, Time);
+    public int absMoveToBridge(float absX, float absY, float absTheta, float Time) throws RemoteException{
+        int AvoidMode = 1;  // As default to turn on the obstacle-avoidance
+        return absMoveTo(absX, absY, absTheta, Time, AvoidMode);
     }
 
-    private int absMoveTo2 (float absX, float absY, float absTheta, float Time) throws RemoteException{
+    public int absMoveToBridge(float absX, float absY, float absTheta, float Time, int AvoidMode) throws RemoteException{
+        return absMoveTo(absX, absY, absTheta, Time, AvoidMode);
+    }
+
+    private int absMoveTo(float absX, float absY, float absTheta, float Time, int AvoidMode) throws RemoteException{
         int result = e_rtn.Initial;
         float OdometryX = SensorData[e_Sensor.Odometry_X];
         float OdometryY = SensorData[e_Sensor.Odometry_Y];
@@ -863,13 +846,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
         float relX = (float) ((tempX - OdometryX)*Math.cos(OdometryTheta) + (tempY - OdometryY)*Math.sin(OdometryTheta));
         float relY = (float) ((tempY - OdometryY)*Math.cos(OdometryTheta) - (tempX - OdometryX)*Math.sin(OdometryTheta));
         float relTheta = tempTheta - OdometryTheta;
-        Log.i(TAG,String.format("absMoveTo(tempX, tempY, tempTheta, relX, relY, relTheta) = (%.3f, %.3f, %.3f, %.3f, %.3f, %.3f)",tempX, tempY, Math.toDegrees(tempTheta), relX, relY, Math.toDegrees(relTheta)));
-        Log.i(TAG,String.format("absMoveTo(%3.3f, %3.3f, %3.3f)",tempX, tempY, Math.toDegrees(tempTheta)));
+        Log.i(TAG,String.format("absMoveTo(tempX, tempY, tempTheta, relX, relY, relTheta) = (%.3f, %.3f, %.3f, %.3f, %.3f, %.3f)", tempX, tempY, Math.toDegrees(tempTheta), relX, relY, Math.toDegrees(relTheta)));
         if(Time > 0){
-            result = basePosCtrlBridge(relX, relY, relTheta, Time);
+            result = basePosCtrlBridge(relX, relY, relTheta, Time, AvoidMode);
         }else{
             result = relMoveToBridge(relX, relY, relTheta);
-
         }
         return result;
     }
@@ -1828,7 +1809,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         do {
             try {
-                Log.i(TAG,String.format("DataScienceDetectionStatus: %d", DataScienceDetectionStatus));
+                // Only print out the log while the bumping is detected.
+                if ( DataScienceDetectionStatus != e_BumpingStatus.Nothing )   Log.i(TAG,String.format("DataScienceDetectionStatus: %d", DataScienceDetectionStatus));
+
                 Thread.sleep(time_Sleep);
                 if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
                     status = e_rtn.FailDropIR_Lifted;     // All Drop_B60, Drop_L70 and Drop_R70 are detected.
@@ -2650,7 +2633,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }
 
             // DropIRInfo
-            while((mFirmwareInfo[e_MCUIndex.DropIRInfo] & 1<<5) == 0) { // 1<<5: receive checking flag
+            while((mFirmwareInfo[e_MCUIndex.DropIRInfo] & 1<<5) == 0 && DropIRflag==0) { // 1<<5: receive checking flag
                 CmdData = new byte[]{0x04, 0x00}; // 0x04: Require DropIR Type
                 try {
                     directSendBridge(e_CmdID.RequestExtraInfo, CmdData.length, CmdData);
@@ -2659,10 +2642,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 }
                 Log.i(TAG, String.format("Keep request DropIRInfo"));
                 if ((mFirmwareInfo[e_MCUIndex.DropIRInfo] & 1<<5) != 0) break;
+                if (mFirmwareInfo[e_MCUIndex.DropIRInfo] == 63)  DropIRflag = e_DropIR.DropIR_VL53L0;   //
+                else if (mFirmwareInfo[e_MCUIndex.DropIRInfo] == 32)  DropIRflag = e_DropIR.DropIR_VL6180;
+                Log.i(TAG, String.format("DropIRInfo = %d", mFirmwareInfo[e_MCUIndex.DropIRInfo]));
             }
-            if (mFirmwareInfo[e_MCUIndex.DropIRInfo] == 63)  DropIRflag = e_DropIR.DropIR_VL53L0;
-            else if (mFirmwareInfo[e_MCUIndex.DropIRInfo] == 32)  DropIRflag = e_DropIR.DropIR_VL6180;
-            Log.i(TAG, String.format("DropIRInfo = %d", mFirmwareInfo[e_MCUIndex.DropIRInfo]));
+
         }
     }
 }

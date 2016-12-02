@@ -1882,7 +1882,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         int status = e_rtn.Initial, count = 0;
         do {
             try {
-                Log.i(TAG,String.format("DataScienceDetectionStatus: %d", DataScienceDetectionStatus));
+                if ( DataScienceDetectionStatus != e_BumpingStatus.Nothing ) Log.i(TAG,String.format("DataScienceDetectionStatus: %d", DataScienceDetectionStatus));
                 Thread.sleep(time_Sleep);
                 getRobotLocation(arrayList);
                 if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
@@ -1962,11 +1962,13 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private void getRobotLocation(List<Path2D> arrayList){
         int bufIndex = SensorStatus[e_Status.BaseStatus] >> 5; // The 5th~7th bits indicate the index of the buffer in MCU
         int volume = arrayList.size();
-        if(arrayList.get(volume - bufIndex).submapID != arrayList.get(volume - bufIndex - 1).submapID){
-            // To do
-            map_session = arrayList.get(volume - bufIndex).sessionID;
-            map_submap = arrayList.get(volume - bufIndex).submapID;
-            Log.i(TAG,String.format("checkLocomotionStatus: Robot pass through the door from %d_%d.bmp to %d_%d.bmp", arrayList.get(volume - bufIndex - 1).sessionID ,arrayList.get(volume - bufIndex - 1).submapID, arrayList.get(volume - bufIndex).sessionID, arrayList.get(volume - bufIndex).submapID));
+        if(volume - bufIndex > 1){
+            if(arrayList.get(volume - bufIndex).submapID != arrayList.get(volume - bufIndex - 1).submapID){
+                // To do
+                map_session = arrayList.get(volume - bufIndex).sessionID;
+                map_submap = arrayList.get(volume - bufIndex).submapID;
+                Log.i(TAG,String.format("checkLocomotionStatus: Robot pass through the door from %d_%d.bmp to %d_%d.bmp", arrayList.get(volume - bufIndex - 1).sessionID ,arrayList.get(volume - bufIndex - 1).submapID, arrayList.get(volume - bufIndex).sessionID, arrayList.get(volume - bufIndex).submapID));
+            }
         }
     }
 

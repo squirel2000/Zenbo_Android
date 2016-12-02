@@ -259,6 +259,7 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetC
        }
        Table = mArr;
        env->DeleteLocalRef(dim);
+
        /*
        for(int i = 0; i < row; i++){
                delete[] (*(localArray + i));

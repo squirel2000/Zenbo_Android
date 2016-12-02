@@ -185,16 +185,8 @@ public class AstarPathPlanning {
         int[] Start, Target;
         for(int i = 0; i < mArrSection.size(); i++){
             // maybe check points in here
-            if (mArrSection.get(i).start.x == 0 || mArrSection.get(i).start.y == 0) {
-                Start = new int[]{ Math.round(mArrSection.get(i).start.x / gridWidth), Math.round(mArrSection.get(i).start.y / gridWidth), Math.round(mArrSection.get(i).start.theta*1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
-            } else {
-                Start = new int[]{Math.round(mArrSection.get(i).start.x / gridWidth) - 1, Math.round(mArrSection.get(i).start.y / gridWidth) - 1, Math.round(mArrSection.get(i).start.theta*1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
-            }
-            if (mArrSection.get(i).target.x == 0 || mArrSection.get(i).target.y == 0) {
-                Target = new int[]{Math.round(mArrSection.get(i).target.x / gridWidth), Math.round(mArrSection.get(i).target.y / gridWidth), Math.round(mArrSection.get(i).target.theta*1000)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
-            } else {
-                Target = new int[]{Math.round(mArrSection.get(i).target.x / gridWidth) - 1, Math.round(mArrSection.get(i).target.y / gridWidth) - 1, Math.round(mArrSection.get(i).target.theta*1000)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
-            }
+            Start = new int[]{ Math.round(mArrSection.get(i).start.x / gridWidth), Math.round(mArrSection.get(i).start.y / gridWidth), Math.round(mArrSection.get(i).start.theta*1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
+            Target = new int[]{Math.round(mArrSection.get(i).target.x / gridWidth), Math.round(mArrSection.get(i).target.y / gridWidth), Math.round(mArrSection.get(i).target.theta*1000)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
             Log.i(TAG,String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", i, Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
             result = NativeGetCorrectedDoorOrientation(Start, Target, UriToMapTable(UriList, mArrSection.get(i).session, mArrSection.get(i).submap));
             if(result[0] < e_rtn.Initial){
@@ -279,7 +271,7 @@ public class AstarPathPlanning {
             // Log.i(TAG, String.format("subTargetPoseOuter (%.3f, %.3f, %.3f)", subTargetPosOuter.x, subTargetPosOuter.y, Math.toDegrees(subTargetPosOuter.theta)));
             for (int i=0; i<LocalSegPath.size(); i++) {
                 Path2D tempPath2D = transformCoordToBase(LocalSegPath.get(i), BasePose);
-                Log.i(TAG, String.format("SubmapID: %d, LocalSegPath: %.3f, %.3f, %.3f  -> %.3f, %.3f, %.3f", LocalSegPath.get(i).submapID, LocalSegPath.get(i).x, LocalSegPath.get(i).y, Math.toDegrees(LocalSegPath.get(i).theta), tempPath2D.x, tempPath2D.y, Math.toDegrees(tempPath2D.theta)));
+                Log.i(TAG, String.format("SubmapID: %d, LocalSegPath: %.3f, %.3f, %.3f  -> %.3f, %.3f, %.3f, index: %d", LocalSegPath.get(i).submapID, LocalSegPath.get(i).x, LocalSegPath.get(i).y, Math.toDegrees(LocalSegPath.get(i).theta), tempPath2D.x, tempPath2D.y, Math.toDegrees(tempPath2D.theta), index));
                 RelSegPath.add(tempPath2D);
             }
 
@@ -330,17 +322,8 @@ public class AstarPathPlanning {
         int result = e_rtn.Initial;
         LocalSegPath.clear();
 
-
-        if (mStart.x == 0 || mStart.y == 0) {
-            Start = new int[]{ Math.round(mStart.x / gridWidth), Math.round(mStart.y / gridWidth)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
-        } else {
-            Start = new int[]{Math.round(mStart.x / gridWidth) - 1, Math.round(mStart.y / gridWidth) - 1};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
-        }
-        if (mTarget.x == 0 || mTarget.y == 0) {
-            Target = new int[]{Math.round(mTarget.x / gridWidth), Math.round(mTarget.y / gridWidth)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
-        } else {
-            Target = new int[]{Math.round(mTarget.x / gridWidth) - 1, Math.round(mTarget.y / gridWidth) - 1};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
-        }
+        Start = new int[]{ Math.round(mStart.x / gridWidth), Math.round(mStart.y / gridWidth)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
+        Target = new int[]{Math.round(mTarget.x / gridWidth), Math.round(mTarget.y / gridWidth)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
         Log.i(TAG, String.format("getAstarPath From (%d, %d, %.3f deg) to (%d, %d, %.3f deg)", Start[0], Start[1], Math.toDegrees(mStart.theta), Target[0], Target[1], Math.toDegrees(mTarget.theta)) );
 
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp

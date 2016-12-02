@@ -855,7 +855,7 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
-                firstLaunch();
+//                firstLaunch();
                 dbLockBaseWheel();
                 Log.i(TAG,String.format("goFromAToBSubmap"));
                 requestMapPermission();
@@ -1341,7 +1341,7 @@ public class MotionService extends Service implements SensorEventListener {
 			
             @Override
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB, boolean execute) throws RemoteException {
-                firstLaunch();
+//                firstLaunch();
                 Log.i(TAG,String.format("goFromAToBSubmap"));
                 requestMapPermission();
                 Log.i(TAG,String.format("after requestMapPermission"));
@@ -1961,7 +1961,7 @@ public class MotionService extends Service implements SensorEventListener {
             Log.d(TAG, "dbUnlockBaseWheel()");
 
     }
-	 
+
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
 

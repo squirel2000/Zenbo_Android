@@ -132,7 +132,7 @@ public class AstarPathPlanning {
         else if ( SessionA.ID != SessionB.ID )      result = -200;      // Non-sense for path finding but not define yet.
         else if ( SubmapA.ID==SubmapB.ID ) {
             if ((Math.abs(target.x - start.x) < gridWidth) && (Math.abs(target.y - start.y) < gridWidth)) {
-                RelSegPath.add( rotateAxes(new Path2D(target.x, target.y, target.theta, e_AvoidMode.Normal), start) );
+                RelSegPath.add( rotateAxes(new Path2D(target.x, target.y, target.theta, e_AvoidMode.Normal, SessionA.ID, SubmapA.ID), start) );
                 result = e_rtn.Pass;
             } else {
                 result = executeAstarAlgorithm(start, target, SubmapA, SessionA);    // (mm, mm, 0.1 deg)
@@ -153,7 +153,8 @@ public class AstarPathPlanning {
             }
             //Modified arrSection here
             arrSection = getCorrectedDoorOrientation(arrSection);
-            result = calculateRelSegPath(arrSection);
+            if(arrSection == null) result = e_rtn.CheckDoorLabel;
+            else result = calculateRelSegPath(arrSection);
         }
 
         return result;
@@ -184,20 +185,13 @@ public class AstarPathPlanning {
         int[] Start, Target;
         for(int i = 0; i < mArrSection.size(); i++){
             // maybe check points in here
-            if (mArrSection.get(i).start.x == 0 || mArrSection.get(i).start.y == 0) {
-                Start = new int[]{ Math.round(mArrSection.get(i).start.x / gridWidth), Math.round(mArrSection.get(i).start.y / gridWidth), Math.round(mArrSection.get(i).start.theta*1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
-            } else {
-                Start = new int[]{Math.round(mArrSection.get(i).start.x / gridWidth) - 1, Math.round(mArrSection.get(i).start.y / gridWidth) - 1, Math.round(mArrSection.get(i).start.theta*1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
-            }
-            if (mArrSection.get(i).target.x == 0 || mArrSection.get(i).target.y == 0) {
-                Target = new int[]{Math.round(mArrSection.get(i).target.x / gridWidth), Math.round(mArrSection.get(i).target.y / gridWidth), Math.round(mArrSection.get(i).target.theta*1000)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
-            } else {
-                Target = new int[]{Math.round(mArrSection.get(i).target.x / gridWidth) - 1, Math.round(mArrSection.get(i).target.y / gridWidth) - 1, Math.round(mArrSection.get(i).target.theta*1000)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
-            }
+            Start = new int[]{ Math.round(mArrSection.get(i).start.x / gridWidth), Math.round(mArrSection.get(i).start.y / gridWidth), Math.round(mArrSection.get(i).start.theta*1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
+            Target = new int[]{Math.round(mArrSection.get(i).target.x / gridWidth), Math.round(mArrSection.get(i).target.y / gridWidth), Math.round(mArrSection.get(i).target.theta*1000)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
             Log.i(TAG,String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", i, Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
             result = NativeGetCorrectedDoorOrientation(Start, Target, UriToMapTable(UriList, mArrSection.get(i).session, mArrSection.get(i).submap));
             if(result[0] < e_rtn.Initial){
                 Log.i(TAG,String.format("Error happened: %d",result[0]));
+                break;
             }else{
                 if(result[1] != 1 && i > 0){
                     mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta + Math.PI);
@@ -215,7 +209,11 @@ public class AstarPathPlanning {
                 }
             }
         }
-        return mArrSection;
+        if(result[0] < e_rtn.Initial ){
+            return null;
+        }else{
+            return mArrSection;
+        }
     }
 
 	
@@ -256,7 +254,7 @@ public class AstarPathPlanning {
 
                 if ( result>e_rtn.Initial ) {  // Check if the paths are found
                     Pose2D relPose = Pose2D.sub(subTargetPosOuter, subStartPosInner);
-                    LocalSegPath.add(new Path2D(relPose.x, relPose.y, relPose.theta, e_AvoidMode.Corridor));    // Pass through the door only if ( index != mSection.size()-1 )
+                    LocalSegPath.add(new Path2D(relPose.x, relPose.y, relPose.theta, e_AvoidMode.Corridor, mSection.get(index).session.ID, mSection.get(index + 1).submap.ID));    // Pass through the door only if ( index != mSection.size()-1 )
                 } else {
                     break;
                 }
@@ -273,7 +271,7 @@ public class AstarPathPlanning {
             // Log.i(TAG, String.format("subTargetPoseOuter (%.3f, %.3f, %.3f)", subTargetPosOuter.x, subTargetPosOuter.y, Math.toDegrees(subTargetPosOuter.theta)));
             for (int i=0; i<LocalSegPath.size(); i++) {
                 Path2D tempPath2D = transformCoordToBase(LocalSegPath.get(i), BasePose);
-                Log.i(TAG, String.format("SubmapID: %d, LocalSegPath: %.3f, %.3f, %.3f  -> %.3f, %.3f, %.3f", index, LocalSegPath.get(i).x, LocalSegPath.get(i).y, Math.toDegrees(LocalSegPath.get(i).theta), tempPath2D.x, tempPath2D.y, Math.toDegrees(tempPath2D.theta)));
+                Log.i(TAG, String.format("SubmapID: %d, LocalSegPath: %.3f, %.3f, %.3f  -> %.3f, %.3f, %.3f, index: %d", LocalSegPath.get(i).submapID, LocalSegPath.get(i).x, LocalSegPath.get(i).y, Math.toDegrees(LocalSegPath.get(i).theta), tempPath2D.x, tempPath2D.y, Math.toDegrees(tempPath2D.theta), index));
                 RelSegPath.add(tempPath2D);
             }
 
@@ -293,7 +291,7 @@ public class AstarPathPlanning {
     private Path2D rotateAxes(Path2D OldPath, Pose2D BasePose) {        // Rotational matrix = [cos(theta) sin(theta); -sin(theta) cos(theta)]
         return new Path2D(  (float) ( Math.cos(BasePose.theta)*OldPath.x + Math.sin(BasePose.theta)*OldPath.y),
                             (float) (-Math.sin(BasePose.theta)*OldPath.x + Math.cos(BasePose.theta)*OldPath.y),
-                            OldPath.theta - BasePose.theta, OldPath.Mode);
+                            OldPath.theta - BasePose.theta, OldPath.Mode, OldPath.sessionID, OldPath.submapID);
     }
 
 
@@ -303,7 +301,7 @@ public class AstarPathPlanning {
     private Path2D transformCoordToBase(Path2D OldPath, Pose2D BasePose) {        // Rotational matrix = [cos(theta) -sin(theta); sin(theta) cos(theta)]
         return new Path2D(  (float) (Math.cos(BasePose.theta)*OldPath.x - Math.sin(BasePose.theta)*OldPath.y + BasePose.x),
                             (float) (Math.sin(BasePose.theta)*OldPath.x + Math.cos(BasePose.theta)*OldPath.y + BasePose.y),
-                            OldPath.theta - BasePose.theta, OldPath.Mode);
+                            OldPath.theta - BasePose.theta, OldPath.Mode, OldPath.sessionID, OldPath.submapID);
     }
 
 
@@ -317,25 +315,6 @@ public class AstarPathPlanning {
         return (float) (AngleOfDoor1 - (AngleOfDoor2-Math.PI)); //
     }
 
-
-    /**
-     * Only create for testing.
-     * @param mInitPose
-     * @param mTargetPose
-     * @param mSubmap
-     * @param mSession
-     * @return
-     */
-    private int executeAstarAlgorithm2(Pose2D mInitPose, Pose2D mTargetPose, SubmapID mSubmap, SessionID mSession) {
-        float Mode = e_AvoidMode.Normal;
-        LocalSegPath.clear();
-
-        LocalSegPath.add(new Path2D((mTargetPose.x - mInitPose.x)/2, (mTargetPose.y - mInitPose.y)/2 + 0.1f, (mTargetPose.theta - mInitPose.theta)/2, Mode));
-        LocalSegPath.add(new Path2D((mTargetPose.x - mInitPose.x), (mTargetPose.y - mInitPose.y), (mTargetPose.theta - mInitPose.theta), Mode) );
-        return e_rtn.Pass;
-    }
-
-
     private int executeAstarAlgorithm(Pose2D mStart, Pose2D mTarget, SubmapID mSubmap, SessionID mSession) {
         // For the A* path-finding, the basic unit used in algorithm is (grid, grid) instead of (mm, mm)
         int FailMap = -4452, ResetStartPoint = 123456789, EndPointOutOfMap = 135792468, ResetEndPoint = -123456789, StartPointOutOfMap = -135792468;
@@ -343,17 +322,8 @@ public class AstarPathPlanning {
         int result = e_rtn.Initial;
         LocalSegPath.clear();
 
-
-        if (mStart.x == 0 || mStart.y == 0) {
-            Start = new int[]{ Math.round(mStart.x / gridWidth), Math.round(mStart.y / gridWidth)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
-        } else {
-            Start = new int[]{Math.round(mStart.x / gridWidth) - 1, Math.round(mStart.y / gridWidth) - 1};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
-        }
-        if (mTarget.x == 0 || mTarget.y == 0) {
-            Target = new int[]{Math.round(mTarget.x / gridWidth), Math.round(mTarget.y / gridWidth)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
-        } else {
-            Target = new int[]{Math.round(mTarget.x / gridWidth) - 1, Math.round(mTarget.y / gridWidth) - 1};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
-        }
+        Start = new int[]{ Math.round(mStart.x / gridWidth), Math.round(mStart.y / gridWidth)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
+        Target = new int[]{Math.round(mTarget.x / gridWidth), Math.round(mTarget.y / gridWidth)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
         Log.i(TAG, String.format("getAstarPath From (%d, %d, %.3f deg) to (%d, %d, %.3f deg)", Start[0], Start[1], Math.toDegrees(mStart.theta), Target[0], Target[1], Math.toDegrees(mTarget.theta)) );
 
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
@@ -375,8 +345,8 @@ public class AstarPathPlanning {
             result = e_rtn.StartPointOutOfMap;
         } else {
             for (int index = 0; index < (gridPath.length/3); index++) {
-                LocalSegPath.add(index, new Path2D( gridWidth * gridPath[index * 3], gridWidth * gridPath[index * 3 + 1], mTarget.theta, gridPath[index * 3 + 2]) );   // gridPath*0.05m))
-                Log.i(TAG, String.format("X = %.3f(m), Y = %.3f(m), Theta = %.3f(rad), AvoidMode = %d", LocalSegPath.get(index).x, LocalSegPath.get(index).y, LocalSegPath.get(index).theta, (int) LocalSegPath.get(index).Mode));
+                LocalSegPath.add(index, new Path2D( gridWidth * gridPath[index * 3], gridWidth * gridPath[index * 3 + 1], mTarget.theta, gridPath[index * 3 + 2], mSession.ID, mSubmap.ID) );   // gridPath*0.05m))
+                Log.i(TAG, String.format("X = %.3f(m), Y = %.3f(m), Theta = %.3f(rad), AvoidMode = %d, Session: %d, Submap: %d", LocalSegPath.get(index).x, LocalSegPath.get(index).y, LocalSegPath.get(index).theta, (int) LocalSegPath.get(index).Mode, LocalSegPath.get(index).sessionID, LocalSegPath.get(index).submapID));
             }
             result = e_rtn.Pass;
 
@@ -674,7 +644,6 @@ public class AstarPathPlanning {
                 table[j][height-i-1] = value;
             }
         }
-        Log.i(TAG,String.format("UriToMapTable End"));
         return table;
     }
 }

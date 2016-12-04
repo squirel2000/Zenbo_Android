@@ -18,6 +18,7 @@ import com.asus.robot.motionservice.control.Class.Path2D;
 import com.asus.robot.motionservice.control.Class.Pose2D;
 import com.asus.robot.motionservice.control.Class.RobotSpec;
 import com.asus.robot.motionservice.control.Class.RobotStatus;
+import com.asus.robot.motionservice.control.Class.SensorInfo;
 import com.asus.robot.motionservice.control.Class.SessionID;
 import com.asus.robot.motionservice.control.Class.SubmapID;
 import com.asus.robot.motionservice.control.Constant.e_AvoidMode;
@@ -1091,11 +1092,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
         clearWheelProtectionFlag();
         clearNeckProtectionFlag();
 
-        String cmdTrackUser = mTrackFollowUser.trackUser(cvYawAngle, cvPitchAngle, ACFlag);
+        String cmdTrackUser = mTrackFollowUser.trackUser(cvYawAngle, cvPitchAngle, ACFlag, SensorData, SensorStatus);
         if ((cmdTrackUser) == null) {
             return e_rtn.Pass;
         } else {
-            // JointAngle = new float[] { (float) ((short) SensorData[e_Sensor.NeckYawEnc]), (float) ((short) SensorData[e_Sensor.NeckPitchEnc]) };  // in degree
             return sendCommand(cmdTrackUser);
         }
     }
@@ -1111,15 +1111,34 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return >0 Pass; <0 Fail
      */
     public int followUserBridge(float cvYawAngle, float cvPitchAngle, float cvRadius) throws RemoteException {
+        boolean ACFlag = false;
+        return followUser(cvYawAngle, cvPitchAngle, cvRadius, ACFlag);
+    }
+    public int followUserBridge(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean ACFlag) throws RemoteException {
+
+        return followUser(cvYawAngle, cvPitchAngle, cvRadius, ACFlag);
+    }
+
+    private int followUser(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean ACFlag) {
         int result = e_rtn.Pass;
 
-        String cmdFollowUser = mTrackFollowUser.followUser(cvYawAngle, cvPitchAngle, cvRadius, false);
         // clear over current, temperature, and load flag
         clearWheelProtectionFlag();
         clearNeckProtectionFlag();
 
-        if (cmdFollowUser != null)      // The cmd is the same with the previous time, so just pass it.
+        String cmdFollowUser = mTrackFollowUser.followUser(cvYawAngle, cvPitchAngle, cvRadius, ACFlag, SensorData, SensorStatus);
+
+        if (cmdFollowUser != null) {
+            // The following 6 lines should be move to the followUserBridge
+            byte[] CmdData = new byte[]{6, 12, 0, 2, 1, 0, 0, 0, 0, 0};
+            try {
+                directSendBridge(0x1A, CmdData.length, CmdData);    // User-tracking/following in task space
+            } catch (RemoteException e) {
+                e.printStackTrace();
+            }
+
             result = sendCommand(cmdFollowUser);
+        }     // The cmd is the same with the previous time, so just pass it.
 
         // Note that this is a short-term solution because clearWheelProtectionFlag() and SensorStatus may cause race-condition.
         if ( (SensorStatus[e_Status.SonarFlag]>>e_Sonar.sonarfrontflag)>0 )
@@ -1127,7 +1146,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         return result;
     }
-
 
 
     public int controlSpecificActionBridge(int ItemNo, boolean chargingStatus) throws RemoteException {
@@ -2138,37 +2156,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         mAstarPathPlanning.setUriList(uri);
     }
 
-    /**
-     * Bound the input value in the upper limit Upper and the lower limit Lower
-     *
-     * @param x
-     * @param Upper
-     * @param Lower
-     * @return
-     */
-    private float Bound(float x, float Upper, float Lower) {
-        if ( x>Upper) {
-            return(Upper);
-        } else if ( x<Lower ) {
-            return Lower;
-        } else {
-            return x;
-        }
-    }
-
-    private float Donut(float x, float Min, float Max) {
-        if ( x>Max ) {
-            return Max;
-        }  else if ( x<Min && x>0) {
-            return Min;
-        } else if ( x<0 && x>-Min) {
-            return -Min;
-        }  else if ( x<=-Max ) {
-            return -Max;
-        } else {    // ( x<=Upper && x>=Lower) || ( x<=-Lower && x>=-Upper) || x==0
-            return x;
-        }
-    }
 
     private float[] determineNeck(int indexAngle, int yawAngle, float oldYawAngle, int pitchAngle, float oldPitchAngle){
         float [] Angle = new float[] {0,0};

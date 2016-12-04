@@ -35,10 +35,11 @@ public class TrackFollowUser {
     RobotSpec mRobotSpec = new RobotSpec();
     RobotStatus mRobotStatus = new RobotStatus();
     MotionUtil mMotionUtil = new MotionUtil();
-    MotionAPI mMotionAPI = new MotionAPI();
+//    MotionAPI mMotionAPI = new MotionAPI();
 
     // Variables
     private float[] SensorData;
+    private int[] SensorStatus;
     private float Vmax; // Note that the Vmax / Amax may be changed during the following process, and the parameters are independent of RobotSpec.Vmax/Amax
     private float Amax;
 
@@ -46,7 +47,6 @@ public class TrackFollowUser {
     public TrackFollowUser(float Vmax, float Amax) {
         this.Vmax = Vmax;
         this.Amax = Amax;
-        this.SensorData = mMotionAPI.getSensorData();
     }
 
     public void setGain(float minVelPitch, float maxVelPitch, float[] Gain) {
@@ -60,7 +60,6 @@ public class TrackFollowUser {
         this.Amax = Amax;
     }
 
-
     /**
      * Track the user by rotating head/base without locomotion. The location of the user is calculated by computer vision team
      *
@@ -68,8 +67,9 @@ public class TrackFollowUser {
      * @param cvPitchAngle the angle of the user in pitch direction in the image (radian)
      * @return true/false
      */
-    public String trackUser(float cvYawAngle, float cvPitchAngle, boolean ACFlag) {     // Input values (cvYawAngle, cvPitchAngle) calculated by the computer vision team
-        float[] SensorData = mMotionAPI.getSensorData();
+    public String trackUser(float cvYawAngle, float cvPitchAngle, boolean ACFlag, float[] SensorData, int[] SensorStatus) {     // Input values (cvYawAngle, cvPitchAngle) calculated by the computer vision team
+        this.SensorData = SensorData;
+        this.SensorStatus = SensorStatus;
         float[] oldBaseJointSPD = mRobotStatus.getBaseJointSPD();
         float[] oldNeckJointSPD = mRobotStatus.getNeckJointSPD();
 
@@ -101,13 +101,13 @@ public class TrackFollowUser {
 
             Log.i(TAG, String.format("trackUser(ID, velYaw, velPitch, vl) = (%d, %d, %d, %d); oldvl = %d", e_MotorNo.trackUser, NeckJointSPD[0], NeckJointSPD[1], BaseJointSPD[0], oldBaseJointSPD[0]));
             short[] targetPose = new short[]{(short) e_MotorNo.trackUser, (short) (Math.toDegrees(NeckJointSPD[0]) * 10), (short) (Math.toDegrees(NeckJointSPD[1]) * 10), (short) (BaseJointSPD[0] * 1000), (short) (BaseJointSPD[1]* 1000)}; // All motors in velocity control
-            cmdHex = mMotionAPI.cmdBytesToHex(e_CmdID.NeckJointCtrlTrk, targetPose);
+            cmdHex = MotionUtil.cmdBytesToHex(e_CmdID.NeckJointCtrlTrk, targetPose);
         } // else {cmdHex = null; }
         return cmdHex;
     }
 
 
-    public String followUser(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean ChargingFlag) {
+    public String followUser(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean ChargingFlag, float[] SensorData, int[] SensorStatus) {
 /*
         try {
 //            File dir = Environment.getExternalStorageDirectory();
@@ -137,8 +137,8 @@ public class TrackFollowUser {
             e.printStackTrace();
         }
 */
-        float[] SensorData = mMotionAPI.getSensorData();
-        int[] SensorStatus = mMotionAPI.getSensorStatus();
+        this.SensorData = SensorData;
+        this.SensorStatus = SensorStatus;
         float[] oldBaseJointSPD = mRobotStatus.getBaseJointSPD();
         float[] oldNeckJointSPD = mRobotStatus.getNeckJointSPD();
         float Task_Velmax = 0.85f * Vmax;
@@ -205,16 +205,9 @@ public class TrackFollowUser {
             mRobotStatus.setNeckJointSPD(NeckJointSPD);
             mRobotStatus.setBaseJointSPD(BaseJointSPD);
 
-            // The following 6 lines should be move to the followUserBridge
-            byte[] CmdData = new byte[]{6, 12, 0, 2, 1, 0, 0, 0, 0, 0};
-            try {
-                mMotionAPI.directSendBridge(0x1A, CmdData.length, CmdData);    // User-tracking/following in task space
-            } catch (RemoteException e) {
-                e.printStackTrace();
-            }
             // e_MotorNo.followUser -> e_MotorNo.trackUser
             short[] targetPose = new short[]{(short) e_MotorNo.followUser, (short) (Math.toDegrees(NeckJointSPD[0]) * 10), (short) (Math.toDegrees(NeckJointSPD[1]) * 10), (short) (BaseTaskSPD[0] * 1000), (short) (Math.toDegrees(BaseTaskSPD[1]) * 10)};   // w/o yaw joint
-            return mMotionAPI.cmdBytesToHex(e_CmdID.NeckJointCtrlTrk, targetPose);
+            return MotionUtil.cmdBytesToHex(e_CmdID.NeckJointCtrlTrk, targetPose);
         } else {
             return null;
         }

@@ -761,7 +761,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
                         if ( sendCommand(relMoveTo(Volume, (short) index, mInterPose, AvoidMode)) > 0 ) {
                             Log.i(TAG,String.format("RelSegPath index: %d", index));
-                            if(index > 6) getRobotLocation(RelSegPath, index);
+//                            if(index > 6) getRobotLocation(RelSegPath, index);
                             result = checkLocomotionBuffer();
                             Log.i(TAG, String.format("result: %d", result));
                             if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70) {
@@ -1884,7 +1884,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             try {
                 if ( DataScienceDetectionStatus != e_BumpingStatus.Nothing ) Log.i(TAG,String.format("DataScienceDetectionStatus: %d", DataScienceDetectionStatus));
                 Thread.sleep(time_Sleep);
-                getRobotLocation(arrayList);
+//                getRobotLocation(arrayList);
                 if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
                     status = e_rtn.FailDropIR_Lifted;     // All Drop_B60, Drop_L70 and Drop_R70 are detected.
                 } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {

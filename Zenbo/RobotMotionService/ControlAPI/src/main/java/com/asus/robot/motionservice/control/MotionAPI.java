@@ -90,7 +90,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     public Object syncObject = new Object();
     //  -- Benjamin --
-
+    SensorInfo mSensorInfo = new SensorInfo();
     SpecificAction mSpecificAction = new SpecificAction();
     TrajectoryPlanning mTrajectoryPlanning = new TrajectoryPlanning();
     ParameterXML mParameterXML = new ParameterXML();
@@ -1092,7 +1092,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         clearWheelProtectionFlag();
         clearNeckProtectionFlag();
 
-        String cmdTrackUser = mTrackFollowUser.trackUser(cvYawAngle, cvPitchAngle, ACFlag, SensorData, SensorStatus);
+        String cmdTrackUser = mTrackFollowUser.trackUser(cvYawAngle, cvPitchAngle, ACFlag, mSensorInfo);
         if ((cmdTrackUser) == null) {
             return e_rtn.Pass;
         } else {
@@ -1126,7 +1126,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         clearWheelProtectionFlag();
         clearNeckProtectionFlag();
 
-        String cmdFollowUser = mTrackFollowUser.followUser(cvYawAngle, cvPitchAngle, cvRadius, ACFlag, SensorData, SensorStatus);
+        String cmdFollowUser = mTrackFollowUser.followUser(cvYawAngle, cvPitchAngle, cvRadius, ACFlag, mSensorInfo);
 
         if (cmdFollowUser != null) {
             // The following 6 lines should be move to the followUserBridge
@@ -2255,13 +2255,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return e_rtn
      */
     private int sendCommand(String CmdPacket) {
-        Log.d(TAG, "--sendCommand()--> " + CmdPacket);
         String LengthByte = bytesToHex( (ByteBuffer.allocate(4).putInt(CmdPacket.length()/2).array()) ).substring(6, 8);    // Only take the last two byte, that is, 0xFFFFFFFF -> 0xFF
         String textCommandPacket = LengthByte + CmdPacket;
         String sendCommandPacket = "aa55" + textCommandPacket + bytesToHex( CheckSum(textCommandPacket) ).substring(6, 8);
         try {
-            Log.d(TAG, "--sendCommand()--> Success: " + sendCommandPacket);
             motionAPIRobotControlManager.writeCommand(hexStringToByteArray(sendCommandPacket));
+            Log.d(TAG, "--sendCommand()--> Success: " + sendCommandPacket);
             return e_rtn.Pass;
         } catch(Exception e) {
             Log.d(TAG, "--sendCommand()--> failed: " + sendCommandPacket);
@@ -2273,7 +2272,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * The following APIs are about getting data from MCU or SensorManager and display
      * For example, getSensorData, getSensorStatus, getFirmwareStatus, setSensorStatus, updateSensorData and so on.
      */
-
     public float[] getSensorData() {
         return SensorData;
     }
@@ -2291,11 +2289,13 @@ public class MotionAPI extends Thread implements SensorEventListener {
         FirmwareInfo = mFirmwareInfo;
     }
 
+
     public void updateSensorData(int[] mSensorStatus, float[] mSensorData, int[] mfirmwareInfo) {
         SensorStatus = mSensorStatus;
         SensorData = mSensorData;
         FirmwareInfo = mfirmwareInfo;
     }
+
 
     public void setRobotControlManager(RobotControlManager robotControlManager) {
         motionAPIRobotControlManager = robotControlManager;
@@ -2304,6 +2304,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public void setSensorManager(SensorManager mSensorManager) {
         motionAPISensorManager = mSensorManager;
     }
+
+
 
     @Override
     public void onSensorChanged(SensorEvent event) {
@@ -2316,6 +2318,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
             SensorData[e_Sensor.DropIR_Dist_R45] = event.values[2];
             SensorData[e_Sensor.DropIR_Dist_L70] = event.values[3];
             SensorData[e_Sensor.DropIR_Dist_L45] = event.values[4];
+
+            mSensorInfo = mSensorInfo.updateSensorInfo(SensorData, SensorStatus, FirmwareInfo);
         } else if (event.sensor.getType() == e_SensorManager.TYPE_SONAR) {
             SensorData[e_Sensor.Sonar_FC] = event.values[5];    // The original unit is meter.
             SensorData[e_Sensor.Sonar_FL] = event.values[4];
@@ -2333,11 +2337,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
             SensorData[e_Sensor.Odometry_X] = event.values[0];
             SensorData[e_Sensor.Odometry_Y] = event.values[1];
             SensorData[e_Sensor.Odometry_Theta] = event.values[2];
-//            LogCount++;
-//            if ( LogCount>=5 ) {
-//                LogCount = 0;
-//                Log.d(TAG, String.format("Odo(%.3f, %.3f, %.3f)", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], SensorData[e_Sensor.Odometry_Theta]));
-//            }
         } else if (event.sensor.getType() == e_SensorManager.TYPE_AVOID_TARGET) {
             SensorData[e_Sensor.AvoidTarget_X] = event.values[0];
             SensorData[e_Sensor.AvoidTarget_Y] = event.values[1];

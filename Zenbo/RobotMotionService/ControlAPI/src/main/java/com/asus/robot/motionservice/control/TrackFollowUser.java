@@ -5,6 +5,7 @@ import android.util.Log;
 
 import com.asus.robot.motionservice.control.Class.RobotSpec;
 import com.asus.robot.motionservice.control.Class.RobotStatus;
+import com.asus.robot.motionservice.control.Class.SensorInfo;
 import com.asus.robot.motionservice.control.Constant.e_CmdID;
 import com.asus.robot.motionservice.control.Constant.e_MotorNo;
 import com.asus.robot.motionservice.control.Constant.e_Sensor;
@@ -38,8 +39,7 @@ public class TrackFollowUser {
 //    MotionAPI mMotionAPI = new MotionAPI();
 
     // Variables
-    private float[] SensorData;
-    private int[] SensorStatus;
+    private SensorInfo mSensorInfo;
     private float Vmax; // Note that the Vmax / Amax may be changed during the following process, and the parameters are independent of RobotSpec.Vmax/Amax
     private float Amax;
 
@@ -67,9 +67,8 @@ public class TrackFollowUser {
      * @param cvPitchAngle the angle of the user in pitch direction in the image (radian)
      * @return true/false
      */
-    public String trackUser(float cvYawAngle, float cvPitchAngle, boolean ACFlag, float[] SensorData, int[] SensorStatus) {     // Input values (cvYawAngle, cvPitchAngle) calculated by the computer vision team
-        this.SensorData = SensorData;
-        this.SensorStatus = SensorStatus;
+    public String trackUser(float cvYawAngle, float cvPitchAngle, boolean ACFlag, SensorInfo mSensorInfo) {     // Input values (cvYawAngle, cvPitchAngle) calculated by the computer vision team
+        this.mSensorInfo = mSensorInfo;
         float[] oldBaseJointSPD = mRobotStatus.getBaseJointSPD();
         float[] oldNeckJointSPD = mRobotStatus.getNeckJointSPD();
 
@@ -84,7 +83,7 @@ public class TrackFollowUser {
 
 
         // Assign the velocity of the neck joints. Note that the speed is limited by minVel_trackUser and maxVel_trackUser
-        NeckJointSPD = new float[]{ mMotionUtil.Donut((cvYawAngle - SensorData[e_Sensor.NeckYawEnc]) * gain_trackUser[0], minVel_trackUser[0], maxVel_trackUser[0]),
+        NeckJointSPD = new float[]{ mMotionUtil.Donut((cvYawAngle - mSensorInfo.SensorData[e_Sensor.NeckYawEnc]) * gain_trackUser[0], minVel_trackUser[0], maxVel_trackUser[0]),
                                     mMotionUtil.Donut(cvPitchAngle * gain_trackUser[1], minVel_trackUser[1], maxVel_trackUser[1]) };
 
         // Drive the wheel to spin around while the yaw/pitch angle exceed this threshold (degree)
@@ -107,7 +106,7 @@ public class TrackFollowUser {
     }
 
 
-    public String followUser(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean ChargingFlag, float[] SensorData, int[] SensorStatus) {
+    public String followUser(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean ChargingFlag, SensorInfo mSensorInfo) {
 /*
         try {
 //            File dir = Environment.getExternalStorageDirectory();
@@ -137,8 +136,7 @@ public class TrackFollowUser {
             e.printStackTrace();
         }
 */
-        this.SensorData = SensorData;
-        this.SensorStatus = SensorStatus;
+        this.mSensorInfo = mSensorInfo;
         float[] oldBaseJointSPD = mRobotStatus.getBaseJointSPD();
         float[] oldNeckJointSPD = mRobotStatus.getNeckJointSPD();
         float Task_Velmax = 0.85f * Vmax;
@@ -156,7 +154,7 @@ public class TrackFollowUser {
         // Assign the velocity of the Pitch joint. Note that the speed is limited by minPitch_followUser and maxPitch_followUser
 //        float diffYaw = (cvYawAngle-SensorData[e_Sensor.NeckYawEnc]);
         cvYawAngle = mMotionUtil.Bound(cvYawAngle, (float) Math.toRadians(45), (float) Math.toRadians(-45));
-        float diffYaw = (float) (0.735898 * Math.tanh(3 * (cvYawAngle - SensorData[e_Sensor.NeckYawEnc]) / 0.735898));
+        float diffYaw = (float) (0.735898 * Math.tanh(3 * (cvYawAngle - mSensorInfo.SensorData[e_Sensor.NeckYawEnc]) / 0.735898));
         if (Math.abs(diffYaw) > ToleranceOfTrackFollowUser[0])
             NeckJointSPD[0] = Bound(GainOfTrackFollowUser[0] * diffYaw, maxVel_followUser[0], -maxVel_followUser[0]);
         if (Math.abs(cvPitchAngle) > ToleranceOfTrackFollowUser[1])
@@ -175,7 +173,7 @@ public class TrackFollowUser {
 
                 boolean NearFieldFlag = false;
                 for ( int i = 0; i<5; i++) {
-                    if ( SensorData[e_Sensor.Sonar_FL+i]<UpperBound[i] ) {
+                    if ( mSensorInfo.SensorData[e_Sensor.Sonar_FL+i]<UpperBound[i] ) {
                         NearFieldFlag = true;
                         break;
                     }
@@ -195,9 +193,9 @@ public class TrackFollowUser {
 
         // Two kinds of logs for collection and debug
         Log.i(TAG, String.format("followUser: %.3f; %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f, %.3f",
-                SensorStatus[e_Status.TimeStamp] / 1000.0f, SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], SensorData[e_Sensor.Odometry_Theta],
+                mSensorInfo.SensorStatus[e_Status.TimeStamp] / 1000.0f, mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta],
                 cvYawAngle, cvPitchAngle, cvRadius, NeckJointSPD[0], NeckJointSPD[1], BaseTaskSPD[0], BaseTaskSPD[1],
-                SensorData[e_Sensor.Sonar_FL], SensorData[e_Sensor.Sonar_FC], SensorData[e_Sensor.Sonar_FR], SensorData[e_Sensor.Sonar_Left], SensorData[e_Sensor.Sonar_Right] ));
+                mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right] ));
         // Log.i(TAG, String.format("followUser: %.3f (sec); cv = (%.3f, %.3f, %.3f); vel = (%.3f, %.3f, %.3f, %.3f); task = (%.3f, %.3f); Encoder = (%.3f, %.3f)", SensorStatus[e_Status.TimeStamp] / 1000.0f, cvYawAngle, cvPitchAngle, cvRadius, velYaw, velPitch, vl, vr, Vel[0], Vel[1], SensorData[e_Sensor.NeckYawEnc], SensorData[e_Sensor.NeckPitchEnc]));
 
         // Send the different command to MCU
@@ -270,7 +268,7 @@ public class TrackFollowUser {
         // Check if the robot is too close to the obstacle, that is, SensorData[e_Sensor.Sonar_FL+i]<=LowerBound[i]
         Boolean DangerZone = false;
         for (int i = 0; i<5; i++) {
-            if ( SensorData[e_Sensor.Sonar_FL+i]<=LowerBound[i] ) {
+            if ( mSensorInfo.SensorData[e_Sensor.Sonar_FL+i]<=LowerBound[i] ) {
                 DangerZone = true;
                 break;
             }
@@ -278,21 +276,21 @@ public class TrackFollowUser {
 
         if ( DangerZone ) {
             Vel[0] = 0;
-            if ( SensorData[e_Sensor.Sonar_FL]<LowerBound[0] || SensorData[e_Sensor.Sonar_Left]<LowerBound[3] )
+            if ( mSensorInfo.SensorData[e_Sensor.Sonar_FL]<LowerBound[0] || mSensorInfo.SensorData[e_Sensor.Sonar_Left]<LowerBound[3] )
                 Vel[1] = -4.6577f * 0.15f;
-            else if ( SensorData[e_Sensor.Sonar_FR]<LowerBound[2] || SensorData[e_Sensor.Sonar_Right]<LowerBound[4] )
+            else if ( mSensorInfo.SensorData[e_Sensor.Sonar_FR]<LowerBound[2] || mSensorInfo.SensorData[e_Sensor.Sonar_Right]<LowerBound[4] )
                 Vel[1] =  4.6577f * 0.15f;
             else
                 Vel[1] = -Math.signum(mVel[1])*(4.6577f * 0.3f);  // Opposite to the heading direction
         } else {
             Vel[0] = 0.20f;
-            if ( SensorData[e_Sensor.Sonar_Left]<UpperBound[3] || SensorData[e_Sensor.Sonar_Right]<UpperBound[4])
-                if ( SensorData[e_Sensor.Sonar_Left]<SensorData[e_Sensor.Sonar_Right] )
+            if ( mSensorInfo.SensorData[e_Sensor.Sonar_Left]<UpperBound[3] || mSensorInfo.SensorData[e_Sensor.Sonar_Right]<UpperBound[4])
+                if ( mSensorInfo.SensorData[e_Sensor.Sonar_Left]<mSensorInfo.SensorData[e_Sensor.Sonar_Right] )
                     Vel[1] = -4.6577f * 0.1f;
                 else
                     Vel[1] =  4.6577f * 0.1f;
-            else if ( SensorData[e_Sensor.Sonar_FL]<UpperBound[0] || SensorData[e_Sensor.Sonar_FR]<UpperBound[2])
-                if ( SensorData[e_Sensor.Sonar_FL]<SensorData[e_Sensor.Sonar_FR] )
+            else if ( mSensorInfo.SensorData[e_Sensor.Sonar_FL]<UpperBound[0] || mSensorInfo.SensorData[e_Sensor.Sonar_FR]<UpperBound[2])
+                if ( mSensorInfo.SensorData[e_Sensor.Sonar_FL]<mSensorInfo.SensorData[e_Sensor.Sonar_FR] )
                     Vel[1] = -4.6577f * 0.05f;
                 else
                     Vel[1] =  4.6577f * 0.05f;

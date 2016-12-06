@@ -36,6 +36,7 @@ import com.asus.robot.motionservice.control.Constant.e_MotorNo;
 import com.asus.robot.motionservice.control.Constant.e_Sensor;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
 import com.asus.robot.motionservice.control.MotionAPI;
+import com.asus.robotvisionmanager.RobotAvoidanceManager;
 
 import java.util.Timer;
 import java.util.TimerTask;
@@ -76,6 +77,9 @@ public class MotionService extends Service implements SensorEventListener {
     // Mobile neck remote control
     public static float yawVel = 0, pitchVel = 0;
     public final static int UP = 1, DOWN = 2, LEFT = 3, RIGHT = 4;
+
+    // mRobotAvoidanceManager
+    RobotAvoidanceManager mRobotAvoidanceManager;
 
     // Robot speed level control
     public static float CONST_DEGREE_TO_RADIAN = (float) (Math.PI / 180);
@@ -1371,6 +1375,17 @@ public class MotionService extends Service implements SensorEventListener {
         bindObstacleLoc();
         // start timer for ObstacleLoc
         timer_cvservice.schedule(new CVTimerTask(), 0, 200);
+//        mRobotAvoidanceManager = new RobotAvoidanceManager.Builder().setDebugWindow(true).build(getApplicationContext());
+//        mRobotAvoidanceManager.setCallback(new RobotAvoidanceCallback() {
+//            @Override
+//            public void onError(RobotAvoidanceError error) {
+//
+//            }
+//            @Override
+//            public void onVisualObstacleDetect(float [] values, long timestamp) {
+//                Log.d("HC_Tag", Float.toString(values[0]));
+//            }
+//        });
         // bind data science service
         // bindDataScienceService();
         // Register Sensor Manager
@@ -1526,6 +1541,10 @@ public class MotionService extends Service implements SensorEventListener {
             new Thread(new Runnable() {
                 @Override
                 public void run() {
+
+                    //mRobotAvoidanceManager.start();
+                    //mRobotAvoidanceManager.stop();
+
                     if(mMotionAPI.cv_request == true) mMotionAPI.cv_request = bindObstacleLoc();
                     if(mMotionAPI.cv_request == true) {
                         try {
@@ -1533,7 +1552,7 @@ public class MotionService extends Service implements SensorEventListener {
                         } catch (RemoteException e) {
                             e.printStackTrace();
                         }
-                    } else outputs_ObstacleLoc = new float[] {0.0f, 0.0f, 0.0f};
+                    } else outputs_ObstacleLoc = new float[] {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
                     mMotionAPI.setObstacle(outputs_ObstacleLoc);
                 }
             }).start();

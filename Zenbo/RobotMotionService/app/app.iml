@@ -111,8 +111,10 @@
     <orderEntry type="library" exported="" name="support-vector-drawable-23.4.0" level="project" />
     <orderEntry type="library" exported="" name="appcompat-v7-23.4.0" level="project" />
     <orderEntry type="module" module-name="transformation-release" exported="" />
+    <orderEntry type="module" module-name="RobotVisionManager" exported="" />
     <orderEntry type="module" module-name="ControlAPI" exported="" />
     <orderEntry type="module" module-name="RobotAPI" exported="" />
     <orderEntry type="library" exported="" name="transformation-release-unspecified" level="project" />
+    <orderEntry type="library" exported="" name="RobotVisionManager-unspecified" level="project" />
   </component>
 </module>

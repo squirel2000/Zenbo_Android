@@ -35,6 +35,7 @@ import com.asus.robot.motionservice.control.Constant.e_rtn;
 import com.asus.robot.motionservice.control.Constant.e_MCUPara;
 import com.asus.robot.motionservice.control.Constant.e_DropIR;
 import com.asus.robot.motionservice.control.Constant.e_BumpingStatus;
+import com.asus.robotvisionmanager.RobotAvoidanceManager;
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -172,9 +173,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     // visual-based obstacle detection
-    private float[] v_obstacle = {0.0f, 0.0f, 0.0f};
+    private float[] v_obstacle = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
     private float min_size_obstacle = 200.0f;
     public boolean cv_request = false;
+    private RobotAvoidanceManager mRobotAvoidanceManager;
 
     // Data science
     public int DataScienceDetectionStatus = 0;

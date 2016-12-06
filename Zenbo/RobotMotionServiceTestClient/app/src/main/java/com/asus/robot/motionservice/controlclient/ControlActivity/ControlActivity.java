@@ -180,7 +180,7 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
 
                         case e_Socket.relMoveTo:    // include relMoveTo and BasePosCtrl
                             msgs = String.format("relMoveTo(%.1f, %.1f, %.1f) (m, m, deg)", Float.parseFloat(tokens[1]), Float.parseFloat(tokens[2]), Float.parseFloat(tokens[3]));
-                            mControlInterface.relMoveTo(Float.parseFloat(tokens[1]), Float.parseFloat(tokens[2]), (float) Math.toRadians(Float.parseFloat(tokens[3])), Float.parseFloat(tokens[4]));
+                            mControlInterface.relMoveTo(Float.parseFloat(tokens[1]), Float.parseFloat(tokens[2]), (float) Math.toRadians(Float.parseFloat(tokens[3])), Float.parseFloat(tokens[4]), 1);
                             break;
 
                         case e_Socket.goFromAToB:
@@ -306,22 +306,17 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
     private static final int receivedSensorDataSize = 50;
     private static int[] SensorStatus = new int[receivedSensorDataSize];
     private static float[] FirmwareInfo = new float[receivedSensorDataSize];
-
     private static float[] SensorData = new float[receivedSensorDataSize];
-    private final static int FirmwareNo = 0x11, ControllerLimit = 0x13, ControllerOffset = 0x14, ControllerPID = 0x15;
+    private final static int FirmwareNo = 0x11, DropIRtype = 0x12, ControllerLimit = 0x13, ControllerOffset = 0x14, ControllerPID = 0x15;
     private final static int gSensor = 0x05, Gyroscope = 0x06, DropIRRate = 0x0D, MotorCurrent = 0x0E, ReferenceSpeed_Neck = 0x30, ReferenceSpeed_Base = 0x31, PWM = 0x32;
 
     public float[] getSensorData() {
         return SensorData;
     }
 
-    public int[] getSensorStatus() {
-        return SensorStatus;
-    }
+    public int[] getSensorStatus() { return SensorStatus; }
 
-    public float[] getFirmwareStatus() {
-        return FirmwareInfo;
-    }
+    public float[] getFirmwareStatus() { return FirmwareInfo; }
 
 
     private RobotControlCallback.Stub robotControlCallback = new RobotControlCallback.Stub() {
@@ -481,6 +476,16 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
                         else temp_low = arr[2*i];
                         temp_high = arr[2*i+1];
                         FirmwareInfo[count + i] = (temp_low + temp_high*256);
+                    }
+                    index = index + size + 2;
+                    break;
+                case DropIRtype:
+                    Log.i(TAG, String.format("DropIRtype"));
+                    size = 1;
+                    count = 45;
+                    arr = new byte[]{mBuffer[index + size + 1]};
+                    for (int i = 0; i < arr.length; i++) {
+                        FirmwareInfo[count + i] = arr[i]|1<<5; // 1<<5: receive checking flag
                     }
                     index = index + size + 2;
                     break;

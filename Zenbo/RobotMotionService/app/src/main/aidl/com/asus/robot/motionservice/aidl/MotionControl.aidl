@@ -19,9 +19,9 @@ interface MotionControl {
      */
     int Stop(in int motorNo, in float stopTime);
     int remoteCtrlNeck(in int dir);
-    int remoteCtrlBase(in int dir);
+    int remoteCtrlBase(in int dir, in int AvoidMode);
     int ctrlNeckVel(in float yawVel, in float pitchVel);        // VelYaw, VelPitch in rad/sec
-    int ctrlBaseVel(in float vx, in float wz, in float time);   //
+    int ctrlBaseVel(in float vx, in float wz, in float time, in int AvoidMode);   //
 
 
     /**
@@ -30,10 +30,10 @@ interface MotionControl {
       */
     int ctrlNeckJoint(in float yawAngle, in float yawTime, in float pitchAngle, in float pitchTime);
     int smoothInTask(in float PosY, in float PosZ, in float time);
-    int relMoveTo(in float relX, in float relY, in float relTheta, in float time);
+    int relMoveTo(in float relX, in float relY, in float relTheta, in float time, in int AvoidMode);
     int relMoveToPolar(in float relRho, in float relAlpha, in float relBeta);
     int createDummyCoordinate(in boolean DummyCoordinate);
-    int absMoveTo(in float absX, in float absY, in float absTheta, in float Time);
+    int absMoveTo(in float absX, in float absY, in float absTheta, in float Time, in int absAvoidMode);
     int goFromAToB(in float ixA, in float iyA, in float ithetaA, in float ixB, in float iyB, in float ithetaB);
 	int goFromAToBSubmap(in int SessionA, in int SubmapA, in float ixA, in float iyA, in float ithetaA, in int SessionB, in int SubmapB, in float ixB, in float iyB, in float ithetaB, in boolean execute);
     // This function is created for inputing multi-segments at once. Note that in this case the obstacle-avoidance algorithm is disable. cast 2D array as 1D vector in unit : (m, m, rad)
@@ -67,5 +67,5 @@ interface MotionControl {
     int setTaskSpaceVel(in float Vel, in float Omega, in float Time);
     String getVersionNO();
     int setBaseTurningCoeff(in float size, in float cx, in float omega);
-
+    boolean enableDataScienceService(in boolean EnableSwitch);
  }

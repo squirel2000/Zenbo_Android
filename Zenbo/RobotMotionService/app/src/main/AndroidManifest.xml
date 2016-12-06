@@ -6,6 +6,7 @@
         android:minSdkVersion="23"
         android:targetSdkVersion="23" />
 
+	<uses-permission android:name="com.asus.robotframework.sampling.sharefile.read"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_LOGS" />
@@ -16,17 +17,22 @@
         android:icon="@drawable/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/AppTheme">
-        <service
-            android:name=".MotionService"
-            android:enabled="true"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MotionService" />
-                <action android:name="android.intent.action.MotionControl" />
+    <provider
+        android:name=".MotionContentProvider"
+        android:authorities="com.asus.robot.motionservice"
+        android:enabled="true"
+        android:exported="true" />
+    <service
+        android:name=".MotionService"
+        android:enabled="true"
+        android:exported="true">
+        <intent-filter>
+            <action android:name="android.intent.action.MotionService" />
+            <action android:name="android.intent.action.MotionControl" />
 
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </service>
+            <category android:name="android.intent.category.DEFAULT" />
+        </intent-filter>
+    </service>
 
         <activity android:name=".GetPermissionGranted"></activity>
         </application>

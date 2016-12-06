@@ -80,9 +80,7 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
     char c;
     int gridPath[512], gridPoint = 0;
     int ResetStartPoint = -20, EndPointOutOfMap = -22, ResetEndPoint = -19, StartPointOutOfMap = -23;
-    //int result[3] = {0,0,0};
-    int *result = new int[3];
-    result[0] = 0;result[1] = 0;result[2] = 0;
+    static int result[3] = {0, 0, 0};
     pqi = 0;
 
     std::vector <int> Tmp_x;
@@ -93,16 +91,18 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
     // Load the map from a grip map file, map.txt, in which the number '1' indicates an obstacle and '0' is free space
     // std::vector< std::vector<int> > Table = readIn2dData( _FilePath );
     // Convert the vector table to a 2D array
-    int m = Table.size();			// vertical size of the map (y-axis) row number
-    int n = Table[0].size();		// horizontal size of the map (x-axis) column number
-
+    int m = Table.size();			// Table width
+    int n = Table[0].size();		// Table height
+    LOGI("m: %d, n: %d", m,n);
     // Allocate dynamic 2d map[width][height] [x,y]
-    int ** map = new int*[n];
+    std::vector <std::vector<int> > map;
+    map = Table;
+    //int ** map = new int*[n];
     int ** dir_map = new int*[n];			// dir_map[n][m] : map of directions
     int ** open_nodes_map = new int*[n];	// open_nodes_map[n][m] : map of open (not-yet-tried) nodes
     int ** closed_nodes_map = new int*[n];	// closed_nodes_map[n][m] : map of closed (tried-out) nodes
     for (int x = 0; x < n; ++x) {			// n = width
-        map[x] = new int[m];				// m = height
+        //map[x] = new int[m];				// m = height
         dir_map[x] = new int[m];
         open_nodes_map[x] = new int[m];
         closed_nodes_map[x] = new int[m];
@@ -114,9 +114,12 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
     memset(Route.relPathPt, 0, sizeof(Route.relPathPt));
     LOGI("NativeGetCorrectedDoorOrientation: initial");
     // fill in the data from vector::table[height][width]
+
     for (int y = 0; y < m; ++y) {
         for (int x = 0; x < n; ++x) {
-            map[x][y] = Table[y][x];	// int map[n][m];
+            //map[x][y] = Table[y][x];	// int map[n][m];
+            //LOGI("y: %d, x: %d", y, x);
+            //map[x][y] = Table[x][y];
             dir_map[x][y] = 0;
             open_nodes_map[x][y] = 0;
             closed_nodes_map[x][y] = 0;
@@ -159,7 +162,6 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
             result[0] = ResetEndPoint;
             return result;
         }else {
-            result[0] = 0;
             if (x == xFinish && y == yFinish) {
                 // Extract the path from finish to start by following the directions
                 std::string path = "";
@@ -218,11 +220,12 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
                      delta_y_start = yStart - (Route.relPathPt[1][1] + yStart);
                 }
                 angle_start = atan2(delta_y_start, delta_x_start);
-                if(angle_start >= M_PI) angle_start = angle_start - M_PI;
+                if(angle_start < 0) angle_start = angle_start + 2*M_PI;
+                //if(angle_start >= 2*M_PI) angle_start = angle_start - 2*M_PI;
                 LOGI("x: %d, y: %d, angle_start: %3.3f", delta_x_start, delta_y_start,angle_start);
                 //if(abs(abs(angle_start - thetaStart) - M_PI_2) < 5*M_PI/180) result[1] = 1;
+                if(thetaStart < 0) thetaStart = thetaStart + 2*M_PI;
                 if(abs(angle_start - thetaStart) < M_PI_2) result[1] = 1;
-
                 else result[1] = -1;
                 // calculate targetPose.theta
                 int delta_x_target = xFinish - (Route.relPathPt[0][seg - 2] + xStart);
@@ -243,9 +246,11 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
                     delta_y_target = yFinish - (Route.relPathPt[1][seg - 3] + yStart);
                 }
                 angle_target = atan2(delta_y_target, delta_x_target);
-                if(angle_target >= M_PI) angle_target = angle_target - M_PI;
+                if(angle_target < 0) angle_target = angle_target + 2*M_PI;
+                //if(angle_target >= 2*M_PI) angle_target = angle_target - 2*M_PI;
                 LOGI("x: %d, y: %d, angle_target: %3.3f", delta_x_target, delta_y_target,angle_target);
                 //if(abs(abs(angle_target - thetaFinish) - M_PI_2) < 5*M_PI/180) result[2] = 1;
+                if(thetaFinish < 0) thetaFinish = thetaFinish + 2*M_PI;
                 if(abs(angle_target - thetaFinish) < M_PI_2) result[2] = 1;
                 else result[2] = -1;
                 // garbage collection
@@ -334,12 +339,12 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
     }
     // Garbage collection
     for (int i = 0; i < n; i++) {
-        delete[] map[i];
+        //delete[] map[i];
         delete[] dir_map[i];			// dir_map[n][m] : map of directions
         delete[] open_nodes_map[i];		// open_nodes_map[n][m] : map of open (not-yet-tried) nodes
         delete[] closed_nodes_map[i];	// closed_nodes_map[n][m] : map of closed (tried-out) nodes
     }
-    delete[] map;
+    //delete[] map;
     delete[] dir_map;
     delete[] open_nodes_map;
     delete[] closed_nodes_map;

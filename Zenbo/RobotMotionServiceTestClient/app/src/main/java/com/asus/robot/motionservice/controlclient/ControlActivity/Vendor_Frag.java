@@ -208,32 +208,12 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                 @Override
                 public void run() {
 
-                    try {
-                        mControlInterface.resetOdometry(0, 0, 0);
-                        mSensorData = activity.getSensorData();
-                        float UMBWidth = 1.5f;
-                        float [][] PoseArray;
-                        int ArrayLength = 8;
-                        for (int index = 0; index < ArrayLength; index++) {
-                            mSensorData = activity.getSensorData();
-                            PoseArray = new float[][]{{UMBWidth, 0, 0, 0},
-                            { mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], (float) Math.toRadians(-90), 0},
-                            { UMBWidth, -UMBWidth, mSensorData[e_Sensor.Odometry_Theta], 0},
-                            { mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], (float) Math.toRadians(-180), 0},
-                            { 0, -UMBWidth, mSensorData[e_Sensor.Odometry_Theta], 0},
-                            { mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], (float) Math.toRadians(-270), 0},
-                            { 0, 0, mSensorData[e_Sensor.Odometry_Theta], 0},
-                            { mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], 0, 0}};
-
-                            mControlInterface.absMoveTo(PoseArray[index][0], PoseArray[index][1], PoseArray[index][2], PoseArray[index][3]);
-                        }
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    }
+                    MEUMB_Array(-1);    // -1: CW
                 }
             }).start();
         }
     };
+
 
     private View.OnClickListener mBtnMETestCCWOnClick = new View.OnClickListener() {
         @Override
@@ -241,32 +221,39 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
             new Thread(new Runnable() {
                 @Override
                 public void run() {
-                    try {
-                        mControlInterface.resetOdometry(0, 0, 0);
-                        mSensorData = activity.getSensorData();
-                        float UMBWidth = 1.5f;
-                        float[][] PoseArray;
-                        int ArrayLength = 8;
-                        for (int index = 0; index < ArrayLength; index++) {
-                            mSensorData = activity.getSensorData();
-                            PoseArray = new float[][]{{UMBWidth, 0, 0, 0},
-                                    {mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], (float) Math.toRadians(90), 0},
-                                    {UMBWidth, UMBWidth, mSensorData[e_Sensor.Odometry_Theta], 0},
-                                    {mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], (float) Math.toRadians(180), 0},
-                                    {0, UMBWidth, mSensorData[e_Sensor.Odometry_Theta], 0},
-                                    {mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], (float) Math.toRadians(270), 0},
-                                    {0, 0, mSensorData[e_Sensor.Odometry_Theta], 0},
-                                    {mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], 0, 0}};
 
-                            mControlInterface.absMoveTo(PoseArray[index][0], PoseArray[index][1], PoseArray[index][2], PoseArray[index][3]);
-                        }
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    }
+                    MEUMB_Array(1);    // 1: CCW
                 }
             }).start();
         }
     };
+
+    private void MEUMB_Array(int Dir) {   // Dir(Direction): -1: CW ; +1: CCW
+        try {
+            mControlInterface.resetOdometry(0, 0, 0);
+            mSensorData = activity.getSensorData();
+            float UMBWidth = Float.parseFloat(edt_METestDist.getText().toString());
+            float [][] PoseArray;
+            int ArrayLength = 8;
+
+            for (int index = 0; index < ArrayLength; index++) {
+                mSensorData = activity.getSensorData();
+                PoseArray = new float[][]{{UMBWidth, 0, 0, 0},
+                        { mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], (float) Math.toRadians(Dir*90), 0},
+                        { UMBWidth, Dir*UMBWidth, mSensorData[e_Sensor.Odometry_Theta], 0},
+                        { mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], (float) Math.toRadians(Dir*180), 0},
+                        { 0, Dir*UMBWidth, mSensorData[e_Sensor.Odometry_Theta], 0},
+                        { mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], (float) Math.toRadians(Dir*270), 0},
+                        { 0, 0, mSensorData[e_Sensor.Odometry_Theta], 0},
+                        { mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], 0, 0}};
+
+                mControlInterface.absMoveTo(PoseArray[index][0], PoseArray[index][1], PoseArray[index][2], PoseArray[index][3], 1); // AvoidMode is nonsense for relMoveTo.
+            }
+        } catch (RemoteException e) {
+            e.printStackTrace();
+        }
+    }
+
 
     // QTR Test
     private final static float widthOfTrack = 1.6f;
@@ -345,6 +332,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
         }).start();
     }
 
+    private int AvoidMode = 1;
     private void QTRBaseProcess() {
         new Thread(new Runnable() {
             @Override
@@ -412,9 +400,9 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                             enableAntiDropping((byte)2, false); //R45
                             Thread.sleep(1000);
                             Log.i(TAG, String.format("angle = %f", rotate_angle));
-                            mControlInterface.relMoveTo( 0, (float) 0, (float)(Math.toRadians(-rotate_angle)), 0 );
+                            mControlInterface.relMoveTo( 0, (float) 0, (float)(Math.toRadians(-rotate_angle)), 0, 1);
                             Thread.sleep(1000);
-                            mControlInterface.relMoveTo( ForwardDistForDrop, (float) 0, (float) 0, 0 );
+                            mControlInterface.relMoveTo( ForwardDistForDrop, (float) 0, (float) 0, 0, 1);
                             Thread.sleep(1000);
                             enableAntiDropping((byte)5, true);
                             targetPoseA = recoverFromAntiDrop();
@@ -424,7 +412,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                                 result == e_rtn.OverCurrent_Wheel_L || result == e_rtn.OverCurrent_Wheel_R || result == e_rtn.OverLoad_Wheel_L || result == e_rtn.OverLoad_Wheel_R || result == e_rtn.OverTemperature_Wheel_L || result == e_rtn.OverTemperature_Wheel_R) {
                             QTRCount--;
                             mControlInterface.setBaseVelocity(0.3f);
-                            mControlInterface.relMoveTo(-0.1f, 0, (float) Math.toRadians(90), 0);
+                            mControlInterface.relMoveTo(-0.1f, 0, (float) Math.toRadians(90), 0, AvoidMode);
                             Thread.sleep(1000);
                             mControlInterface.resetOdometry( targetPoseA[0], targetPoseB[1], 0 );
                             msgs_QTRBase = String.format("Recover from FailTimeout or ResetStartPoint state at (%.3f, %.3f, 0)", targetPoseA[0], targetPoseB[1]);
@@ -468,12 +456,12 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
              */
             mControlInterface.setBaseVelocity(0.2f);
             // 1. Select the starting point by detecting the rising edge of the DropIR_Flag_B60
-            mControlInterface.ctrlBaseVel(0, RotateSpeed, 1);   // (vx, wz, time) Rotate in CCW
+            mControlInterface.ctrlBaseVel(0, RotateSpeed, 1, 0);                    // (vx, wz, time) Rotate in CCW
             float startAngle = detectEdge_B60(e_Status.DropIR_Flag_B60);           // Find the left side edge in CCW
             enableAntiDropping((byte)5, false);              // Disable the anti-drop mechanism, and turn around in CW / CCW
 
             // 2. Select the ending point by detecting the falling edge of the DropIR_Flag_B60
-            mControlInterface.ctrlBaseVel(0, -RotateSpeed, 1);     // (vx, wz, time) Rotate in CW
+            mControlInterface.ctrlBaseVel(0, -RotateSpeed, 1, 0);     // (vx, wz, time) Rotate in CW
             Thread.sleep(1500);         // Make sure the rear caster is out of the dropping zone.
             float stopAngle = detectEdge_B60(e_Status.DropIR_Flag_B60);           // Find the left side edge in CCW enableAntiDropping(true);  // Enable the anti-drop mechanism after 500 msec
 
@@ -482,7 +470,9 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
             Log.i(TAG, String.format("2. Align the caster at %.3f deg in CCW and at %.3f deg in CW, Rotate: %.3f", Math.toDegrees(startAngle), Math.toDegrees(stopAngle), Math.toDegrees(rotateAngle)));
 
             // 4. Move forward a little bit. This one should be done by a coordinate transformation matrix.
-            mControlInterface.relMoveTo((float) (ForwardDist*Math.cos(rotateAngle)), (float) (ForwardDist*Math.sin(rotateAngle)), rotateAngle, 0 );
+            mControlInterface.setAvoidanceMode(0);
+            mControlInterface.relMoveTo((float) (ForwardDist*Math.cos(rotateAngle)), (float) (ForwardDist*Math.sin(rotateAngle)), rotateAngle, 0, 0);
+            mControlInterface.setAvoidanceMode(1);
             Thread.sleep(500);
             mControlInterface.setBaseVelocity(0.5f);
             Log.i(TAG, String.format("3. Align the caster at (%.3f, %.3f, %.3f) with relMoveTo(%.3f, %.3f, %.3f)", mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]), ForwardDist*Math.cos(rotateAngle), ForwardDist*Math.sin(rotateAngle), Math.toDegrees(rotateAngle)) );
@@ -590,7 +580,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                 }
                 Count_detectEdge++;
             }
-            mControlInterface.remoteCtrlBase(0);    // Emergency stop
+            mControlInterface.remoteCtrlBase(0, AvoidMode);    // Emergency stop
             Thread.sleep(500);
 
         } catch (InterruptedException e) {
@@ -607,6 +597,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
     private ProgressBar mProgressBar_SonarLeft, mProgressBar_SonarFL, mProgressBar_SonarFC, mProgressBar_SonarFR, mProgressBar_SonarRight, mProgressBar_SonarRear;
     private TextView mTxtSonarRight, mTxtSonarFR, mTxtSonarFC, mTxtSonarFL, mTxtSonarLeft, mTxtSonarRear;
     // ME Test
+    private EditText edt_METestDist;
     private ImageButton mBtnMETestCW, mBtnMETestCCW;
     // QTR Test
     private CheckBox mCB_NeckCheck, mCB_BaseCheck;
@@ -675,6 +666,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
         mBtnAntiDrop_Q = (ImageButton) mVendorView.findViewById(R.id.btnAntiDrop_Q);
 
         // ME test
+        edt_METestDist = (EditText) mVendorView.findViewById(R.id.edt_METestDist);
         mBtnMETestCW = (ImageButton) mVendorView.findViewById(R.id.btnMETestCW);
         mBtnMETestCCW = (ImageButton) mVendorView.findViewById(R.id.btnMETestCCW);
     }
@@ -743,6 +735,15 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
 
                 try {
                     msgs = String.format("Go Away Docking Station:");
+                    // disable docking charger
+                    byte[] CmdData = {0x00, 0}; //0x00: disable
+                    mControlInterface.directSend(e_CmdID.DockingChargerCtrl, CmdData.length, CmdData);
+                    try {
+                        Thread.sleep(1000); //1sec delay after disable  docking charger
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                    }
+
                     activity.runOnUiThread(updateThread);
                     mControlInterface.goBackAwayStation(e_Docking.Mode_Away);
                 } catch (RemoteException e) {
@@ -772,6 +773,18 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                         msgs = String.format("Retry Near-Field Docking more than 3 times ...");
                     } else {
                         msgs = String.format("Near-Field searching algorithm with Result: %d ", result );
+
+                        if ( result==e_rtn.Pass ){
+                            byte[] CmdData = {0x01, 0}; //0x01: Enable docking charger
+                            mControlInterface.directSend(e_CmdID.DockingChargerCtrl, CmdData.length, CmdData);
+                            try {
+                                Thread.sleep(4000);
+                            } catch (InterruptedException e) {
+                                e.printStackTrace();
+                            }
+                            CmdData = new byte[] {0x00, 0}; //0x00: Disable docking charger
+                            mControlInterface.directSend(e_CmdID.DockingChargerCtrl, CmdData.length, CmdData);
+                        }
                     }
                     activity.runOnUiThread(updateThread);
                     Log.i(TAG, msgs);
@@ -856,7 +869,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                     msgs = String.format("Start Anti-Dropping Mechanism: (%.3f, %.3f, %.1f, %.1f) ", 3.0f, 0.0f, 0.0f, 0.0f);
                     activity.runOnUiThread(updateThread);
                     mControlInterface.ctrlNeckJoint(0, 1, 0, 1);
-                    int result = mControlInterface.relMoveTo(3, 0, 0, 0);
+                    int result = mControlInterface.relMoveTo(3, 0, 0, 0, 0);
                     mControlInterface.ctrlNeckJoint(0, 1, (float) Math.toRadians(50), 1);    // Let the head face to the user
 //
                     Log.i(TAG, String.format("DropIR Status = %d", result));

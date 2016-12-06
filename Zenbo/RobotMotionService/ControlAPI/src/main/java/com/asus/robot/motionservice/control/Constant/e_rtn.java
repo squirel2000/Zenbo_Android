@@ -28,6 +28,7 @@ public class e_rtn {
     public static final int StartPointOutOfMap = -23;
     public static final int NoRoute = -24;
     public static final int NoSLAMMap = -25;
+    public static final int CheckDoorLabel = -26;
 
     // Drop IR
     public static final int FailDropIR_B60 = -110;
@@ -48,7 +49,7 @@ public class e_rtn {
 
     // Avoid-Obstacle / Anti-drop
     public static final int Avoidance = -46;
-    public static final int AntiDrop = -47;         // This errer will be shown up at "ctrlBasePos" once any drop IR is triggered.
+    public static final int AntiDrop = -47;         // This error will be shown up at "ctrlBasePos" once any drop IR is triggered.
 
     // Speed Level
     public static final int FailOutOfBounds = -56;
@@ -90,7 +91,6 @@ public class e_rtn {
     public static final int Bumping = -82;
     public static final int Nothing = -83;
     public static final int Bumping_RecoverFail = -84;
-
 
     // Android internal error code
     public static final int RemoteException = -900;

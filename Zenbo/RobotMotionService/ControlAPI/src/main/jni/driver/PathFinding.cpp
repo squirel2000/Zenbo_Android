@@ -107,12 +107,12 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     int n = Table[0].size();		// horizontal size of the map (x-axis) column number
 
     // Allocate dynamic 2d map[width][height] [x,y]
-    int ** map = new int*[n];
+    std::vector <std::vector<int> > map;
+    map = Table;
     int ** dir_map = new int*[n];			// dir_map[n][m] : map of directions
     int ** open_nodes_map = new int*[n];	// open_nodes_map[n][m] : map of open (not-yet-tried) nodes
     int ** closed_nodes_map = new int*[n];	// closed_nodes_map[n][m] : map of closed (tried-out) nodes
     for (int x = 0; x < n; ++x) {			// n = width
-        map[x] = new int[m];				// m = height
         dir_map[x] = new int[m];
         open_nodes_map[x] = new int[m];
         closed_nodes_map[x] = new int[m];
@@ -129,15 +129,12 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     // fill in the data from vector::table[height][width]
     for (int y = 0; y < m; ++y) {
         for (int x = 0; x < n; ++x) {
-            map[x][y] = Table[y][x];	// int map[n][m];
             dir_map[x][y] = 0;
             open_nodes_map[x][y] = 0;
             closed_nodes_map[x][y] = 0;
-            // cout << closed_nodes_map[x][y] << " ";
         }
-        // cout << endl;
     }
-
+    LOGI("Finish fill data");
     // create the start node and push into list of open nodes
     n0 = new node(xStart, yStart, 0, 0);
     n0->updatePriority(xFinish, yFinish);
@@ -213,6 +210,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                     LOGI("NativeGoFromAToB: seg: %d",seg);
                     // Detect the corner
                     for (int i = 0; i < Route.sizeSeg - 1; i++){
+                    /*
                         int count_corner = 0;
                         for (int k = 0; k < 2 * dir; k++){
                             if (map[Route.relPathPt[0][i] + xStart + di[k]][Route.relPathPt[1][i] + yStart + dj[k]] == 1){
@@ -229,6 +227,8 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                         else{
                             Route.relPathPt[2][i] = 1;
                         }
+                        */
+                        Route.relPathPt[2][i] = 1;
                     }
                     // Shift the points from the obstacles and determine the mode
                     for (int i = 0; i < seg; i++) {
@@ -281,6 +281,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                         int delta_x_Tmp = Route.Tmp[0][index_Tmp + 1] - Route.Tmp[0][index_Tmp];
                         int delta_y_Tmp = Route.Tmp[1][index_Tmp + 1] - Route.Tmp[1][index_Tmp];
                         int x_Tmp = 0, y_Tmp = 0, Mode_Tmp = 0, pixel_Tmp, count_L, count_R, count_Up, count_Down;
+                        int count_L_min = 0, count_R_min = 0, count_Up_min = 0, count_Down_min = 0;
                         int flag_TmpL = 0, flag_TmpR = 0, flag_TmpUp = 0, flag_TmpDown = 0;
                         int count_R_flag, count_L_flag, count_Up_flag, count_Down_flag;
                         int corner_shift_x = 2, corner_shift_y = 2;
@@ -339,13 +340,17 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                                 }
                                 pixel_Tmp++;
                             }
-                            if ((((count_L + count_R) < 18) || ((count_Up + count_Down) < 18))) {
-                                if (count_L + count_R < 18) flag_TmpX = 1;
-                                if (count_Up + count_Down < 18) flag_TmpY = 1;
+                            if ((((count_L + count_R) < 16) || ((count_Up + count_Down) < 16))) {
+                                if (count_L + count_R < 16) flag_TmpX = 1;
+                                if (count_Up + count_Down < 16) flag_TmpY = 1;
                                 if (flag_Start == 0){
                                     k_Start = 0.75*k;
                                     if (k_Start < 2) flag_StartCor = 1;
                                     flag_Start = 1;
+                                    count_L_min = count_L;
+                                    count_R_min = count_R;
+                                    count_Up_min = count_Up;
+                                    count_Down_min = count_Down;
                                     Mode_Tmp = 1;
                                 }
                                 k_End = 1.25*k;
@@ -353,6 +358,10 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                                     k_End = k;
                                     flag_EndCor = 1;
                                 }
+                                if (count_L_min > count_L) count_L_min = count_L;
+                                if (count_R_min > count_R) count_R_min = count_R;
+                                if (count_Up_min > count_Up) count_Up_min = count_Up;
+                                if (count_Down_min > count_Down) count_Down_min = count_Down;
                                 //break;
                             }
                             else {
@@ -368,23 +377,23 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                                 }
                                 // If the start point is far from corridor less than 10cm, no way-point in front of corridor!
                                 else if (flag_StartCor == 1){
-                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + (count_R - count_L) / 2);
+                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + (count_R_min - count_L_min) / 2);
                                     Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_End);
                                     Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 3);
                                     count_Insert = count_Insert + 1;
                                 }
                                 // If target point is still in corridor, no way-point in corridor
                                 else if (flag_EndCor == 1){
-                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp + 1] + (count_R - count_L) / 2);
+                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp + 1] + (count_R_min - count_L_min) / 2);
                                     Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_Start);
                                     Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 1);
                                     Tmp_mode[index_Tmp + count_Insert + 2] = 3;
                                     count_Insert = count_Insert + 1;
                                 }
                                 else{
-                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + (count_R - count_L) / 2);
+                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + (count_R_min - count_L_min) / 2);
                                     Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_Start);
-                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[0][index_Tmp + 1] + (count_R - count_L) / 2);
+                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[0][index_Tmp + 1] + (count_R_min - count_L_min) / 2);
                                     Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_End);
                                     Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 1);
                                     Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 2, 3);
@@ -401,23 +410,23 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                                 // If the start point is far from corridor less than 10cm, no way-point in front of corridor!
                                 else if (flag_StartCor == 1){
                                     Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k_End);
-                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + (count_Up - count_Down) / 2);
+                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + (count_Up_min - count_Down_min) / 2);
                                     Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 3);
                                     count_Insert = count_Insert + 1;
                                 }
                                 // If target point is still in corridor, no way-point in corridor
                                 else if (flag_EndCor == 1){
                                     Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k_Start);
-                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp + 1] + (count_Up - count_Down) / 2);
+                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp + 1] + (count_Up_min - count_Down_min) / 2);
                                     Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 1);
                                     Tmp_mode[index_Tmp + count_Insert + 2] = 3;
                                     count_Insert = count_Insert + 1;
                                 }
                                 else{
                                     Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k_Start);
-                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + (count_Up - count_Down) / 2);
+                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + (count_Up_min - count_Down_min) / 2);
                                     Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k_End);
-                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[1][index_Tmp + 1] + (count_Up - count_Down) / 2);
+                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[1][index_Tmp + 1] + (count_Up_min - count_Down_min) / 2);
                                     Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 1);
                                     Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 2, 3);
                                     count_Insert = count_Insert + 2;
@@ -586,12 +595,10 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     }
     // Garbage collection
     for (int i = 0; i < n; i++) {
-        delete[] map[i];
         delete[] dir_map[i];			// dir_map[n][m] : map of directions
         delete[] open_nodes_map[i];		// open_nodes_map[n][m] : map of open (not-yet-tried) nodes
         delete[] closed_nodes_map[i];	// closed_nodes_map[n][m] : map of closed (tried-out) nodes
     }
-    delete[] map;
     delete[] dir_map;
     delete[] open_nodes_map;
     delete[] closed_nodes_map;

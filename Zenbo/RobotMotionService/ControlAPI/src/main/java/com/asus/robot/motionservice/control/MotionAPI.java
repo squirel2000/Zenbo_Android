@@ -1550,7 +1550,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         if ( count>= 3) {
             result = e_rtn.FailDocking_3Times;
         } else {
-            ctrlNeckJointBridge(0, 2, (float) Math.toRadians(50), 2);
+//            ctrlNeckJointBridge(0, 2, (float) Math.toRadians(50), 2);
         }
 
         return result;
@@ -1962,7 +1962,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private void getRobotLocation(List<Path2D> arrayList){
         int bufIndex = SensorStatus[e_Status.BaseStatus] >> 5; // The 5th~7th bits indicate the index of the buffer in MCU
         int volume = arrayList.size();
-        if(volume - bufIndex > 1){
+        if(volume - bufIndex > 0){
             if(arrayList.get(volume - bufIndex).submapID != arrayList.get(volume - bufIndex - 1).submapID){
                 // To do
                 map_session = arrayList.get(volume - bufIndex).sessionID;

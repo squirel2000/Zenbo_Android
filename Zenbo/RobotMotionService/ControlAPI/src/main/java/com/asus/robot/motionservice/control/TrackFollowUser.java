@@ -28,15 +28,14 @@ public class TrackFollowUser {
     private float[] ToleranceOfTrackFollowUser = {(float) Math.toRadians(2), (float) Math.toRadians(2), 0.05f, (float) Math.toRadians(3)};  // cvYaw, cvPitch, cvRadius, cvYaw
 
     // public final static int Sonar_FL = 14, Sonar_FC = 15, Sonar_FR = 16, Sonar_Left = 17, Sonar_Right = 18;
-    private final static float[] UpperBound = {0.50f, 0.50f, 0.50f, 0.25f, 0.25f};
-    private final static float[] LowerBound = {0.35f, 0.35f, 0.35f, 0.15f, 0.15f};
+    private final static float[] UpperBound = {0.45f, 0.45f, 0.45f, 0.25f, 0.25f};
+    private final static float[] LowerBound = {0.15f, 0.15f, 0.15f, 0.10f, 0.10f};
     private final static float[] VectorAngle = {0.34906585f, 0, -0.34906585f, 1.3962634f,  -1.3962634f};   // Heading directions of sonars (20, 0, -20, 80, -80) deg = (0.3491, 0, -0.3491, 1.3962634, -1.3962634) rad
 
 
     RobotSpec mRobotSpec = new RobotSpec();
     RobotStatus mRobotStatus = new RobotStatus();
     MotionUtil mMotionUtil = new MotionUtil();
-//    MotionAPI mMotionAPI = new MotionAPI();
 
     // Variables
     private SensorInfo mSensorInfo;
@@ -179,7 +178,8 @@ public class TrackFollowUser {
                     }
                 }
                 if ( NearFieldFlag ) {    // Math.abs(cvRadius) > ToleranceOfTrackFollowUser[2].  In case, the distance of sonar less than 60 should be vel=0.
-                    BaseTaskSPD = APFObstacleAvoid(BaseTaskSPD, (oldBaseJointSPD[1] + oldBaseJointSPD[0])*0.5f, (oldBaseJointSPD[1] - oldBaseJointSPD[0])/mRobotSpec.WHEELBASE_m); // Math.abs(cvRadius) > ToleranceOfTrackFollowUser[2] && SensorData[e_Sensor.Sonar_XX]<Threshold
+                    // BaseTaskSPD = APFObstacleAvoid(BaseTaskSPD, (oldBaseJointSPD[1] + oldBaseJointSPD[0])*0.5f, (oldBaseJointSPD[1] - oldBaseJointSPD[0])/mRobotSpec.WHEELBASE_m); // Math.abs(cvRadius) > ToleranceOfTrackFollowUser[2] && SensorData[e_Sensor.Sonar_XX]<Threshold
+                    BaseTaskSPD = calcuatePotentialField(cvRadius, cvYawAngle, (oldBaseJointSPD[1] + oldBaseJointSPD[0])*0.5f, (oldBaseJointSPD[1] - oldBaseJointSPD[0])/mRobotSpec.WHEELBASE_m);
                 }
             }
 
@@ -192,11 +192,13 @@ public class TrackFollowUser {
 
 
         // Two kinds of logs for collection and debug
-        Log.i(TAG, String.format("followUser: %.3f; %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f, %.3f",
-                mSensorInfo.SensorStatus[e_Status.TimeStamp] / 1000.0f, mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta],
+        Log.i(TAG, String.format("Follow: %.3f; %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f",
+                mSensorInfo.SensorStatus[e_Status.TimeStamp] / 1000.0f,
                 cvYawAngle, cvPitchAngle, cvRadius, NeckJointSPD[0], NeckJointSPD[1], BaseTaskSPD[0], BaseTaskSPD[1],
-                mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right] ));
-        // Log.i(TAG, String.format("followUser: %.3f (sec); cv = (%.3f, %.3f, %.3f); vel = (%.3f, %.3f, %.3f, %.3f); task = (%.3f, %.3f); Encoder = (%.3f, %.3f)", SensorStatus[e_Status.TimeStamp] / 1000.0f, cvYawAngle, cvPitchAngle, cvRadius, velYaw, velPitch, vl, vr, Vel[0], Vel[1], SensorData[e_Sensor.NeckYawEnc], SensorData[e_Sensor.NeckPitchEnc]));
+                mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right],
+                mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta]));
+        // Log.i(TAG, String.format("%.3f (sec); cv = (%.3f, %.3f, %.3f); vel = (%.3f, %.3f, %.3f, %.3f); task = (%.3f, %.3f); Encoder = (%.3f, %.3f)", SensorStatus[e_Status.TimeStamp] / 1000.0f, cvYawAngle, cvPitchAngle, cvRadius, velYaw, velPitch, vl, vr, Vel[0], Vel[1], SensorData[e_Sensor.NeckYawEnc], SensorData[e_Sensor.NeckPitchEnc]));
+
 
         // Send the different command to MCU
         if ( !Arrays.equals(oldNeckJointSPD, NeckJointSPD) || Arrays.equals(oldNeckJointSPD, NeckJointSPD) ) {
@@ -221,46 +223,7 @@ public class TrackFollowUser {
      * @param oldOmega
      * @return
      */
-//    private float[] APFObstacleAvoid(float[] mVel, float oldVel, float oldOmega){
-//
-//        // public final static int Sonar_FL = 14, Sonar_FC = 15, Sonar_FR = 16, Sonar_Left = 17, Sonar_Right = 18;
-//        float NormalSonar, Vector_X = 0, Vector_Y = 0;  //
-//
-//        // Normalize the repulsive potential-field force for each sonar distance in x- and y-directions
-//        for (int i=0; i<UpperBound.length; i++) {
-//            NormalSonar = ( Bound(SensorData[e_Sensor.Sonar_FL+i], UpperBound[i], LowerBound[i]) - UpperBound[i]) / (UpperBound[i] - LowerBound[i]);
-//            Vector_X += NormalSonar * Math.cos(VectorAngle[i]);
-//            Vector_Y += NormalSonar * Math.sin(VectorAngle[i]);
-//        }
-//
-//        // Add up the attractive and repulsive forces
-//        double Mag_X = Bound( ( mVel[0]*Math.cos(mVel[1]) + Vector_X / 1.6812f * Vmax ), 1, 0);     // Here, 2-norm instead of 1/inf-norm is used
-//        double Mag_Y = Bound( ( mVel[0]*Math.sin(mVel[1]) + Vector_Y / 1.4743f * Vmax ), 1, 0);     //
-//
-//
-//        // Check if the robot is too close to the obstacle, that is, SensorData[e_Sensor.Sonar_FL+i]<=LowerBound[i]
-//        Boolean DangerZone = false;
-//        for (int i = 0; i<5; i++) {
-//            if ( SensorData[e_Sensor.Sonar_FL+i]<=LowerBound[i] ) {
-//                DangerZone = true;
-//                break;
-//            }
-//        }
-//        // Estimate the linear and rotational speeds
-//        double omega = Math.atan2(Mag_Y, Mag_X);
-//        double vel = 0;
-//        if ( omega<=(0.5*Math.PI) && omega<=(-0.5*Math.PI) && !DangerZone)   // Only move forward w/o backward
-//            vel = Bound( Math.hypot(Mag_X, Mag_Y), 1, 0); // 1 + 2*0.9397 = 2.8794
-//
-//
-//        // Hysteresis curve for
-//        vel = Bound( vel, oldVel + Amax * 0.02f, oldVel - Amax * 0.05f);
-//        omega = Bound(omega, oldOmega + 4.6577f * 0.025f, oldOmega - 4.6577f * 0.025f);         // (Amax-(-Amax)) / 0.2147 (m) =  4.6577 (rad/s^2) and 0.025 is used to limit the response of the wheels
-//
-//
-//        return new float[]{(float) vel, (float) omega};
-//    }
-    public float[] APFObstacleAvoid(float[] mVel, float oldVel, float oldOmega){
+    private float[] APFObstacleAvoid(float[] mVel, float oldVel, float oldOmega){
 
         // public final static int Sonar_FL = 14, Sonar_FC = 15, Sonar_FR = 16, Sonar_Left = 17, Sonar_Right = 18;
         float[] Vel = {0, 0};
@@ -306,5 +269,55 @@ public class TrackFollowUser {
         return Vel;
     }
 
+
+
+    /**
+     * Calculate the potential field (U_res = U_att + U_rep): resultant = attractive + repulsive
+     * @param cvRadius
+     * @param cvYawAngle
+     * @return
+     */
+    private float[] calcuatePotentialField(float cvRadius, float cvYawAngle, float oldVel, float oldOmega) {
+        float maxDist_m = 1.0f;     // max dist. for normalizing the attractive potential field
+        float Ka = 2.0f;	// constant gain for attractive
+        float Kr = 0.01f;	// constant gain for repulsive
+
+        // Calculate the attractive potential field
+        float NormalFactor = Bound( cvRadius / maxDist_m, 0, 1);
+        float[] U_att = { (float) (Ka * NormalFactor * Math.cos(cvYawAngle)),
+                          (float) (Ka * NormalFactor * Math.sin(cvYawAngle)) };
+
+
+        // Calculate the repulsive potential field
+        float[] U_rep = new float[]{0, 0};	// (x, y)
+        for (int i = 0; i<5; i++) {
+            float FarDist_m = UpperBound[i] - LowerBound[i];					// d_0
+            float DiffDist_m = mSensorInfo.SensorData[e_Sensor.Sonar_FL+i] - LowerBound[i];	// d
+
+            if ( DiffDist_m < FarDist_m ) {
+                float RepulsiveGain = (float) (Kr * (1/DiffDist_m - 1/FarDist_m)/Math.pow(DiffDist_m, 2));
+                U_rep[0] -= RepulsiveGain*Math.cos(VectorAngle[i]);
+                U_rep[1] -= RepulsiveGain*Math.sin(VectorAngle[i]);
+            }
+        }
+
+        // Resultant potential force: F = -U_att - U_rep. Here both U_att and U_rep are already negative
+        float[] U_res = new float[] {U_att[0] + U_rep[0], U_att[1] + U_rep[1]};
+
+        // Hysteresis curve for
+        float[] Vel;
+        float[] TempVel = new float[]{  Bound( U_res[0], oldVel + Amax * 0.02f, oldVel - Amax * 0.05f),
+                                        Bound( U_res[1], oldOmega + 4.6577f * 0.025f, oldOmega - 4.6577f * 0.025f) };         // (Amax-(-Amax)) / 0.2147 (m) =  4.6577 (rad/s^2) and 0.025 is used to limit the response of the wheels
+        Vel = new float[]{ Bound(TempVel[0], Vmax, 0), Bound(TempVel[1], 4.6577f, -4.6577f)};
+
+        Log.i(TAG, String.format("APF (%.3f, %.3f): %.3f, %.3f; %.3f, %.3f; %.3f, %.3f; " +
+                "%.3f, %.3f, %.3f, %.3f, %.3f" +
+                "(%.3f, %.3f) -> %.3f, %.3f",
+                cvRadius, cvYawAngle, U_att[0], U_att[1], U_rep[0], U_rep[1], U_res[0], U_res[1],
+                mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right],
+                TempVel[0], TempVel[1], Vel[0], Vel[1]));
+
+        return Vel;
+    }
 
 }

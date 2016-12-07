@@ -107,7 +107,30 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="relMoveTo: Cycle(s)"
+                    android:text="relMoveTo: "
+                    android:textSize="20dp"
+                    android:layout_gravity="center_vertical"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="20dp"
+                    android:text="AvoidMode: "
+                    android:layout_gravity="center_vertical"/>
+
+                <CheckBox
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:id="@+id/CB_AvoidMode"
+                    android:checked="true"
+                    android:scaleX="1.50"
+                    android:scaleY="1.50"
+                    android:paddingRight="10dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Cycle(s)"
                     android:textSize="20dp"/>
 
                 <EditText
@@ -118,22 +141,6 @@
                     android:text="1"
                     android:textAlignment="center"
                     android:layout_weight="1" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textSize="20dp"
-                    android:text="AvoidMode: "
-                    android:layout_gravity="center_vertical"
-                    android:paddingRight="10dp" />
-
-                <CheckBox
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:id="@+id/CB_AvoidMode"
-                    android:checked="true"
-                    android:scaleX="1.50"
-                    android:scaleY="1.50"/>
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -205,6 +212,22 @@
                     android:layout_height="wrap_content"
                     android:text="absMoveTo:"
                     android:textSize="20dp"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="20dp"
+                    android:text="AvoidMode: "
+                    android:layout_gravity="center_vertical"/>
+
+                <CheckBox
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:id="@+id/CB_absAvoidMode"
+                    android:checked="true"
+                    android:scaleX="1.50"
+                    android:scaleY="1.50"
+                    android:paddingRight="10dp" />
 
                 <EditText
                     android:layout_width="wrap_content"

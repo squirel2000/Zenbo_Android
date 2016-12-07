@@ -377,7 +377,7 @@
                 android:layout_height="wrap_content"
                 android:id="@+id/edt_Odometry_X"
                 android:inputType="numberDecimal|numberSigned"
-                android:text="11.25"
+                android:text="0"
                 android:textAlignment="center"
                 android:layout_weight="1.02" />
 
@@ -386,7 +386,7 @@
                 android:layout_height="wrap_content"
                 android:id="@+id/edt_Odometry_Y"
                 android:inputType="numberDecimal|numberSigned"
-                android:text="5"
+                android:text="0"
                 android:textAlignment="center"
                 android:layout_weight="1.02" />
 
@@ -395,7 +395,7 @@
                 android:layout_height="wrap_content"
                 android:id="@+id/edt_Odometry_Theta"
                 android:inputType="numberDecimal|numberSigned"
-                android:text="180"
+                android:text="0"
                 android:textAlignment="center"
                 android:layout_weight="1.02" />
 

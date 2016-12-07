@@ -4,15 +4,19 @@ import android.Manifest;
 import android.app.Service;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
+import android.database.ContentObserver;
+import android.database.Cursor;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Bundle;
 import android.os.Handler;
@@ -32,37 +36,17 @@ import com.asus.robot.motionservice.aidl.ICallBack;
 import com.asus.robot.motionservice.aidl.MotionControl;
 import com.asus.robot.motionservice.aidl.MotionInterface;
 import com.asus.robot.motionservice.control.Constant.e_AvoidMode;
+import com.asus.robot.motionservice.control.Constant.e_BumpingStatus;
 import com.asus.robot.motionservice.control.Constant.e_MotorNo;
 import com.asus.robot.motionservice.control.Constant.e_Sensor;
-import com.asus.robot.motionservice.control.Constant.e_rtn;
-import com.asus.robot.motionservice.control.Constant.e_BumpingStatus;
 import com.asus.robot.motionservice.control.Constant.e_Status;
+import com.asus.robot.motionservice.control.Constant.e_rtn;
 import com.asus.robot.motionservice.control.MotionAPI;
 import com.asus.robotvisionmanager.RobotAvoidanceManager;
-import com.asus.robot.motionservice.control.AstarPathPlanning;
-import com.asus.robot.motionservice.aidl.ICallBack;
-import com.asus.robot.motionservice.aidl.MotionControl;
-import com.asus.robot.motionservice.aidl.MotionInterface;
 
-import android.os.BatteryManager;
-import android.content.BroadcastReceiver;
-import android.content.IntentFilter;
-
+import java.util.ArrayList;
 import java.util.Timer;
 import java.util.TimerTask;
-
-import android.net.Uri;
-import android.database.ContentObserver;
- 
-import android.content.ContentResolver;
-import android.database.Cursor;
-import android.content.ContentValues;
-
-import java.io.File;
-import java.io.FileDescriptor;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.util.ArrayList;
 
 
 /**
@@ -79,6 +63,7 @@ import java.util.ArrayList;
 public class MotionService extends Service implements SensorEventListener {
 
     private final static String TAG = "MotionService";
+    private final static String HC_TAG = "hc_tag";
     private static Uri motionUri;
     private static final String MOTION_CONTENT_URI = "content://com.asus.robot.motionservice/motionbasewheelstatus";
     private static Context applicationContext;
@@ -1865,16 +1850,14 @@ public class MotionService extends Service implements SensorEventListener {
         }
     }
 
-    float[] outputs_ObstacleLoc = {0.0f, 0.0f, 0.0f};
+    float[] outputs_ObstacleLoc = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
     public class CVTimerTask extends TimerTask {
         public void run() {
             new Thread(new Runnable() {
                 @Override
                 public void run() {
-
-                    //mRobotAvoidanceManager.start();
-                    //mRobotAvoidanceManager.stop();
-
+//                    mRobotAvoidanceManager.start();
+//                    mRobotAvoidanceManager.stop();
                     if(mMotionAPI.cv_request == true) mMotionAPI.cv_request = bindObstacleLoc();
                     if(mMotionAPI.cv_request == true) {
                         try {
@@ -1905,13 +1888,13 @@ public class MotionService extends Service implements SensorEventListener {
         public void onServiceConnected(ComponentName name, IBinder service) {
             mObstacleLocInterface = ObstacleLocInterface.Stub.asInterface(service);
             isConnObstacleLoc = true;
-            Log.i(TAG, "ObstacleLoc Service Connected");
+            Log.i(HC_TAG, "ObstacleLoc Service Connected");
         }
         @Override
         public void onServiceDisconnected(ComponentName name) {
             mObstacleLocInterface = null;
             isConnObstacleLoc = false;
-            Log.i(TAG, "ObstacleLoc Service Disconnected");
+            Log.i(HC_TAG, "ObstacleLoc Service Disconnected");
         }
     };
 

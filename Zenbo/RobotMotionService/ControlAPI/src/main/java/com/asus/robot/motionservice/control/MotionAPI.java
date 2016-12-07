@@ -176,6 +176,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     // }
 
     // visual-based obstacle detection
+    private final static String HC_TAG = "hc_tag";
     private float[] v_obstacle = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
     private float min_size_obstacle = 200.0f;
     public boolean cv_request = false;
@@ -1860,6 +1861,13 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     status = e_rtn.Pass;
                 }
 
+                //hcchou
+                if(cv_request == true) {
+                    v_obstacle[0] = Math.min(v_obstacle[0], min_size_obstacle);
+                    setBaseTurningCoeff(v_obstacle[0] / min_size_obstacle, v_obstacle[1], v_obstacle[2]);
+                    Log.d(HC_TAG, Float.toString(v_obstacle[0] / min_size_obstacle) + ", " + Float.toString(v_obstacle[1]) + ", " + Float.toString(v_obstacle[2]));
+                }
+
                 // To check if the Drop IR sensor triggered is false alarm.
                 if ( status == e_rtn.FailDropIR_Lifted || status== e_rtn.FailDropIR_LR70 || status == e_rtn.FailDropIR_R70 || status == e_rtn.FailDropIR_L70 ) {
                     int OldDropIRFlag = SensorStatus[e_Status.DropIRFlag];
@@ -1887,6 +1895,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
             status = e_rtn.AntiDrop;                                                // For 53L0, L/R 45 may be envolved.
         }
         Log.i(TAG, String.format("checkLocoMotionStatus : BaseStatus = %d ; return = %d", SensorStatus[e_Status.BaseStatus], status));
+
+        //hcchou
+        cv_request = false;
+
         return status;
     }
 
@@ -1927,13 +1939,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     status = e_rtn.Pass;
                 }
 
-                //hcchou
-                if(cv_request == true) {
-                    v_obstacle[0] = Math.min(v_obstacle[0], min_size_obstacle);
-                    setBaseTurningCoeff(v_obstacle[0] / min_size_obstacle, v_obstacle[1], v_obstacle[2]);
-                    Log.d("HC_Tag", Float.toString(v_obstacle[0] / min_size_obstacle) + ", " + Float.toString(v_obstacle[1]) + ", " + Float.toString(v_obstacle[2]));
-                }
-
                 // To check if the Drop IR sensor triggered is false alarm.
                 if ( status == e_rtn.FailDropIR_Lifted || status== e_rtn.FailDropIR_LR70 || status == e_rtn.FailDropIR_R70 || status == e_rtn.FailDropIR_L70 ) {
                     int OldDropIRFlag = SensorStatus[e_Status.DropIRFlag];
@@ -1943,6 +1948,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
+
             count++;
 
         } while ((count < timeout_BaseCtrl) && (SensorStatus[e_Status.BaseStatus] & e_Base.Busy)>0 && status>e_rtn.Initial);

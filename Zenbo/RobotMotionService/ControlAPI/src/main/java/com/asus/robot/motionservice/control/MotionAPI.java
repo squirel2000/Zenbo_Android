@@ -92,6 +92,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
     AstarPathPlanning mAstarPathPlanning = new AstarPathPlanning();
     public RobotControlManager motionAPIRobotControlManager;
     public SensorManager motionAPISensorManager;
+	
+	
     private int stopFlag = 0, CanStopFlag = 0;
     private boolean CanStopWait = false;
     private static float[] JointAngle = {0, 0};   // e_Encoder
@@ -145,9 +147,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private static float[] GainOfTrackFollowUser = {0.5f, 0.25f, 0.3f, 0.5f};   // Yaw, Pitch, translational/rotational velocities
     private static float[] ToleranceOfTrackFollowUser = {(float) Math.toRadians(2), (float) Math.toRadians(2), 0.05f, (float) Math.toRadians(3)};  // cvYaw, cvPitch, cvRadius, cvYaw
 
-    private static short gAvoidanceMode = e_AvoidMode.ByPass;
-    private final static float gridWidth = 0.05f;          // The width of each grid in the SLAM map (50 mm)
-    private final static int time_Sleep = 100;          // Thread.sleep(time_sleep) = 100 msec
+	
+	// Glabal value for changing the avoidance mode by int AvoidMode = (gAvoidMode ? e_AvoidMode.Normal : e_AvoidMode.ByPass);        // Turn on the avoidance and anti-dropping mechanisms as default
+	private final static int gAvoidMode = (int) e_AvoidMode.Normal;		// Only for remoteCtrlBase, basePosCtrl. For 12/21 demo, this value is set as ByPass as default; For product, this should be Normal.
+    private static short gAvoidanceMode = e_AvoidMode.ByPass;	// Only for relMoveTo, goFromAToB
+    private final static float gridWidth = 0.05f;          		// The width of each grid in the SLAM map (50 mm)
+    private final static int time_Sleep = 100;          		// Thread.sleep(time_sleep) = 100 msec
     //    private final static int timeout_BaseCtrl = 600;    // cycles  = 200*100 msec = 20 sec
     private static int timeout_BaseCtrl;
     private final static int timeout_BaseCtrlMin = 200;
@@ -243,8 +248,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return true/false
      */
     public int remoteCtrlBaseBridge(int dir) throws RemoteException {
-        int AvoidMode = 1;        // Turn on the avoidance and anti-dropping mechanisms as default
-        return remoteCtrlBaseBridge(dir, AvoidMode);
+        return remoteCtrlBaseBridge(dir, gAvoidMode);
     }
     public int remoteCtrlBaseBridge(int dir, int AvoidMode) throws RemoteException {
         return remoteCtrlBase(dir, AvoidMode);
@@ -332,8 +336,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return
      */
     public int ctrlBaseVelBridge(float vx, float wz, float accTime) {
-        int AvoidMode = 1;        // Turn on the avoidance and anti-dropping mechanisms as default
-        return ctrlBaseVelBridge(vx, wz, accTime, AvoidMode);
+    
+        return ctrlBaseVelBridge(vx, wz, accTime, gAvoidMode);
     }
     public int ctrlBaseVelBridge(float vx, float wz, float accTime, int AvoidMode) {
         return ctrlBaseVel(vx, wz, accTime, AvoidMode);
@@ -1082,12 +1086,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return true/false
      */
     private String trackUser(float cvYawAngle, float cvPitchAngle, boolean ACFlag) {     // Input values (cvYawAngle, cvPitchAngle) calculated by the computer vision team
-        float[] gain_trackUser = {1, 1, 0.8f};   // Gain for (yaw, pitch, omega), these values should be finely tuned.
-        float minVelYawRad = (float) Math.toRadians(5), minVelPitchRad = (float) Math.toRadians(5); // convert into rad/s.
+        float[] gain_trackUser = {2, 1, 0.8f};   // Gain for (yaw, pitch, omega), these values should be finely tuned.
+        float minVelYawRad = (float) Math.toRadians(3), minVelPitchRad = (float) Math.toRadians(3); // convert into rad/s.
         float maxVelYawRad = (float) Math.toRadians(45), maxVelPitchRad = (float) Math.toRadians(45);
         float[] minVel_trackUser = {minVelYawRad, minVelPitchRad};
         float[] maxVel_trackUser = {maxVelYawRad, maxVelPitchRad};
-        float Threshold = (float) Math.toRadians(5);
+        float Threshold = (float) Math.toRadians(3);
         float vl = 0;   // For the user-tracking case, the robot will only spin around (vr = -vl), so only vl is declared.
         String cmdHex = null;
 
@@ -1102,13 +1106,13 @@ public class MotionAPI extends Thread implements SensorEventListener {
         }
 
         // Send the velocity command to MCU
-        Log.i(TAG, String.format("trackUser(velYaw, velPitch, vl) = (%d, %d, %d); (oldVelYaw, oldVelPitch, oldvl) = (%d, %d, %d)", (short) velYaw, (short) velPitch, (short) vl, (short) oldVelYaw, (short) oldVelPitch, (short) oldvl));
+        // Log.i(TAG, String.format("trackUser(velYaw, velPitch, vl) = (%.3f, %.3f, %.3f); (oldVelYaw, oldVelPitch, oldvl) = (%.3f, %.3f, %.3f)", velYaw, velPitch, vl, oldVelYaw, oldVelPitch, oldvl));
         if (velYaw != oldVelYaw || velPitch != oldVelPitch || vl != oldvl) {
             oldVelYaw = velYaw;
             oldVelPitch = velPitch;
             oldvl = vl;     // vr = -vl, due to spinning around
 
-            Log.i(TAG, String.format("trackUser(ID, velYaw, velPitch, vl) = (%d, %d, %d, %d); oldvl = %d", e_MotorNo.trackUser, (short) velYaw, (short) velPitch, (short) vl, (short) oldvl));
+            Log.i(TAG, String.format("trackUser(ID, velYaw, velPitch, vl) = (%d, %.3f, %.3f, %.3f); oldvl = %.3f", e_MotorNo.trackUser, velYaw, velPitch, vl, oldvl));
             short[] targetPose = new short[]{(short) e_MotorNo.trackUser, (short) (Math.toDegrees(velYaw) * 10), (short) (Math.toDegrees(velPitch) * 10), (short) (vl * 1000), (short) (-vl * 1000)}; // All motors in velocity control
             cmdHex = cmdBytesToHex(e_CmdID.NeckJointCtrlTrk, targetPose);
         } // else {cmdHex = null; }

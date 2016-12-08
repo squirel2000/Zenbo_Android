@@ -7,7 +7,6 @@ import com.asus.robot.motionservice.control.Class.RobotSpec;
 import com.asus.robot.motionservice.control.Class.RobotStatus;
 import com.asus.robot.motionservice.control.Class.SensorInfo;
 import com.asus.robot.motionservice.control.Constant.e_CmdID;
-import com.asus.robot.motionservice.control.Constant.e_MotorNo;
 import com.asus.robot.motionservice.control.Constant.e_Sensor;
 import com.asus.robot.motionservice.control.Constant.e_Status;
 
@@ -68,16 +67,16 @@ public class TrackFollowUser {
      */
     public String trackUser(float cvYawAngle, float cvPitchAngle, boolean ACFlag, SensorInfo mSensorInfo) {     // Input values (cvYawAngle, cvPitchAngle) calculated by the computer vision team
         this.mSensorInfo = mSensorInfo;
-        float[] oldBaseJointSPD = mRobotStatus.getBaseJointSPD();
+        float[] oldBaseTaskSPD = mRobotStatus.getBaseTaskSPD();
         float[] oldNeckJointSPD = mRobotStatus.getNeckJointSPD();
 
-        float[] gain_trackUser = {1, 1, 0.8f};   // Gain for (yaw, pitch, omega), these values should be finely tuned.
-        float minVelYawRad = (float) Math.toRadians(5), minVelPitchRad = (float) Math.toRadians(5); // convert into rad/s.
+        float[] gain_trackUser = {2, 1, 1.0f};   // Gain for (yaw, pitch, omega), these values should be finely tuned.
+        float minVelYawRad = (float) Math.toRadians(3), minVelPitchRad = (float) Math.toRadians(3); // convert into rad/s.
         float maxVelYawRad = (float) Math.toRadians(45), maxVelPitchRad = (float) Math.toRadians(45);
         float[] minVel_trackUser = {minVelYawRad, minVelPitchRad};
         float[] maxVel_trackUser = {maxVelYawRad, maxVelPitchRad};
-        float Threshold = (float) Math.toRadians(5);
-        float[] NeckJointSPD = {0, 0}, BaseJointSPD = {0, 0};   // For the user-tracking case, the robot will only spin around (vr = -vl), so only vl is declared.
+        float Threshold = (float) Math.toRadians(3);
+        float[] NeckJointSPD = {0, 0}, BaseTaskSPD = {0, 0};   // For the user-tracking case, the robot will only spin around (vr = -vl), so only vl is declared.
         String cmdHex = null;
 
 
@@ -87,18 +86,16 @@ public class TrackFollowUser {
 
         // Drive the wheel to spin around while the yaw/pitch angle exceed this threshold (degree)
         if (Math.abs(cvYawAngle) > Threshold && !ACFlag) {         // yaw angle is larger than 10 degrees
-            BaseJointSPD[0] = mMotionUtil.Bound(-cvYawAngle * gain_trackUser[2] * RobotSpec.WHEELBASEBy2_m, -0.5f, 0.5f);      // maxVx = 500, which should be modified
-            BaseJointSPD[1] = -BaseJointSPD[0];
+            BaseTaskSPD[1] = mMotionUtil.Bound(-cvYawAngle * gain_trackUser[2], -0.5f / RobotSpec.WHEELBASEBy2_m, 0.5f / RobotSpec.WHEELBASEBy2_m);      // maxVx = 500, which should be modified
         }
 
         // Send the velocity command to MCU
-        Log.i(TAG, String.format("trackUser(velYaw, velPitch, vl) = (%.3f, %.3f, %.3f); (oldVelYaw, oldVelPitch, oldvl) = (%.3f, %.3f, %.3f)", NeckJointSPD[0], NeckJointSPD[1], BaseJointSPD[0], oldNeckJointSPD[0], oldNeckJointSPD[1], oldBaseJointSPD[0]));
-        if ( !Arrays.equals(oldNeckJointSPD, NeckJointSPD) || !Arrays.equals(BaseJointSPD, oldBaseJointSPD)) {
+        if ( !Arrays.equals(oldNeckJointSPD, NeckJointSPD) || !Arrays.equals(BaseTaskSPD, oldBaseTaskSPD)) {
             mRobotStatus.setNeckJointSPD(NeckJointSPD);
-            mRobotStatus.setBaseJointSPD(BaseJointSPD);
+            mRobotStatus.setBaseTaskSPD(BaseTaskSPD);
 
-            Log.i(TAG, String.format("trackUser(ID, velYaw, velPitch, vl) = (%d, %d, %d, %d); oldvl = %d", e_MotorNo.trackUser, NeckJointSPD[0], NeckJointSPD[1], BaseJointSPD[0], oldBaseJointSPD[0]));
-            short[] targetPose = new short[]{(short) e_MotorNo.trackUser, (short) (Math.toDegrees(NeckJointSPD[0]) * 10), (short) (Math.toDegrees(NeckJointSPD[1]) * 10), (short) (BaseJointSPD[0] * 1000), (short) (BaseJointSPD[1]* 1000)}; // All motors in velocity control
+            Log.i(TAG, String.format("trackUser(velYaw, velPitch, Omega) = (%.3f, %.3f, %.3f); (oldVelYaw, oldVelPitch, oldOmega) = (%.3f, %.3f, %.3f)", NeckJointSPD[0], NeckJointSPD[1], BaseTaskSPD[0], oldNeckJointSPD[0], oldNeckJointSPD[1], oldBaseTaskSPD[0]));
+            short[] targetPose = new short[]{ (short) (Math.toDegrees(NeckJointSPD[0]) * 10), (short) (Math.toDegrees(NeckJointSPD[1]) * 10), 0, (short) (Math.toDegrees(BaseTaskSPD[1]) * 10)}; // All motors in velocity control
             cmdHex = MotionUtil.cmdBytesToHex(e_CmdID.NeckJointCtrlTrk, targetPose);
         } // else {cmdHex = null; }
         return cmdHex;
@@ -106,35 +103,8 @@ public class TrackFollowUser {
 
 
     public String followUser(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean ChargingFlag, SensorInfo mSensorInfo) {
-/*
-        try {
-//            File dir = Environment.getExternalStorageDirectory();
-//            File mapFile = new File(dir, "followUser.txt");
-//            BufferedWriter bufw = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(mapFile.getAbsolutePath())));
-            if(count_follow == 0){
-                bufw_follow = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(mapFile.getAbsolutePath())));
-                bufw_follow.write("cvYawAngle:" + cvYawAngle + ", cvPitchAngle:" + cvPitchAngle + ", cvRadius:" + cvRadius);
-                bufw_follow.flush();
-                bufw_follow.newLine();
-//                bufw.close();
-                count_follow = 1;
-            }else{
-                bufw_follow.write("cvYawAngle:" + cvYawAngle + ", cvPitchAngle:" + cvPitchAngle + ", cvRadius:" + cvRadius);
-                bufw_follow.flush();
-                bufw_follow.newLine();
-//                bufw.close();
-            }
-//            bufw.write("cvYawAngle:" + cvYawAngle + ", cvPitchAngle:" + cvPitchAngle + ", cvRadius:" + cvRadius);
-//            bufw.flush();
-//            bufw.append("\n");
-//            bufw.newLine();
-//            bufw.close();
-        } catch (FileNotFoundException e) {
-            e.printStackTrace();
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-*/
+        // recordCmdToFile();   // Created by Justin for debugging, but not used currently
+
         this.mSensorInfo = mSensorInfo;
         float[] oldBaseJointSPD = mRobotStatus.getBaseJointSPD();
         float[] oldNeckJointSPD = mRobotStatus.getNeckJointSPD();
@@ -205,8 +175,8 @@ public class TrackFollowUser {
             mRobotStatus.setNeckJointSPD(NeckJointSPD);
             mRobotStatus.setBaseJointSPD(BaseJointSPD);
 
-            // e_MotorNo.followUser -> e_MotorNo.trackUser
-            short[] targetPose = new short[]{(short) e_MotorNo.followUser, (short) (Math.toDegrees(NeckJointSPD[0]) * 10), (short) (Math.toDegrees(NeckJointSPD[1]) * 10), (short) (BaseTaskSPD[0] * 1000), (short) (Math.toDegrees(BaseTaskSPD[1]) * 10)};   // w/o yaw joint
+            // Take off the e_MotorNo.followUser and e_MotorNo.trackUser on 2016/12/08
+            short[] targetPose = new short[]{(short) (Math.toDegrees(NeckJointSPD[0]) * 10), (short) (Math.toDegrees(NeckJointSPD[1]) * 10), (short) (BaseTaskSPD[0] * 1000), (short) (Math.toDegrees(BaseTaskSPD[1]) * 10)};   // w/o yaw joint
             return MotionUtil.cmdBytesToHex(e_CmdID.NeckJointCtrlTrk, targetPose);
         } else {
             return null;
@@ -319,6 +289,38 @@ public class TrackFollowUser {
                 TempVel[0], TempVel[1], Vel[0], Vel[1]));
 
         return Vel;
+    }
+
+    private void recordCmdToFile() {
+        /*
+        try {
+//            File dir = Environment.getExternalStorageDirectory();
+//            File mapFile = new File(dir, "followUser.txt");
+//            BufferedWriter bufw = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(mapFile.getAbsolutePath())));
+            if(count_follow == 0){
+                bufw_follow = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(mapFile.getAbsolutePath())));
+                bufw_follow.write("cvYawAngle:" + cvYawAngle + ", cvPitchAngle:" + cvPitchAngle + ", cvRadius:" + cvRadius);
+                bufw_follow.flush();
+                bufw_follow.newLine();
+//                bufw.close();
+                count_follow = 1;
+            }else{
+                bufw_follow.write("cvYawAngle:" + cvYawAngle + ", cvPitchAngle:" + cvPitchAngle + ", cvRadius:" + cvRadius);
+                bufw_follow.flush();
+                bufw_follow.newLine();
+//                bufw.close();
+            }
+//            bufw.write("cvYawAngle:" + cvYawAngle + ", cvPitchAngle:" + cvPitchAngle + ", cvRadius:" + cvRadius);
+//            bufw.flush();
+//            bufw.append("\n");
+//            bufw.newLine();
+//            bufw.close();
+        } catch (FileNotFoundException e) {
+            e.printStackTrace();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+*/
     }
 
 }

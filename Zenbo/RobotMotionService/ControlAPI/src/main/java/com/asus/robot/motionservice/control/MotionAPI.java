@@ -100,8 +100,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     TrackFollowUser mTrackFollowUser = new TrackFollowUser(RobotSpec.Vmax, RobotSpec.Amax);
     public RobotControlManager motionAPIRobotControlManager;
     public SensorManager motionAPISensorManager;
-
-
+	
     private int stopFlag = 0, CanStopFlag = 0;
     private boolean CanStopWait = false;
     private static float[] JointAngle = {0, 0};   // e_Encoder
@@ -143,9 +142,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public static final float panel_x = 87, panel_z = 71.04f, neck_x = 46, neck_z = 136.43f, PosY_Up = 111.40f, PosY_Down = -111.40f, PosZ_Up = 255.7f, PosZ_Down = 190.05f;
 
 
-    private static short gAvoidanceMode = e_AvoidMode.ByPass;
-    private final static float gridWidth = 0.05f;          // The width of each grid in the SLAM map (50 mm)
-    private final static int time_Sleep = 100;          // Thread.sleep(time_sleep) = 100 msec
+	
+	// Glabal value for changing the avoidance mode by int AvoidMode = (gAvoidMode ? e_AvoidMode.Normal : e_AvoidMode.ByPass);        // Turn on the avoidance and anti-dropping mechanisms as default
+	private final static int gAvoidMode = (int) e_AvoidMode.Normal;		// Only for remoteCtrlBase, basePosCtrl. For 12/21 demo, this value is set as ByPass as default; For product, this should be Normal.
+    private static short gAvoidanceMode = e_AvoidMode.ByPass;	// Only for relMoveTo, goFromAToB
+    private final static float gridWidth = 0.05f;          		// The width of each grid in the SLAM map (50 mm)
+    private final static int time_Sleep = 100;          		// Thread.sleep(time_sleep) = 100 msec
     //    private final static int timeout_BaseCtrl = 600;    // cycles  = 200*100 msec = 20 sec
     private static int timeout_BaseCtrl;
     private final static int timeout_BaseCtrlMin = 200;
@@ -247,8 +249,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return true/false
      */
     public int remoteCtrlBaseBridge(int dir) throws RemoteException {
-        int AvoidMode = 1;        // Turn on the avoidance and anti-dropping mechanisms as default
-        return remoteCtrlBaseBridge(dir, AvoidMode);
+        return remoteCtrlBaseBridge(dir, gAvoidMode);
     }
     public int remoteCtrlBaseBridge(int dir, int AvoidMode) throws RemoteException {
         return remoteCtrlBase(dir, AvoidMode);
@@ -336,8 +337,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return
      */
     public int ctrlBaseVelBridge(float vx, float wz, float accTime) {
-        int AvoidMode = 1;        // Turn on the avoidance and anti-dropping mechanisms as default
-        return ctrlBaseVelBridge(vx, wz, accTime, AvoidMode);
+    
+        return ctrlBaseVelBridge(vx, wz, accTime, gAvoidMode);
     }
     public int ctrlBaseVelBridge(float vx, float wz, float accTime, int AvoidMode) {
         return ctrlBaseVel(vx, wz, accTime, AvoidMode);
@@ -1078,7 +1079,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
             return sendCommand(cmdTrackUser);
         }
     }
-
 
 
     /**

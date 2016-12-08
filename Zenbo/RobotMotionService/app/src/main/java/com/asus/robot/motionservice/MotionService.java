@@ -1133,6 +1133,43 @@ public class MotionService extends Service implements SensorEventListener {
                 cursor.close();
                 return returnValue;             
             }
+ 
+            /**
+             *  Setup absMoveTo API environment.
+             *  true: Take the current coordinate as the reference coordinate for performing the motion based on this dummy coordinate
+             *  false: Set the dummy coordinate as (0, 0, 0)
+             *  Set the current pose as the base coordinate: createDummyCoordinate(true). 
+             */
+            @Override
+            public int createDummyCoordinate(boolean DummyCoordinate) throws RemoteException {
+
+                Log.i(TAG, String.format("Start -- createDummyCoordinate"));
+                int returnValue = mMotionAPI.createDummyCoordinateBridge(DummyCoordinate);
+                Log.i(TAG, String.format("End -- createDummyCoordinate"));
+                return returnValue;
+ 
+            } 
+       
+            /**
+             * Without avoidance, move to a certain position according to the coordinate where Zenbo locates for minimizing the accumulated error.
+             * @param absX the position (m) in x-axis direction of the Zenbo's coordinate
+             * @param absY the position (m) in y-axis direction of the Zenbo's coordinate
+             * @param absTheta the rotational angle (rad) in z-axis direction of the Zenbo's coordinate
+             * @param Time Move to a certain position during the time
+             * @return >0 Pass; <0 Fail
+             * @throws RemoteException
+             */
+            @Override
+            public int absMoveToWithoutAvoidance(float absX, float absY, float absTheta, float Time) throws RemoteException {
+
+                Log.i(TAG, String.format("Start -- absMoveToWithoutAvoidance"));
+                int returnValue = mMotionAPI.absMoveToBridge(absX, absY, absTheta, Time, e_AvoidMode.ByPass);
+                Log.i(TAG, String.format("End -- absMoveToWithoutAvoidance"));
+                dbLockBaseWheel();
+                Log.i(TAG, "absMoveToWithoutAvoidance - dbLockBaseWheel()");
+                return returnValue;
+
+            }
         };
     }
 

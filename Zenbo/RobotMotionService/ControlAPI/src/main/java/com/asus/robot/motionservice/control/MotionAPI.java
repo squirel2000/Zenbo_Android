@@ -1102,13 +1102,13 @@ public class MotionAPI extends Thread implements SensorEventListener {
         }
 
         // Send the velocity command to MCU
-        Log.i(TAG, String.format("trackUser(velYaw, velPitch, vl) = (%d, %d, %d); (oldVelYaw, oldVelPitch, oldvl) = (%d, %d, %d)", (short) velYaw, (short) velPitch, (short) vl, (short) oldVelYaw, (short) oldVelPitch, (short) oldvl));
+        Log.i(TAG, String.format("trackUser(velYaw, velPitch, vl) = (%3.3f, %3.3f, %3.3f); (oldVelYaw, oldVelPitch, oldvl) = (%3.3f, %3.3f, %3.3f)", velYaw, velPitch, vl, oldVelYaw, oldVelPitch, oldvl));
         if (velYaw != oldVelYaw || velPitch != oldVelPitch || vl != oldvl) {
             oldVelYaw = velYaw;
             oldVelPitch = velPitch;
             oldvl = vl;     // vr = -vl, due to spinning around
 
-            Log.i(TAG, String.format("trackUser(ID, velYaw, velPitch, vl) = (%d, %d, %d, %d); oldvl = %d", e_MotorNo.trackUser, (short) velYaw, (short) velPitch, (short) vl, (short) oldvl));
+            Log.i(TAG, String.format("trackUser(ID, velYaw, velPitch, vl) = (%d, %3.3f, %3.3f, %3.3f); oldvl = %3.3f", e_MotorNo.trackUser, velYaw, velPitch, vl, oldvl));
             short[] targetPose = new short[]{(short) e_MotorNo.trackUser, (short) (Math.toDegrees(velYaw) * 10), (short) (Math.toDegrees(velPitch) * 10), (short) (vl * 1000), (short) (-vl * 1000)}; // All motors in velocity control
             cmdHex = cmdBytesToHex(e_CmdID.NeckJointCtrlTrk, targetPose);
         } // else {cmdHex = null; }

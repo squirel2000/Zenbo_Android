@@ -137,5 +137,21 @@ interface MotionInterface {
       */
      boolean getBaseWheelLockStatus();
       
+     /**
+      *  Setup absMoveTo API environment.
+      *  true: Take the current coordinate as the reference coordinate for performing the motion based on this dummy coordinate 
+      *  false: Set the dummy coordinate as (0, 0, 0)
+      *  Set the current pose as the base coordinate: createDummyCoordinate(true).
+      */
+     int createDummyCoordinate(in boolean DummyCoordinate);
+
+     /**
+      *  Without avoidance, (absX, absY, absTheta) is the target pose with respect to the dummy coordinate created by createDummyCoordinate.
+      *  If Time = 0, then the robot moves in relMoveTo mode; if time>0, the robot moves in basePosCtrl mode.
+      *  Here AvoidMode is only used for the case of time>0, that is, basePosCtrl mode. 
+      *  AvoidMode = 0, the obstacle avoidance is disable; AvoidMode = 1, the obstacle avoidance is activated.
+      */
+     int absMoveToWithoutAvoidance(in float absX, in float absY, in float absTheta, in float Time);
+
  }
 

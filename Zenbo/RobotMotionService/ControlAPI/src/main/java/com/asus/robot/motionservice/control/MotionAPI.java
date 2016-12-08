@@ -1106,7 +1106,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         }
 
         // Send the velocity command to MCU
-        // Log.i(TAG, String.format("trackUser(velYaw, velPitch, vl) = (%.3f, %.3f, %.3f); (oldVelYaw, oldVelPitch, oldvl) = (%.3f, %.3f, %.3f)", velYaw, velPitch, vl, oldVelYaw, oldVelPitch, oldvl));
         if (velYaw != oldVelYaw || velPitch != oldVelPitch || vl != oldvl) {
             oldVelYaw = velYaw;
             oldVelPitch = velPitch;

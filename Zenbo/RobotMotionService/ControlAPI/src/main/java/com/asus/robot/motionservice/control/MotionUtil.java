@@ -64,7 +64,7 @@ public class MotionUtil {
      * @param Lower
      * @return
      */
-    public static double Bound(double x, double Upper, double Lower) {
+    public static double Bound(double x, double Lower, double Upper) {
         if ( x>Upper) {
             return(Upper);
         } else if ( x<Lower ) {
@@ -73,7 +73,7 @@ public class MotionUtil {
             return x;
         }
     }
-    public static float Bound(float x, float Upper, float Lower) {
+    public static float Bound(float x, float Lower, float Upper) {
         if ( x>Upper) {
             return(Upper);
         } else if ( x<Lower ) {

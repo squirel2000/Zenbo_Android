@@ -30,7 +30,7 @@ public class TrackFollowUser {
     // public final static int Sonar_FL = 14, Sonar_FC = 15, Sonar_FR = 16, Sonar_Left = 17, Sonar_Right = 18;
     private final static float[] UpperBound = {0.45f, 0.45f, 0.45f, 0.25f, 0.25f};
     private final static float[] LowerBound = {0.15f, 0.15f, 0.15f, 0.10f, 0.10f};
-    private final static float[] VectorAngle = {0.34906585f, 0, -0.34906585f, 1.3962634f,  -1.3962634f};   // Heading directions of sonars (20, 0, -20, 80, -80) deg = (0.3491, 0, -0.3491, 1.3962634, -1.3962634) rad
+    private final static float[] VectorAngle = {0.34906585f, 0, -0.34906585f, 1.2217f,  -1.2217f};   // Heading directions of sonars (20, 0, -20, 70, -70) deg = (0.3491, 0, -0.3491, 1.2217, -1.2217) rad
 
 
     RobotSpec mRobotSpec = new RobotSpec();
@@ -87,7 +87,7 @@ public class TrackFollowUser {
 
         // Drive the wheel to spin around while the yaw/pitch angle exceed this threshold (degree)
         if (Math.abs(cvYawAngle) > Threshold && !ACFlag) {         // yaw angle is larger than 10 degrees
-            BaseJointSPD[0] = mMotionUtil.Bound(-cvYawAngle * gain_trackUser[2] * RobotSpec.WHEELBASEBy2_m, 0.5f, -0.5f);      // maxVx = 500, which should be modified
+            BaseJointSPD[0] = mMotionUtil.Bound(-cvYawAngle * gain_trackUser[2] * RobotSpec.WHEELBASEBy2_m, -0.5f, 0.5f);      // maxVx = 500, which should be modified
             BaseJointSPD[1] = -BaseJointSPD[0];
         }
 
@@ -152,23 +152,23 @@ public class TrackFollowUser {
         // Decide the velocities of the joint in pitch and wheels
         // Assign the velocity of the Pitch joint. Note that the speed is limited by minPitch_followUser and maxPitch_followUser
 //        float diffYaw = (cvYawAngle-SensorData[e_Sensor.NeckYawEnc]);
-        cvYawAngle = mMotionUtil.Bound(cvYawAngle, (float) Math.toRadians(45), (float) Math.toRadians(-45));
+        cvYawAngle = mMotionUtil.Bound(cvYawAngle, (float) Math.toRadians(-45), (float) Math.toRadians(45));
         float diffYaw = (float) (0.735898 * Math.tanh(3 * (cvYawAngle - mSensorInfo.SensorData[e_Sensor.NeckYawEnc]) / 0.735898));
         if (Math.abs(diffYaw) > ToleranceOfTrackFollowUser[0])
-            NeckJointSPD[0] = Bound(GainOfTrackFollowUser[0] * diffYaw, maxVel_followUser[0], -maxVel_followUser[0]);
+            NeckJointSPD[0] = Bound(GainOfTrackFollowUser[0] * diffYaw, -maxVel_followUser[0], maxVel_followUser[0]);
         if (Math.abs(cvPitchAngle) > ToleranceOfTrackFollowUser[1])
-            NeckJointSPD[1] = Bound(GainOfTrackFollowUser[1] * cvPitchAngle, maxVel_followUser[1], -maxVel_followUser[1]);
+            NeckJointSPD[1] = Bound(GainOfTrackFollowUser[1] * cvPitchAngle, -maxVel_followUser[1], maxVel_followUser[1]);
 
         // Calculate the linear and rotational speeds
         if ( !ChargingFlag ) {
             if ( Math.abs(cvRadius) <= ToleranceOfTrackFollowUser[2] ) {
                 // Vel[0] = 0; default value
                 if ( Math.abs(cvYawAngle) > ToleranceOfTrackFollowUser[3] )
-                    BaseTaskSPD[1] = Bound((float) (GainOfTrackFollowUser[3] * 0.3927 * 0.1 * Math.sinh(4 * cvYawAngle / 0.3927)), Task_Omegamax, -Task_Omegamax);   // 3/180*pi = 0.052 (rad)
+                    BaseTaskSPD[1] = Bound((float) (GainOfTrackFollowUser[3] * 0.3927 * 0.1 * Math.sinh(4 * cvYawAngle / 0.3927)), -Task_Omegamax, Task_Omegamax);   // 3/180*pi = 0.052 (rad)
             } else {
-                BaseTaskSPD[0] = Bound((float) (GainOfTrackFollowUser[2] * 2 * Task_Velmax * Math.sinh(3 * cvRadius / 3)), Task_Velmax, -Task_Velmax);    // Vel
+                BaseTaskSPD[0] = Bound((float) (GainOfTrackFollowUser[2] * 2 * Task_Velmax * Math.sinh(3 * cvRadius / 3)), -Task_Velmax, Task_Velmax);    // Vel
                 if (Math.abs(cvYawAngle) > ToleranceOfTrackFollowUser[3])
-                    BaseTaskSPD[1] = Bound((float) (GainOfTrackFollowUser[3] * 0.3927 * 0.1 * Math.sinh(4 * cvYawAngle / 0.3927)), Task_Omegamax, -Task_Omegamax);   // 3/180*pi = 0.052 (rad)
+                    BaseTaskSPD[1] = Bound((float) (GainOfTrackFollowUser[3] * 0.3927 * 0.1 * Math.sinh(4 * cvYawAngle / 0.3927)), -Task_Omegamax, Task_Omegamax);   // 3/180*pi = 0.052 (rad)
 
                 boolean NearFieldFlag = false;
                 for ( int i = 0; i<5; i++) {
@@ -184,8 +184,8 @@ public class TrackFollowUser {
             }
 
             // Calculate the right and left wheel speed
-            BaseJointSPD[0] = Bound(Bound((BaseTaskSPD[0] - BaseTaskSPD[1] * mRobotSpec.WHEELBASEBy2_m), Vmax, -Vmax), oldBaseJointSPD[0] + mRobotSpec.Amax * 0.05f, oldBaseJointSPD[0] - mRobotSpec.Amax * 0.05f);      // maxVX = 500 mm/s, which should be modified
-            BaseJointSPD[1] = Bound(Bound((BaseTaskSPD[0] + BaseTaskSPD[1] * mRobotSpec.WHEELBASEBy2_m), Vmax, -Vmax), oldBaseJointSPD[1] + mRobotSpec.Amax * 0.05f, oldBaseJointSPD[1] - mRobotSpec.Amax * 0.05f);      //
+            BaseJointSPD[0] = Bound(Bound((BaseTaskSPD[0] - BaseTaskSPD[1] * mRobotSpec.WHEELBASEBy2_m), -Vmax, Vmax), oldBaseJointSPD[0] - mRobotSpec.Amax * 0.05f, oldBaseJointSPD[0] + mRobotSpec.Amax * 0.05f);      // maxVX = 500 mm/s, which should be modified
+            BaseJointSPD[1] = Bound(Bound((BaseTaskSPD[0] + BaseTaskSPD[1] * mRobotSpec.WHEELBASEBy2_m), -Vmax, Vmax), oldBaseJointSPD[1] - mRobotSpec.Amax * 0.05f, oldBaseJointSPD[1] + mRobotSpec.Amax * 0.05f);      //
             // convert to task space
             BaseTaskSPD = mRobotStatus.convertBase_Joint2Task(BaseJointSPD);
         } // else (ChargingFlag)    BaseJointSPD = BaseTaskSPD = {0, 0};
@@ -263,8 +263,8 @@ public class TrackFollowUser {
 
 
         // Hysteresis curve for
-        Vel = new float[]{  Bound( Vel[0], oldVel + Amax * 0.02f, oldVel - Amax * 0.05f),
-                Bound( Vel[1], oldOmega + 4.6577f * 0.025f, oldOmega - 4.6577f * 0.025f) };         // (Amax-(-Amax)) / 0.2147 (m) =  4.6577 (rad/s^2) and 0.025 is used to limit the response of the wheels
+        Vel = new float[]{  Bound( Vel[0], oldVel - Amax * 0.05f, oldVel + Amax * 0.02f),
+                            Bound( Vel[1], oldOmega - 4.6577f * 0.025f, oldOmega + 4.6577f * 0.025f) };         // (Amax-(-Amax)) / 0.2147 (m) =  4.6577 (rad/s^2) and 0.025 is used to limit the response of the wheels
 
         return Vel;
     }
@@ -273,14 +273,14 @@ public class TrackFollowUser {
 
     /**
      * Calculate the potential field (U_res = U_att + U_rep): resultant = attractive + repulsive
-     * @param cvRadius
-     * @param cvYawAngle
+     * @param cvRadius m
+     * @param cvYawAngle rad
      * @return
      */
     private float[] calcuatePotentialField(float cvRadius, float cvYawAngle, float oldVel, float oldOmega) {
         float maxDist_m = 1.0f;     // max dist. for normalizing the attractive potential field
-        float Ka = 2.0f;	// constant gain for attractive
-        float Kr = 0.01f;	// constant gain for repulsive
+        float Ka = 2.0f;	        // constant gain for attractive
+        float[] Kr = new float[]{0.01f, 0.01f, 0.01f, 0.001f, 0.001f};	        // constant gain for repulsive
 
         // Calculate the attractive potential field
         float NormalFactor = Bound( cvRadius / maxDist_m, 0, 1);
@@ -289,13 +289,13 @@ public class TrackFollowUser {
 
 
         // Calculate the repulsive potential field
-        float[] U_rep = new float[]{0, 0};	// (x, y)
+        float[] U_rep = new float[]{0, 0};	// in x- and y-axis
         for (int i = 0; i<5; i++) {
             float FarDist_m = UpperBound[i] - LowerBound[i];					// d_0
             float DiffDist_m = mSensorInfo.SensorData[e_Sensor.Sonar_FL+i] - LowerBound[i];	// d
 
             if ( DiffDist_m < FarDist_m ) {
-                float RepulsiveGain = (float) (Kr * (1/DiffDist_m - 1/FarDist_m)/Math.pow(DiffDist_m, 2));
+                float RepulsiveGain = (float) (Kr[i] * (1/DiffDist_m - 1/FarDist_m)/Math.pow(DiffDist_m, 2));
                 U_rep[0] -= RepulsiveGain*Math.cos(VectorAngle[i]);
                 U_rep[1] -= RepulsiveGain*Math.sin(VectorAngle[i]);
             }
@@ -304,11 +304,12 @@ public class TrackFollowUser {
         // Resultant potential force: F = -U_att - U_rep. Here both U_att and U_rep are already negative
         float[] U_res = new float[] {U_att[0] + U_rep[0], U_att[1] + U_rep[1]};
 
-        // Hysteresis curve for
+
+        // Hysteresis curve for braking down quickly but speeding up slowly
         float[] Vel;
-        float[] TempVel = new float[]{  Bound( U_res[0], oldVel + Amax * 0.02f, oldVel - Amax * 0.05f),
-                                        Bound( U_res[1], oldOmega + 4.6577f * 0.025f, oldOmega - 4.6577f * 0.025f) };         // (Amax-(-Amax)) / 0.2147 (m) =  4.6577 (rad/s^2) and 0.025 is used to limit the response of the wheels
-        Vel = new float[]{ Bound(TempVel[0], Vmax, 0), Bound(TempVel[1], 4.6577f, -4.6577f)};
+        float[] TempVel = new float[]{  Bound( U_res[0], oldVel - Amax * 0.05f, oldVel + Amax * 0.02f),
+                                        Bound( U_res[1], oldOmega - 4.6577f * 0.025f, oldOmega + 4.6577f * 0.025f) };         // (Amax-(-Amax)) / 0.2147 (m) =  4.6577 (rad/s^2) and 0.025 is used to limit the response of the wheels
+        Vel = new float[]{ Bound(TempVel[0], -0.025f, Vmax), Bound(TempVel[1], -4.6577f, 4.6577f)};  // Note that the negative velocity (-0.025) is applied for slightly moving backward.
 
         Log.i(TAG, String.format("APF (%.3f, %.3f): %.3f, %.3f; %.3f, %.3f; %.3f, %.3f; " +
                 "%.3f, %.3f, %.3f, %.3f, %.3f" +

@@ -312,11 +312,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
         if ((SensorData[e_Sensor.NeckYawEnc] >= RobotSpec.maxYawAngle && mYawVel > 0) || (SensorData[e_Sensor.NeckYawEnc] <= RobotSpec.minYawAngle && mYawVel < 0))
             VelYaw = 0;     // if ( YawAngle>= RobotSpec.maxYawAngle ) but mYawVel <0, the neck should be rotated
         else
-            VelYaw = mMotionUtil.Bound(mYawVel, RobotSpec.maxYawVel, -RobotSpec.maxYawVel);
+            VelYaw = mMotionUtil.Bound(mYawVel, -RobotSpec.maxYawVel, RobotSpec.maxYawVel);
         if ((SensorData[e_Sensor.NeckPitchEnc] >= RobotSpec.maxPitchAngle && VelPitch > 0) || (SensorData[e_Sensor.NeckPitchEnc] <= RobotSpec.minPitchAngle && VelPitch < 0))
             VelPitch = 0;
         else
-            VelPitch = mMotionUtil.Bound(mPitchVel, RobotSpec.maxPitchVel, -RobotSpec.maxPitchVel);
+            VelPitch = mMotionUtil.Bound(mPitchVel, -RobotSpec.maxPitchVel, RobotSpec.maxPitchVel);
 
 
         Log.i(TAG, String.format("(VelYaw, VelPitch) = (%.3f, %.3f); Enc = (%.3f, %.3f), %.3f, %d", VelYaw, VelPitch, SensorData[e_Sensor.NeckYawEnc], SensorData[e_Sensor.NeckPitchEnc], mYawTime, (short) (mYawTime * 1000)));
@@ -1549,7 +1549,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public int setParameters(int CmdID, float[] CmdData) throws RemoteException {
         switch (CmdID) {
             case e_SetPara.followUser:
-                mTrackFollowUser.setGain(CmdData[0], mMotionUtil.Bound(CmdData[1], 100.0f, CmdData[0]), new float[]{CmdData[2], CmdData[3], CmdData[4], CmdData[5]});
+                mTrackFollowUser.setGain(CmdData[0], mMotionUtil.Bound(CmdData[1], CmdData[0], 100.0f), new float[]{CmdData[2], CmdData[3], CmdData[4], CmdData[5]});
                 mTrackFollowUser.setVmaxAmax(CmdData[6], CmdData[7]);
                 break;
             default:

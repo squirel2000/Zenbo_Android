@@ -525,7 +525,7 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
             SensorData[e_Sensor.DropIR_Rate_L70] = event.values[8];
             SensorData[e_Sensor.DropIR_Rate_L45] = event.values[9];
             // Bump detection (Since the event is set as OnChanged, the BumpDetection should be placed in a case of the sensor values changed at each sample time.)
-            mBumpDetection.BumpCalculation(SensorStatus, SensorData);
+            // mBumpDetection.BumpCalculation(SensorStatus, SensorData);
         } else if (event.sensor.getType() == e_SensorManager.TYPE_SONAR) {
             SensorData[e_Sensor.Sonar_FC] = event.values[5];    // The original unit is meter.
             SensorData[e_Sensor.Sonar_FL] = event.values[4];
@@ -567,6 +567,8 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
             SensorData[e_Sensor.DockIR_Right] = event.values[0];
             SensorData[e_Sensor.DockIR_Center] = event.values[1];
             SensorData[e_Sensor.DockIR_Left] = event.values[2];
+
+
         } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_NECK_TRAJECTORY) {   // Ref. trajectory of yaw and pitch in rad
             SensorData[e_Sensor.RefTraj_Yaw] = event.values[0];
             SensorData[e_Sensor.RefTraj_Pitch] = event.values[1];

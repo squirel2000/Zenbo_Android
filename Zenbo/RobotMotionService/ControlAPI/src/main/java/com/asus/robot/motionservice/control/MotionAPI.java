@@ -1993,7 +1993,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 State = (short) (Status & 0x0F);      // The lower 4 bits are used to record the state machine of the docking process
                 if (Status != OldStatus) {
                     OldStatus = Status;
-                    Log.i(TAG, String.format("MCU DockgingStatus (Status, State) = %d (Hex), %d", Status, State));
+                    Log.i(TAG, String.format("MCU DockingStatus (Status, State) = %d (Hex), %d", Status, State));
                 }
 
                 // Check if State = finish, error, error_B60, Abort

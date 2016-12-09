@@ -64,7 +64,7 @@ public class Sensor_Frag extends Fragment {
         findViews();
         setButtonOnClick();
         mHandlerSensor.postDelayed(SensorRunnable, 1000);
-        getRawDataFromMCU();
+        // getRawDataFromMCU();
 
         return mSensorView;
     }

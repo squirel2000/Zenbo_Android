@@ -70,7 +70,7 @@ public class TrackFollowUser {
         float[] oldBaseTaskSPD = mRobotStatus.getBaseTaskSPD();
         float[] oldNeckJointSPD = mRobotStatus.getNeckJointSPD();
 
-        float[] gain_trackUser = {2, 1, 1.0f};   // Gain for (yaw, pitch, omega), these values should be finely tuned.
+        float[] gain_trackUser = {1, 1, 1.5f};   // Gain for (yaw, pitch, omega), these values should be finely tuned.
         float minVelYawRad = (float) Math.toRadians(3), minVelPitchRad = (float) Math.toRadians(3); // convert into rad/s.
         float maxVelYawRad = (float) Math.toRadians(45), maxVelPitchRad = (float) Math.toRadians(45);
         float[] minVel_trackUser = {minVelYawRad, minVelPitchRad};
@@ -86,7 +86,7 @@ public class TrackFollowUser {
 
         // Drive the wheel to spin around while the yaw/pitch angle exceed this threshold (degree)
         if (Math.abs(cvYawAngle) > Threshold && !ACFlag) {         // yaw angle is larger than 10 degrees
-            BaseTaskSPD[1] = mMotionUtil.Bound(-cvYawAngle * gain_trackUser[2], -0.5f / RobotSpec.WHEELBASEBy2_m, 0.5f / RobotSpec.WHEELBASEBy2_m);      // maxVx = 500, which should be modified
+            BaseTaskSPD[1] = mMotionUtil.Bound(cvYawAngle * gain_trackUser[2], -0.5f / RobotSpec.WHEELBASEBy2_m, 0.5f / RobotSpec.WHEELBASEBy2_m);      // maxVx = 500, which should be modified
         }
 
         // Send the velocity command to MCU
@@ -94,7 +94,7 @@ public class TrackFollowUser {
             mRobotStatus.setNeckJointSPD(NeckJointSPD);
             mRobotStatus.setBaseTaskSPD(BaseTaskSPD);
 
-            Log.i(TAG, String.format("trackUser(velYaw, velPitch, Omega) = (%.3f, %.3f, %.3f); (oldVelYaw, oldVelPitch, oldOmega) = (%.3f, %.3f, %.3f)", NeckJointSPD[0], NeckJointSPD[1], BaseTaskSPD[0], oldNeckJointSPD[0], oldNeckJointSPD[1], oldBaseTaskSPD[0]));
+            Log.i(TAG, String.format("trackUser(velYaw, velPitch, Omega): (%.3f, %.3f, %.3f) -> (%.3f, %.3f, %.3f)", oldNeckJointSPD[0], oldNeckJointSPD[1], oldBaseTaskSPD[1], NeckJointSPD[0], NeckJointSPD[1], BaseTaskSPD[1]));
             short[] targetPose = new short[]{ (short) (Math.toDegrees(NeckJointSPD[0]) * 10), (short) (Math.toDegrees(NeckJointSPD[1]) * 10), 0, (short) (Math.toDegrees(BaseTaskSPD[1]) * 10)}; // All motors in velocity control
             cmdHex = MotionUtil.cmdBytesToHex(e_CmdID.NeckJointCtrlTrk, targetPose);
         } // else {cmdHex = null; }
@@ -104,7 +104,6 @@ public class TrackFollowUser {
 
     public String followUser(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean ChargingFlag, SensorInfo mSensorInfo) {
         // recordCmdToFile();   // Created by Justin for debugging, but not used currently
-
         this.mSensorInfo = mSensorInfo;
         float[] oldBaseJointSPD = mRobotStatus.getBaseJointSPD();
         float[] oldNeckJointSPD = mRobotStatus.getNeckJointSPD();
@@ -114,7 +113,7 @@ public class TrackFollowUser {
 
         // VelYaw, VelPitch, vel, omega
         float[] minVel_followUser = {(float) Math.toRadians(minVelPitch_followUser), (float) Math.toRadians(minVelPitch_followUser), 0.001f, (float) Math.toRadians(3)};   // minVelPitch_followUser = 5 ~ 45 deg/sec
-        float[] maxVel_followUser = {(float) Math.toRadians(maxVelPitch_followUser) * 5, (float) Math.toRadians(maxVelPitch_followUser), 0.500f, 0.500f};
+        float[] maxVel_followUser = {(float) Math.toRadians(maxVelPitch_followUser) * 10, (float) Math.toRadians(maxVelPitch_followUser), 0.500f, 0.500f};
 //        float[] Vel = {0, 0};                          // Vel = {vel, omega} = {m/s, rad/s}
         float[] NeckJointSPD = {0, 0}, BaseJointSPD = {0, 0}, BaseTaskSPD = {0, 0};
 
@@ -123,7 +122,7 @@ public class TrackFollowUser {
         // Assign the velocity of the Pitch joint. Note that the speed is limited by minPitch_followUser and maxPitch_followUser
 //        float diffYaw = (cvYawAngle-SensorData[e_Sensor.NeckYawEnc]);
         cvYawAngle = mMotionUtil.Bound(cvYawAngle, (float) Math.toRadians(-45), (float) Math.toRadians(45));
-        float diffYaw = (float) (0.735898 * Math.tanh(3 * (cvYawAngle - mSensorInfo.SensorData[e_Sensor.NeckYawEnc]) / 0.735898));
+        float diffYaw = (float) ( 1.0 * Math.tanh(3 * (cvYawAngle - mSensorInfo.SensorData[e_Sensor.NeckYawEnc]) / 0.735898) );    // Change the gain from 0.735898 to 1.0 on 2016/12/09 for increasing the neck response
         if (Math.abs(diffYaw) > ToleranceOfTrackFollowUser[0])
             NeckJointSPD[0] = Bound(GainOfTrackFollowUser[0] * diffYaw, -maxVel_followUser[0], maxVel_followUser[0]);
         if (Math.abs(cvPitchAngle) > ToleranceOfTrackFollowUser[1])
@@ -148,12 +147,11 @@ public class TrackFollowUser {
                     }
                 }
                 if ( NearFieldFlag ) {    // Math.abs(cvRadius) > ToleranceOfTrackFollowUser[2].  In case, the distance of sonar less than 60 should be vel=0.
-                    // BaseTaskSPD = APFObstacleAvoid(BaseTaskSPD, (oldBaseJointSPD[1] + oldBaseJointSPD[0])*0.5f, (oldBaseJointSPD[1] - oldBaseJointSPD[0])/mRobotSpec.WHEELBASE_m); // Math.abs(cvRadius) > ToleranceOfTrackFollowUser[2] && SensorData[e_Sensor.Sonar_XX]<Threshold
                     BaseTaskSPD = calcuatePotentialField(cvRadius, cvYawAngle, (oldBaseJointSPD[1] + oldBaseJointSPD[0])*0.5f, (oldBaseJointSPD[1] - oldBaseJointSPD[0])/mRobotSpec.WHEELBASE_m);
                 }
             }
 
-            // Calculate the right and left wheel speed
+            // Calculate the right and left wheel speed, since the limitation is defined in joint space
             BaseJointSPD[0] = Bound(Bound((BaseTaskSPD[0] - BaseTaskSPD[1] * mRobotSpec.WHEELBASEBy2_m), -Vmax, Vmax), oldBaseJointSPD[0] - mRobotSpec.Amax * 0.05f, oldBaseJointSPD[0] + mRobotSpec.Amax * 0.05f);      // maxVX = 500 mm/s, which should be modified
             BaseJointSPD[1] = Bound(Bound((BaseTaskSPD[0] + BaseTaskSPD[1] * mRobotSpec.WHEELBASEBy2_m), -Vmax, Vmax), oldBaseJointSPD[1] - mRobotSpec.Amax * 0.05f, oldBaseJointSPD[1] + mRobotSpec.Amax * 0.05f);      //
             // convert to task space
@@ -162,7 +160,7 @@ public class TrackFollowUser {
 
 
         // Two kinds of logs for collection and debug
-        Log.i(TAG, String.format("Follow: %.3f; %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f",
+        Log.i(TAG, String.format("followUser: %.3f; %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f",
                 mSensorInfo.SensorStatus[e_Status.TimeStamp] / 1000.0f,
                 cvYawAngle, cvPitchAngle, cvRadius, NeckJointSPD[0], NeckJointSPD[1], BaseTaskSPD[0], BaseTaskSPD[1],
                 mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right],
@@ -170,8 +168,8 @@ public class TrackFollowUser {
         // Log.i(TAG, String.format("%.3f (sec); cv = (%.3f, %.3f, %.3f); vel = (%.3f, %.3f, %.3f, %.3f); task = (%.3f, %.3f); Encoder = (%.3f, %.3f)", SensorStatus[e_Status.TimeStamp] / 1000.0f, cvYawAngle, cvPitchAngle, cvRadius, velYaw, velPitch, vl, vr, Vel[0], Vel[1], SensorData[e_Sensor.NeckYawEnc], SensorData[e_Sensor.NeckPitchEnc]));
 
 
-        // Send the different command to MCU
-        if ( !Arrays.equals(oldNeckJointSPD, NeckJointSPD) || Arrays.equals(oldNeckJointSPD, NeckJointSPD) ) {
+        // Only send the different command to MCU
+        if ( !Arrays.equals(oldNeckJointSPD, NeckJointSPD) || Arrays.equals(oldBaseJointSPD, BaseJointSPD) ) {
             mRobotStatus.setNeckJointSPD(NeckJointSPD);
             mRobotStatus.setBaseJointSPD(BaseJointSPD);
 

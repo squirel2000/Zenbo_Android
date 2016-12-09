@@ -127,6 +127,7 @@ public class AstarPathPlanning {
         int result = e_rtn.Initial;
         RelSegPath.clear();
         Log.i(TAG,String.format("calculatePathFromAToB"));
+
         if (start.x < 0 || start.y < 0)             result = e_rtn.StartPointOutOfMap;
         else if (target.x < 0 || target.y < 0)      result = e_rtn.EndPointOutOfMap;
         else if ( SessionA.ID != SessionB.ID )      result = -200;      // Non-sense for path finding but not define yet.
@@ -159,6 +160,7 @@ public class AstarPathPlanning {
 
         return result;
     }
+
 
     private Motion2DPose Pose2D2Motion2DPose(Pose2D a){
         return new Motion2DPose(a.x, a.y, a.theta);
@@ -215,6 +217,7 @@ public class AstarPathPlanning {
             return mArrSection;
         }
     }
+
 
 	
     /**
@@ -329,6 +332,7 @@ public class AstarPathPlanning {
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
         int[] gridPath = NativeGoFromAToB3(Start, Target, UriToMapTable(UriList, mSession, mSubmap));
 
+
         // Check the points if not in the map or in the obstacle
         if (gridPath == null) {
             Log.i(TAG, String.format("No route found from (%d, %d, %3.3f) to (%d, %d, %3.3f)!", Start[0], Start[1], mStart.theta, Target[0], Target[1], mTarget.theta));
@@ -363,6 +367,7 @@ public class AstarPathPlanning {
         return result;
     }
 
+
     private boolean checkBitmapExist(SubmapID mSubmap, SessionID mSession) throws IOException {
 
         boolean result = true;
@@ -384,6 +389,7 @@ public class AstarPathPlanning {
         }
         return result;
     }
+
 
     private boolean saveBitmapToBMP(Bitmap mBitmap, String FilePath) throws IOException {
 

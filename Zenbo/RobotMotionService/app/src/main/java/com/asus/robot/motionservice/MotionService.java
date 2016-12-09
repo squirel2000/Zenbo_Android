@@ -97,7 +97,7 @@ public class MotionService extends Service implements SensorEventListener {
     // Robot speed level control
     public static float CONST_DEGREE_TO_RADIAN = (float) (Math.PI / 180);
     public float neckCtrlYawSpeedMax = CONST_DEGREE_TO_RADIAN*150, neckCtrlYawSpeedMin = CONST_DEGREE_TO_RADIAN*18,
-                 neckCtrlPitchSpeedMax = CONST_DEGREE_TO_RADIAN*140, neckCtrlPitchSpeedMin = CONST_DEGREE_TO_RADIAN*14,    
+            neckCtrlPitchSpeedMax = CONST_DEGREE_TO_RADIAN*140, neckCtrlPitchSpeedMin = CONST_DEGREE_TO_RADIAN*14,
             baseMoveSpeedMax = 0.5f, baseMoveSpeedMin = 0.1f,
             baseRotateSpeedMax = CONST_DEGREE_TO_RADIAN*270, baseRotateSpeedMin = CONST_DEGREE_TO_RADIAN*54,
             neckCtrlYawLeftMax = CONST_DEGREE_TO_RADIAN*45, neckCtrlYawRightMax = -CONST_DEGREE_TO_RADIAN*45,
@@ -1431,7 +1431,7 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int followUser(float cvYawAngle, float cvPitchAngle, float cvRadius) throws RemoteException {
-                return mMotionAPI.followUserBridge(cvYawAngle, cvPitchAngle, cvRadius);
+                return mMotionAPI.followUserBridge(cvYawAngle, cvPitchAngle, cvRadius, ACFlag);
             }
 
             /**
@@ -1723,6 +1723,7 @@ public class MotionService extends Service implements SensorEventListener {
         this.sensorManagerRegister();
     }
 
+
     private BroadcastReceiver batteryInfoReceiver = new BroadcastReceiver(){
         @Override
         public void onReceive(Context ctxt, Intent intent) {
@@ -1905,6 +1906,8 @@ public class MotionService extends Service implements SensorEventListener {
                     break;
                 case e_BumpingStatus.Bumping:
                     Log.i(TAG, String.format("Detection Status: Bumping!"));
+                    // TY Turn off the bumping detection for testing
+                    mMotionAPI.DataScienceDetectionStatus = 3;    // mMotionAPI.DataScienceDetectionStatus = detectionStatus;
                     break;
                 case e_BumpingStatus.Nothing:
                     // Log.i(TAG, String.format("Detection Status: Nothing!"));

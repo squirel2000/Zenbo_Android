@@ -1,0 +1,29 @@
+package com.asus.robot.motionservice.control.Class;
+
+/**
+ * Created by TingYing_Wu on 2016/11/25.
+ */
+
+public class RobotSpec {
+    // final static variables
+    // Hardware, mechanical parameters matched with those defined in MCU
+    public final static float maxYawAngle = (float) Math.toRadians(45), minYawAngle = (float) (-45), maxYawVel = (float) Math.toRadians(120);   // Not confirm yet
+    public final static float maxPitchAngle = (float) Math.toRadians(55), minPitchAngle = (float) (-15), maxPitchVel = (float) Math.toRadians(220);
+    public final static float WHEELBASE_m = 0.2147f;       // WHEELBASE_m = 0.2147 m
+    public final static float WHEELBASEBy2_m = 0.10735f;       // WHEELBASEBy2_m = 0.10735 (m) = 0.2147/2 m
+    public final static float WHEELDIAMETER = 0.24417f; // Diameter of the wheel in meter
+
+    //
+    public static float Vmax = (float) (4.18f/(2*Math.PI)*Math.PI*WHEELDIAMETER);      // 4 (rad/s) / 360*2*PI*radius : (m/sec)
+    public static float Amax = (float) (4.18f/(2*Math.PI)*Math.PI*WHEELDIAMETER);      // 4 (rad/s) / 360*2*PI*radius : (m/sec^2)
+
+
+    public void setVmax(float Vmax) {
+        this.Vmax = Vmax;
+    }
+
+    public void setAmx(float Amax) {
+        this.Amax = Amax;
+    }
+
+}

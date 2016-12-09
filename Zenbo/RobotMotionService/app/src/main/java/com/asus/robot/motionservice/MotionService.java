@@ -1723,7 +1723,6 @@ public class MotionService extends Service implements SensorEventListener {
         this.sensorManagerRegister();
     }
 
-
     private BroadcastReceiver batteryInfoReceiver = new BroadcastReceiver(){
         @Override
         public void onReceive(Context ctxt, Intent intent) {
@@ -1906,8 +1905,7 @@ public class MotionService extends Service implements SensorEventListener {
                     break;
                 case e_BumpingStatus.Bumping:
                     Log.i(TAG, String.format("Detection Status: Bumping!"));
-                    // TY Turn off the bumping detection for testing
-                    mMotionAPI.DataScienceDetectionStatus = 3;    // mMotionAPI.DataScienceDetectionStatus = detectionStatus;
+                    mMotionAPI.DataScienceDetectionStatus = detectionStatus;
                     break;
                 case e_BumpingStatus.Nothing:
                     // Log.i(TAG, String.format("Detection Status: Nothing!"));

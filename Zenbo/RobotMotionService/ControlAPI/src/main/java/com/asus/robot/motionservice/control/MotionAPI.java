@@ -143,8 +143,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
 
 	
-	// Glabal value for changing the avoidance mode by int AvoidMode = (gAvoidMode ? e_AvoidMode.Normal : e_AvoidMode.ByPass);        // Turn on the avoidance and anti-dropping mechanisms as default
-	private final static int gAvoidMode = (int) e_AvoidMode.Normal;		// Only for remoteCtrlBase, basePosCtrl. For 12/21 demo, this value is set as ByPass as default; For product, this should be Normal.
+    // Glabal value for changing the avoidance mode by int AvoidMode = (gAvoidMode ? e_AvoidMode.Normal : e_AvoidMode.ByPass);        // Turn on the avoidance and anti-dropping mechanisms as default
+    private final static int gAvoidMode = (int) e_AvoidMode.Normal;		// Only for remoteCtrlBase, basePosCtrl. For 12/21 demo, this value is set as ByPass as default; For product, this should be Normal.
     private static short gAvoidanceMode = e_AvoidMode.ByPass;	// Only for relMoveTo, goFromAToB
     private final static float gridWidth = 0.05f;          		// The width of each grid in the SLAM map (50 mm)
     private final static int time_Sleep = 100;          		// Thread.sleep(time_sleep) = 100 msec

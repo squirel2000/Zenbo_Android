@@ -1413,7 +1413,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         int result = e_rtn.Initial;
 
         do {    // Near-field searching algorithm in MCU
-            if ( count>=3 ) {   //
+            if ( count>=1 ) {   //
                 result = e_rtn.FailDocking_3Times;
                 break;
             } else if ( sendCommand(cmdBytesToHex(e_CmdID.goToAwayDockingStation, new short[]{backforth, dir})) > e_rtn.Initial ) {
@@ -1444,13 +1444,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 result = e_rtn.FailSendCmdData;
                 break;
             }
-        } while (count < 3 && docking_StatusBusy);
+        } while (count < 1 && docking_StatusBusy);
 
         // Switch back to the default speed 0.5 m/sec
-        if ( count>= 3) {
+        if ( count>= 1) {
             result = e_rtn.FailDocking_3Times;
-        } else {
-            ctrlNeckJointBridge(0, 2, (float) Math.toRadians(50), 2);
         }
 
         return result;

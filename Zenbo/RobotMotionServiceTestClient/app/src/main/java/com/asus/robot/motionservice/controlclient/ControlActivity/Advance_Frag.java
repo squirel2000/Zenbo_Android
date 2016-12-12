@@ -1,9 +1,13 @@
 package com.asus.robot.motionservice.controlclient.ControlActivity;
 
 
+import android.graphics.Color;
+import android.graphics.PorterDuff;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.RemoteException;
 import android.support.v4.app.Fragment;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -11,12 +15,14 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import com.asus.robot.motionservice.aidl.MotionControl;
 import com.asus.robot.motionservice.controlclient.R;
 import com.asus.robot.motionservice.controlclient.constant.e_Docking;
 import com.asus.robot.motionservice.controlclient.constant.e_Sensor;
+import com.asus.robot.motionservice.controlclient.constant.e_Status;
 import com.asus.robot.motionservice.controlclient.constant.e_rtn;
 
 /**
@@ -28,12 +34,15 @@ public class Advance_Frag extends Fragment {
     private View mAdvanceView;
     private MotionControl mControlInterface;
     ControlActivity activity = new ControlActivity();
+    private static float [] mSensorData;
+    private static int[] mSensorStatus;
+
 
     public Advance_Frag() {
         // Required empty public constructor
     }
 
-
+    private Handler mHandlerSensor = new Handler();
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
@@ -43,8 +52,54 @@ public class Advance_Frag extends Fragment {
 
         findViews();
         setButtonOnClick();
+        mHandlerSensor.postDelayed(SensorRunnable, 1000);
 
         return mAdvanceView;
+    }
+
+    // For updating sensor information every 100 msec
+    private static String SensorInfo;
+    private static int countSensorInfo = 0;
+    private Runnable SensorRunnable = new Runnable(){
+        @Override
+        public void run() {
+            mHandlerSensor.postDelayed(this, 100);  // Update rate 20 msec
+
+            mSensorData = activity.getSensorData();
+            mSensorStatus = activity.getSensorStatus();
+
+//            if ( countSensorInfo >= 10) {
+                countSensorInfo = 0;
+                SensorInfo = String.format(" TimeStamp: %.3f(sec), OverCurrent: %d, Drop: %d, Sonar: %d, OverTemp: %d, Neck: %d, Mobile: %d, Power: %d, Docking: %d, Buffer: %d, EVB: %d\n" +
+                                " Task.x: %3.3f(m), y: %3.3f(m), theta: %3.1f(deg), IR_Dist: R45: %.3f(m), R70: %.3f(m), L45: %.3f(m), L70: %.3f(m), B60: %.3f(m)",
+                        mSensorData[e_Sensor.TimeStamp],
+                        mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.DropIRFlag], mSensorStatus[e_Status.SonarFlag], mSensorStatus[e_Status.TempFlag], mSensorStatus[e_Status.NeckStatus], mSensorStatus[e_Status.BaseStatus], mSensorStatus[e_Status.BatteryStatus], mSensorStatus[e_Status.DockingStatus], mSensorStatus[e_Status.NeckBufferFlag], mSensorStatus[e_Status.ExceedVelBound],
+                        mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]),
+                        mSensorData[e_Sensor.DropIR_Dist_R45], mSensorData[e_Sensor.DropIR_Dist_R70], mSensorData[e_Sensor.DropIR_Dist_L45], mSensorData[e_Sensor.DropIR_Dist_L70], mSensorData[e_Sensor.DropIR_Dist_B60]);
+
+                mTxtSensorInfo.setText(SensorInfo);
+                displayDockIRBar(mSensorData);
+//            }
+
+            countSensorInfo++;
+        }
+    };
+
+
+    private void displayDockIRBar(float [] SensorData) {
+        ProgressBar[][] mProgressBar = new ProgressBar[][]{
+                {mProgressBar_DockIR_R_L, mProgressBar_DockIR_R_C, mProgressBar_DockIR_R_R},
+                {mProgressBar_DockIR_C_L, mProgressBar_DockIR_C_C, mProgressBar_DockIR_C_R},
+                {mProgressBar_DockIR_L_L, mProgressBar_DockIR_L_C, mProgressBar_DockIR_L_R}};
+
+        for (int i = 0; i<3; i++) {
+            for (int j = 0; j<3; j++) {
+                if ( ( (int)(SensorData[e_Sensor.DockIR_Right + i])>>j & 0x01 ) >0 )
+                    mProgressBar[i][j].getProgressDrawable().setColorFilter(Color.RED, PorterDuff.Mode.SRC_IN);
+                else
+                    mProgressBar[i][j].getProgressDrawable().setColorFilter(Color.LTGRAY, PorterDuff.Mode.SRC_IN);
+            }
+        }
     }
 
 
@@ -205,12 +260,14 @@ public class Advance_Frag extends Fragment {
     };
 
     private CheckBox mCBGoToB;
-    private TextView mTxtStatusUpdate;
+    private TextView mTxtStatusUpdate, mTxtSensorInfo;
     private Button mBtnSpecificAction, mBtnCanStop, mBtnTempo;
     private EditText mEdtSpecificAction, mEdtDocking_ixB, mEdtDocking_iyB, mEdtDocking_ithetaB, mEdtTempo, mEdtChargingStatus;
     public ImageButton mBtnGoBackDockingStation, mBtnGoAwayDockingStation, mBtnStopDocking;
+    private ProgressBar mProgressBar_DockIR_R_R, mProgressBar_DockIR_R_C, mProgressBar_DockIR_R_L, mProgressBar_DockIR_C_R, mProgressBar_DockIR_C_C, mProgressBar_DockIR_C_L, mProgressBar_DockIR_L_R, mProgressBar_DockIR_L_C, mProgressBar_DockIR_L_L;
     private void findViews() {
         mTxtStatusUpdate = (TextView) mAdvanceView.findViewById(R.id.txtAdvance_StatusUpdate);
+        mTxtSensorInfo = (TextView) mAdvanceView.findViewById(R.id.txtSensorInfo);
 
         // Specific Action
         mBtnSpecificAction = (Button) mAdvanceView.findViewById(R.id.btnSpecificAction);
@@ -230,6 +287,26 @@ public class Advance_Frag extends Fragment {
         mBtnGoAwayDockingStation = (ImageButton) mAdvanceView.findViewById(R.id.btnGoAwayDockingStation);
         mBtnStopDocking = (ImageButton) mAdvanceView.findViewById(R.id.btnStopDocking);
 
+
+        // Docking IR display
+        mProgressBar_DockIR_R_R = (ProgressBar) mAdvanceView.findViewById(R.id.progressBar_DockIR_R_R);
+        mProgressBar_DockIR_R_R.setProgress(90);
+        mProgressBar_DockIR_R_C = (ProgressBar) mAdvanceView.findViewById(R.id.progressBar_DockIR_R_C);
+        mProgressBar_DockIR_R_C.setProgress(90);
+        mProgressBar_DockIR_R_L = (ProgressBar) mAdvanceView.findViewById(R.id.progressBar_DockIR_R_L);
+        mProgressBar_DockIR_R_L.setProgress(90);
+        mProgressBar_DockIR_C_R = (ProgressBar) mAdvanceView.findViewById(R.id.progressBar_DockIR_C_R);
+        mProgressBar_DockIR_C_R.setProgress(90);
+        mProgressBar_DockIR_C_C = (ProgressBar) mAdvanceView.findViewById(R.id.progressBar_DockIR_C_C);
+        mProgressBar_DockIR_C_C.setProgress(90);
+        mProgressBar_DockIR_C_L = (ProgressBar) mAdvanceView.findViewById(R.id.progressBar_DockIR_C_L);
+        mProgressBar_DockIR_C_L.setProgress(90);
+        mProgressBar_DockIR_L_R = (ProgressBar) mAdvanceView.findViewById(R.id.progressBar_DockIR_L_R);
+        mProgressBar_DockIR_L_R.setProgress(90);
+        mProgressBar_DockIR_L_C = (ProgressBar) mAdvanceView.findViewById(R.id.progressBar_DockIR_L_C);
+        mProgressBar_DockIR_L_C.setProgress(90);
+        mProgressBar_DockIR_L_L = (ProgressBar) mAdvanceView.findViewById(R.id.progressBar_DockIR_L_L);
+        mProgressBar_DockIR_L_L.setProgress(90);
     }
 
     private void setButtonOnClick() {

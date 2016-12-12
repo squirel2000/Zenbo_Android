@@ -88,4 +88,14 @@ public class e_rtn {
     public static final int OverLoad_Neck_Pitch = -77;
     public static final int OverLoad_Neck_Yaw = -78;
 
+
+    // BumpDetection
+    public static final int BumpDetect_Kidnap = -500;
+    public static final int BumpDetect_OverProtection = -501;
+    public static final int BumpDetect_StaticOverPWMNeck = -502;
+    public static final int BumpDetect_StaticOverPWMWheel = -503;
+    public static final int BumpDetect_DynamicOverPWMNeck = -504;
+    public static final int BumpDetect_DynamicOverPWMWheel = -505;
+    public static final int BumpDetect_Bump = -506;
+
 }

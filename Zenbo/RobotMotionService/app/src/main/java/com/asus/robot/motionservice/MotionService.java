@@ -9,7 +9,6 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
-import android.net.Uri;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Message;
@@ -41,7 +40,6 @@ import android.content.IntentFilter;
 
 import com.asus.robot.datascience.aidl.IRobotDataScienceServiceCallBack;
 import com.asus.robot.datascience.aidl.IRobotDataScienceServiceInterface;
-
 
 import android.net.Uri;
 import android.database.ContentObserver;
@@ -99,7 +97,7 @@ public class MotionService extends Service implements SensorEventListener {
     // Robot speed level control
     public static float CONST_DEGREE_TO_RADIAN = (float) (Math.PI / 180);
     public float neckCtrlYawSpeedMax = CONST_DEGREE_TO_RADIAN*150, neckCtrlYawSpeedMin = CONST_DEGREE_TO_RADIAN*18,
-                 neckCtrlPitchSpeedMax = CONST_DEGREE_TO_RADIAN*140, neckCtrlPitchSpeedMin = CONST_DEGREE_TO_RADIAN*14,    
+            neckCtrlPitchSpeedMax = CONST_DEGREE_TO_RADIAN*140, neckCtrlPitchSpeedMin = CONST_DEGREE_TO_RADIAN*14,
             baseMoveSpeedMax = 0.5f, baseMoveSpeedMin = 0.1f,
             baseRotateSpeedMax = CONST_DEGREE_TO_RADIAN*270, baseRotateSpeedMin = CONST_DEGREE_TO_RADIAN*54,
             neckCtrlYawLeftMax = CONST_DEGREE_TO_RADIAN*45, neckCtrlYawRightMax = -CONST_DEGREE_TO_RADIAN*45,
@@ -1135,6 +1133,43 @@ public class MotionService extends Service implements SensorEventListener {
                 cursor.close();
                 return returnValue;             
             }
+ 
+            /**
+             *  Setup absMoveTo API environment.
+             *  true: Take the current coordinate as the reference coordinate for performing the motion based on this dummy coordinate
+             *  false: Set the dummy coordinate as (0, 0, 0)
+             *  Set the current pose as the base coordinate: createDummyCoordinate(true). 
+             */
+            @Override
+            public int createDummyCoordinate(boolean DummyCoordinate) throws RemoteException {
+
+                Log.i(TAG, String.format("Start -- createDummyCoordinate"));
+                int returnValue = mMotionAPI.createDummyCoordinateBridge(DummyCoordinate);
+                Log.i(TAG, String.format("End -- createDummyCoordinate"));
+                return returnValue;
+ 
+            } 
+       
+            /**
+             * Without avoidance, move to a certain position according to the coordinate where Zenbo locates for minimizing the accumulated error.
+             * @param absX the position (m) in x-axis direction of the Zenbo's coordinate
+             * @param absY the position (m) in y-axis direction of the Zenbo's coordinate
+             * @param absTheta the rotational angle (rad) in z-axis direction of the Zenbo's coordinate
+             * @param Time Move to a certain position during the time
+             * @return >0 Pass; <0 Fail
+             * @throws RemoteException
+             */
+            @Override
+            public int absMoveToWithoutAvoidance(float absX, float absY, float absTheta, float Time) throws RemoteException {
+
+                Log.i(TAG, String.format("Start -- absMoveToWithoutAvoidance"));
+                int returnValue = mMotionAPI.absMoveToBridge(absX, absY, absTheta, Time, e_AvoidMode.ByPass);
+                Log.i(TAG, String.format("End -- absMoveToWithoutAvoidance"));
+                dbLockBaseWheel();
+                Log.i(TAG, "absMoveToWithoutAvoidance - dbLockBaseWheel()");
+                return returnValue;
+
+            }
         };
     }
 
@@ -1396,7 +1431,7 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int followUser(float cvYawAngle, float cvPitchAngle, float cvRadius) throws RemoteException {
-                return mMotionAPI.followUserBridge(cvYawAngle, cvPitchAngle, cvRadius);
+                return mMotionAPI.followUserBridge(cvYawAngle, cvPitchAngle, cvRadius, ACFlag);
             }
 
             /**
@@ -1689,6 +1724,7 @@ public class MotionService extends Service implements SensorEventListener {
         this.sensorManagerRegister();
     }
 
+
     private BroadcastReceiver batteryInfoReceiver = new BroadcastReceiver(){
         @Override
         public void onReceive(Context ctxt, Intent intent) {
@@ -1871,6 +1907,8 @@ public class MotionService extends Service implements SensorEventListener {
                     break;
                 case e_BumpingStatus.Bumping:
                     Log.i(TAG, String.format("Detection Status: Bumping!"));
+                    // TY Turn off the bumping detection for testing
+                    mMotionAPI.DataScienceDetectionStatus = 3;    // mMotionAPI.DataScienceDetectionStatus = detectionStatus;
                     break;
                 case e_BumpingStatus.Nothing:
                     // Log.i(TAG, String.format("Detection Status: Nothing!"));

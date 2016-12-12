@@ -1,6 +1,8 @@
 package com.asus.robot.motionservice.controlclient.ControlActivity;
 
 
+import android.graphics.Color;
+import android.graphics.PorterDuff;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.RemoteException;
@@ -121,12 +123,14 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                     countSensorInfo = 0;
                     SensorInfo = String.format(" TimeStamp: %.3f(sec), OverCurrent: %d, Drop: %d, Sonar: %d, OverTemp: %d, Neck: %d, Mobile: %d, Power: %d, Docking: %d, Buffer: %d, EVB: %d\n" +
                                     " Task.x: %3.3f(m), y: %3.3f(m), theta: %3.1f(deg), IR_Dist: R45: %.3f(m), R70: %.3f(m), L45: %.3f(m), L70: %.3f(m), B60: %.3f(m), QTR: %d",
-                            (float) mSensorStatus[e_Status.TimeStamp] / 1000,
+                            mSensorData[e_Sensor.TimeStamp],
                             mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.DropIRFlag], mSensorStatus[e_Status.SonarFlag], mSensorStatus[e_Status.TempFlag], mSensorStatus[e_Status.NeckStatus], mSensorStatus[e_Status.BaseStatus], mSensorStatus[e_Status.BatteryStatus], mSensorStatus[e_Status.DockingStatus], mSensorStatus[e_Status.NeckBufferFlag], mSensorStatus[e_Status.ExceedVelBound],
                             mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]),
                             mSensorData[e_Sensor.DropIR_Dist_R45], mSensorData[e_Sensor.DropIR_Dist_R70], mSensorData[e_Sensor.DropIR_Dist_L45], mSensorData[e_Sensor.DropIR_Dist_L70], mSensorData[e_Sensor.DropIR_Dist_B60], QTRCount);
                     mTxtSensorInfo.setText(SensorInfo);
                     displaySonarBar(mSensorData);
+
+
                     if((mSensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L45) > 0){
                         mImageViewJoker_L45.setVisibility(View.VISIBLE);
                         if (ReadAngleFlagL45){
@@ -597,6 +601,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
 
     private static TextView mTxtStatusUpdate, mTxtSensorInfo;
     private ProgressBar mProgressBar_SonarLeft, mProgressBar_SonarFL, mProgressBar_SonarFC, mProgressBar_SonarFR, mProgressBar_SonarRight, mProgressBar_SonarRear;
+    private ProgressBar mProgressBar_DockIR_R_R, mProgressBar_DockIR_R_C, mProgressBar_DockIR_R_L, mProgressBar_DockIR_C_R, mProgressBar_DockIR_C_C, mProgressBar_DockIR_C_L, mProgressBar_DockIR_L_R, mProgressBar_DockIR_L_C, mProgressBar_DockIR_L_L;
     private TextView mTxtSonarRight, mTxtSonarFR, mTxtSonarFC, mTxtSonarFL, mTxtSonarLeft, mTxtSonarRear;
     // ME Test
     private EditText edt_METestDist;
@@ -627,6 +632,17 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
         mTxtSonarFL = (TextView) mVendorView.findViewById(R.id.txtSonarFL);
         mTxtSonarLeft = (TextView) mVendorView.findViewById(R.id.txtSonarLeft);
         mTxtSonarRear = (TextView) mVendorView.findViewById(R.id.txtSonarRear);
+
+        // Docking IR display
+        mProgressBar_DockIR_R_R = (ProgressBar) mVendorView.findViewById(R.id.progressBar_DockIR_R_R);
+        mProgressBar_DockIR_R_C = (ProgressBar) mVendorView.findViewById(R.id.progressBar_DockIR_R_C);
+        mProgressBar_DockIR_R_L = (ProgressBar) mVendorView.findViewById(R.id.progressBar_DockIR_R_L);
+        mProgressBar_DockIR_C_R = (ProgressBar) mVendorView.findViewById(R.id.progressBar_DockIR_C_R);
+        mProgressBar_DockIR_C_C = (ProgressBar) mVendorView.findViewById(R.id.progressBar_DockIR_C_C);
+        mProgressBar_DockIR_C_L = (ProgressBar) mVendorView.findViewById(R.id.progressBar_DockIR_C_L);
+        mProgressBar_DockIR_L_R = (ProgressBar) mVendorView.findViewById(R.id.progressBar_DockIR_L_R);
+        mProgressBar_DockIR_L_C = (ProgressBar) mVendorView.findViewById(R.id.progressBar_DockIR_L_C);
+        mProgressBar_DockIR_L_L = (ProgressBar) mVendorView.findViewById(R.id.progressBar_DockIR_L_L);
 
         // QTR test
         mCB_NeckCheck = (CheckBox) mVendorView.findViewById(R.id.CB_NeckCheck);

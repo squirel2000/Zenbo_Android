@@ -257,8 +257,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         float maxVX = 0.5f, maxWZ = maxVX/WHEELBASEBy2_m;   // maxWZ = maxVX/WHEELBASEBy2_m = 0.5/0.10735 = 4.65766185
         float accTime = 0.2f;  // add the choice of the time, if want to use default, fill 200.
 
-        int result  = checkLocomotionStatus();
-        Log.i(TAG, String.format("result: %d, obstacle_type = %d", result, SensorStatus[e_Status.SonarFlag]));
         switch (dir) {
             case Forward:       // Speed up
                 if (vx < maxVX)    // max. velocity = 400 mm/sec
@@ -286,8 +284,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 RearSafetyFlag = false;
                 break;
         }
-        Log.i(TAG, String.format("dir = %d, vx = %f, FrontObstacleFlag = %b, RearObstacleFlag = %b", dir, vx, FrontSafetyFlag, RearSafetyFlag));
 
+        int result  = checkLocomotionStatus();
+        Log.i(TAG, String.format("dir = %d, vx = %f, FrontObFlag = %b, RearObstacleFlag = %b, result: %d, obstacle_type = %d", dir, vx, FrontSafetyFlag, RearSafetyFlag, result, SensorStatus[e_Status.SonarFlag]));
         if ((FrontSafetyFlag && dir == Forward) || (RearSafetyFlag && dir == Backward)) { // Avoidance special case
 
                 Log.i(TAG, String.format("Safety special case"));
@@ -306,14 +305,16 @@ public class MotionAPI extends Thread implements SensorEventListener {
             else if (vx < 0) RearSafetyFlag = true;
 
             if (dir == Forward || dir == Backward) return result;
-        } else if (result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_LR45
-                || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_LR70) {
+        } else if (result == e_rtn.AntiDrop && dir == Forward) {
+            Log.i(TAG, String.format("AntiDrop Forward"));
             FrontSafetyFlag = true;
             return result;
-        } else if (result == e_rtn.FailDropIR_B60){
+        } else if (result == e_rtn.AntiDrop && dir == Backward){
+            Log.i(TAG, String.format("AntiDrop Backward"));
             RearSafetyFlag = true;
             return result;
         } else if (result == e_rtn.Bumping){
+            Log.i(TAG, String.format("Bumping"));
             try {
                 if (RecoverBumpingFinish) {
                     result = recoverFromBumping(result);
@@ -327,6 +328,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             else if (vx < 0) RearSafetyFlag = true;
             return result;
         } else{ //result = e_rtn.Pass
+            Log.i(TAG, String.format("Pass"));
             if (dir == Forward)
                 RearSafetyFlag = false;
             else if (dir == Backward)
@@ -1984,8 +1986,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
             status = e_rtn.FailTimeout;
         } else if ((SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0) {
             status = e_rtn.Avoidance;
-//        } else if ((SensorStatus[e_Status.BaseStatus] & e_Base.AntiDrop) > 0) {     // For L6180, L/R70 and B60
-//            status = e_rtn.AntiDrop;                                                // For 53L0, L/R 45 may be envolved.
+        } else if ((SensorStatus[e_Status.BaseStatus] & e_Base.AntiDrop) > 0) {     // For L6180, L/R70 and B60
+            status = e_rtn.AntiDrop;                                                // For 53L0, L/R 45 may be envolved.
         }
         Log.i(TAG, String.format("checkLocoMotionStatus : BaseStatus = %d ; return = %d", SensorStatus[e_Status.BaseStatus], status));
         return status;

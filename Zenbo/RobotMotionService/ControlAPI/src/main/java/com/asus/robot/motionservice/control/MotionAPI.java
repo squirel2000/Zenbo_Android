@@ -177,8 +177,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
     // foFromAToB debug flag
     private boolean LogOdometryOn = false;
     private long timeStamp_Debug = 0;
-    private int map_session = 0;
-    private int map_submap = 0;
+    public int map_session = 0;
+    public int map_submap = 0;
     /**
      *  Basic functions, including remoteCtrlNeck and remoteCtrlBase
      */
@@ -759,7 +759,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
                         if ( sendCommand(relMoveTo(Volume, (short) index, mInterPose, AvoidMode)) > 0 ) {
                             Log.i(TAG,String.format("RelSegPath index: %d", index));
-//                            if(index > 6) getRobotLocation(RelSegPath, index);
+                            if(index > 6) getRobotLocation(RelSegPath, index);
                             result = checkLocomotionBuffer();
                             Log.i(TAG, String.format("result: %d", result));
                             if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70) {
@@ -1768,7 +1768,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             try {
                 if ( DataScienceDetectionStatus != e_BumpingStatus.Nothing ) Log.i(TAG,String.format("DataScienceDetectionStatus: %d", DataScienceDetectionStatus));
                 Thread.sleep(time_Sleep);
-//                getRobotLocation(arrayList);
+                getRobotLocation(arrayList);
                 if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
                     status = e_rtn.FailDropIR_Lifted;     // All Drop_B60, Drop_L70 and Drop_R70 are detected.
                 } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
@@ -1840,10 +1840,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
         int volume = arrayList.size();
         if(volume - bufIndex > 0){
             if(arrayList.get(volume - bufIndex).submapID != arrayList.get(volume - bufIndex - 1).submapID){
-                // To do
-                map_session = arrayList.get(volume - bufIndex).sessionID;
-                map_submap = arrayList.get(volume - bufIndex).submapID;
+                if(map_submap != arrayList.get(volume - bufIndex).submapID) {
+                    // To do
+                    map_session = arrayList.get(volume - bufIndex).sessionID;
+                    map_submap = arrayList.get(volume - bufIndex).submapID;
                 Log.i(TAG,String.format("checkLocomotionStatus: Robot pass through the door from %d_%d.bmp to %d_%d.bmp", arrayList.get(volume - bufIndex - 1).sessionID ,arrayList.get(volume - bufIndex - 1).submapID, arrayList.get(volume - bufIndex).sessionID, arrayList.get(volume - bufIndex).submapID));
+                }
             }
         }
     }

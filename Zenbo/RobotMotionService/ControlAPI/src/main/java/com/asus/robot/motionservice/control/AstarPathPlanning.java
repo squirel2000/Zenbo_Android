@@ -149,13 +149,19 @@ public class AstarPathPlanning {
             mRobotMap.loadMapCreatedBySLAMService();
             List<Section> arrSection = PathSection2Section(mRobotMap.computePathSections(SessionA.ID, SubmapA.ID, Pose2D2Motion2DPose(start), SessionB.ID, SubmapB.ID, Pose2D2Motion2DPose(target)));
             for(int i = 0;i < arrSection.size(); i++){
-                Log.i(TAG,String.format("arrSection(%d): StartPose(%3.3f, %3.3f, %3.3f) and TargetPose(%3.3f, %3.3f, %3.3f)", i, arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
+                Log.i(TAG,String.format("CV DataStructure: StartPose: (%3.3f, %3.3f, %3.3f) and TargetPose: (%3.3f, %3.3f, %3.3f)", arrSection.get(i).submap.ID, arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
                         , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
             }
             //Modified arrSection here
             arrSection = getCorrectedDoorOrientation(arrSection);
             if(arrSection == null) result = e_rtn.CheckDoorLabel;
-            else result = calculateRelSegPath(arrSection);
+            else {
+                for(int i = 0;i < arrSection.size(); i++){
+                    Log.i(TAG,String.format("SubmapID: %d, StartPose: %3.3f, %3.3f, %3.3f and TargetPose: %3.3f, %3.3f, %3.3f", arrSection.get(i).submap.ID, arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
+                            , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
+                }
+                result = calculateRelSegPath(arrSection);
+            }
         }
 
         return result;
@@ -257,7 +263,7 @@ public class AstarPathPlanning {
 
                 if ( result>e_rtn.Initial ) {  // Check if the paths are found
                     Pose2D relPose = Pose2D.sub(subTargetPosOuter, subStartPosInner);
-                    LocalSegPath.add(new Path2D(relPose.x, relPose.y, relPose.theta, e_AvoidMode.Corridor, mSection.get(index).session.ID, mSection.get(index + 1).submap.ID));    // Pass through the door only if ( index != mSection.size()-1 )
+                    LocalSegPath.add(new Path2D(relPose.x, relPose.y, relPose.theta, e_AvoidMode.Corridor, mSection.get(index).session.ID, mSection.get(index).submap.ID));    // Pass through the door only if ( index != mSection.size()-1 )
                 } else {
                     break;
                 }
@@ -274,7 +280,7 @@ public class AstarPathPlanning {
             // Log.i(TAG, String.format("subTargetPoseOuter (%.3f, %.3f, %.3f)", subTargetPosOuter.x, subTargetPosOuter.y, Math.toDegrees(subTargetPosOuter.theta)));
             for (int i=0; i<LocalSegPath.size(); i++) {
                 Path2D tempPath2D = transformCoordToBase(LocalSegPath.get(i), BasePose);
-                Log.i(TAG, String.format("SubmapID: %d, LocalSegPath: %.3f, %.3f, %.3f  -> %.3f, %.3f, %.3f, index: %d", LocalSegPath.get(i).submapID, LocalSegPath.get(i).x, LocalSegPath.get(i).y, Math.toDegrees(LocalSegPath.get(i).theta), tempPath2D.x, tempPath2D.y, Math.toDegrees(tempPath2D.theta), index));
+                Log.i(TAG, String.format("SubmapID: %d, LocalSegPath: %.3f, %.3f, %.3f  -> %.3f, %.3f, %.3f", LocalSegPath.get(i).submapID, LocalSegPath.get(i).x, LocalSegPath.get(i).y, Math.toDegrees(LocalSegPath.get(i).theta), tempPath2D.x, tempPath2D.y, Math.toDegrees(tempPath2D.theta)));
                 RelSegPath.add(tempPath2D);
             }
 

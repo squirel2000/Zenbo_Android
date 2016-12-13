@@ -180,8 +180,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
     // foFromAToB debug flag
     private boolean LogOdometryOn = false;
     private long timeStamp_Debug = 0;
-    public int map_session = 0;
-    public int map_submap = 0;
+    private int map_session = 0;
+    private int map_submap = 0;
     /**
      *  Basic functions, including remoteCtrlNeck and remoteCtrlBase
      */
@@ -455,13 +455,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
      */
     private String relMoveTo(short Volume, short Index, float[] target, short AvoidMode) {
         short targetPose[] = {Index, (short) (target[0] * 1000), (short) (target[1] * 1000), (short) (Math.toDegrees(target[2]) * 10), AvoidMode};
-        float xSquare = (float) Math.pow(target[0],2);
-        float ySquare = (float) Math.pow(target[1],2);
-        float Distance = (float) Math.sqrt(xSquare + ySquare);
-        timeout_BaseCtrl = Math.round(Distance*10/MinVelocity)*2;
-        if(timeout_BaseCtrl < timeout_BaseCtrlMin) timeout_BaseCtrl = timeout_BaseCtrlMin;
-        //AvoidTargetX = AvoidTargetY = 0;
-        Log.i(TAG, String.format("relMoveTo(Volume, Index, iRelX, iRelY, iRelTheta, Mode) = (%d, %d, %d, %d, %d, %d), TimeOut(s): %.3f", Volume, targetPose[0], targetPose[1], targetPose[2], targetPose[3], targetPose[4], (float)(timeout_BaseCtrl/10)));
+        Log.i(TAG, String.format("relMoveTo(Volume, Index, iRelX, iRelY, iRelTheta, Mode) = (%d, %d, %d, %d, %d, %d)", Volume, targetPose[0], targetPose[1], targetPose[2], targetPose[3], targetPose[4]));
         return cmdBytesToHex(e_CmdID.BaseTaskData, targetPose);
     }
 
@@ -529,9 +523,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     private String ctrlBasePosition(short[] targetPose) {
-        float Distance = (float) Math.hypot(targetPose[0], targetPose[1])* 0.001f;  // convert from mm to m
-        timeout_BaseCtrl  = Math.max(Math.round(Distance*10/MinVelocity)*2, timeout_BaseCtrlMin);
-        Log.i(TAG, String.format("ctrlBasePosition (X,Y,Theta,Time) = (%d, %d, %d, %d), Timeout(s): %f", targetPose[0], targetPose[1], targetPose[2], targetPose[3], (float)(timeout_BaseCtrl/10)));
+        Log.i(TAG, String.format("ctrlBasePosition (X,Y,Theta,Time) = (%d, %d, %d, %d)", targetPose[0], targetPose[1], targetPose[2], targetPose[3]));
 
         String cmdHex = cmdBytesToHex(e_CmdID.BasePosCtrl, targetPose);
         return cmdHex;
@@ -1695,7 +1687,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return  >0 Pass; <0 Fail
      */
     private int checkLocomotionStatus() {
-        int status = e_rtn.Initial, count = 0;
+        int status = e_rtn.Initial;
 
         do {
             try {
@@ -1748,17 +1740,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
-            count++;
-        } while ((count < timeout_BaseCtrl) && (SensorStatus[e_Status.BaseStatus] & e_Base.Busy)>0 && status>e_rtn.Initial);
+        } while (((SensorStatus[e_Status.BaseStatus] & e_Base.Busy) > 0) && (status > e_rtn.Initial));
 
         // Check and analyze the status
-        if (count == timeout_BaseCtrl) {
-            try {
-                Stop(e_MotorNo.AllWheel, 0.1f);
-            } catch (RemoteException e) {
-                e.printStackTrace();
-            }
-            Log.i(TAG,String.format("Time out BaseStatus: %d, OverCurrent: %d", SensorStatus[e_Status.BaseStatus], SensorStatus[e_Status.CurrentFlag]));
+        if ((SensorStatus[e_Status.PathPlanningStatus] & e_Status.TimeOut) > 0) {
+            Log.i(TAG,String.format("Time out BaseStatus: %d, OverCurrent: %d, PathPlanningStatus: %d", SensorStatus[e_Status.BaseStatus], SensorStatus[e_Status.CurrentFlag], SensorStatus[e_Status.PathPlanningStatus]));
             status = e_rtn.FailTimeout;
         } else if ((SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0) {
             status = e_rtn.Avoidance;
@@ -1770,7 +1756,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     private int checkLocomotionStatus(List<Path2D> arrayList) {
-        int status = e_rtn.Initial, count = 0;
+        int status = e_rtn.Initial;
         do {
             try {
                 if ( DataScienceDetectionStatus != e_BumpingStatus.Nothing ) Log.i(TAG,String.format("DataScienceDetectionStatus: %d", DataScienceDetectionStatus));
@@ -1815,17 +1801,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
-            count++;
-        } while ((count < timeout_BaseCtrl) && (SensorStatus[e_Status.BaseStatus] & e_Base.Busy)>0 && status>e_rtn.Initial);
+        } while (((SensorStatus[e_Status.BaseStatus] & e_Base.Busy) > 0) && (status > e_rtn.Initial));
 
         // Check and analyze the status
-        if (count == timeout_BaseCtrl) {
-            try {
-                Stop(e_MotorNo.AllWheel, 0.1f);
-            } catch (RemoteException e) {
-                e.printStackTrace();
-            }
-            Log.i(TAG,String.format("Time out BaseStatus: %d, OverCurrent: %d", SensorStatus[e_Status.BaseStatus], SensorStatus[e_Status.CurrentFlag]));
+        if ((SensorStatus[e_Status.PathPlanningStatus] & e_Status.TimeOut) > 0) {
+            Log.i(TAG,String.format("Time out BaseStatus: %d, OverCurrent: %d, PathPlanningStatus: %d", SensorStatus[e_Status.BaseStatus], SensorStatus[e_Status.CurrentFlag], SensorStatus[e_Status.PathPlanningStatus]));
             status = e_rtn.FailTimeout;
         } else if ((SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0) {
             status = e_rtn.Avoidance;
@@ -1833,7 +1813,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
             status = e_rtn.AntiDrop;
         }
         Log.i(TAG, String.format("checkLocoMotionStatus : BaseStatus = %d ; return = %d", SensorStatus[e_Status.BaseStatus], status));
-        DataScienceDetectionStatus = 0;
         return status;
     }
 
@@ -1846,14 +1825,13 @@ public class MotionAPI extends Thread implements SensorEventListener {
             map_session = arrayList.get(runIndex).sessionID;
             map_submap = arrayList.get(runIndex).submapID;
             Log.i(TAG,String.format("checkLocomotionBuffer: Robot pass through the door from %d_%d.bmp to %d_%d.bmp", arrayList.get(runIndex - 1).sessionID ,arrayList.get(runIndex - 1).submapID, arrayList.get(runIndex).sessionID, arrayList.get(runIndex).submapID));
-
         }
     }
 
     private void getRobotLocation(List<Path2D> arrayList){
         int bufIndex = SensorStatus[e_Status.BaseStatus] >> 5; // The 5th~7th bits indicate the index of the buffer in MCU
         int volume = arrayList.size();
-        if(volume - bufIndex > 1){
+        if(volume - bufIndex > 0){
             if(arrayList.get(volume - bufIndex).submapID != arrayList.get(volume - bufIndex - 1).submapID){
                 // To do
                 map_session = arrayList.get(volume - bufIndex).sessionID;
@@ -1861,6 +1839,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 Log.i(TAG,String.format("checkLocomotionStatus: Robot pass through the door from %d_%d.bmp to %d_%d.bmp", arrayList.get(volume - bufIndex - 1).sessionID ,arrayList.get(volume - bufIndex - 1).submapID, arrayList.get(volume - bufIndex).sessionID, arrayList.get(volume - bufIndex).submapID));
             }
         }
+    }
+
+    public int[] updateRobotLocation(){
+        return new int[]{map_session, map_submap};
     }
 
     public int checkNeckStatus() {
@@ -1905,14 +1887,13 @@ public class MotionAPI extends Thread implements SensorEventListener {
      */
     private int checkLocomotionBuffer() {
         int bufIndex, status = e_rtn.Initial;
-        int count = 0;
             do {
                 try {
                     Thread.sleep(time_Sleep);
                 } catch (InterruptedException e) {
                     e.printStackTrace();
                 }
-                Log.i(TAG,String.format("DataScienceDetectionStatus: %d", DataScienceDetectionStatus));
+                if ( DataScienceDetectionStatus != e_BumpingStatus.Nothing ) Log.i(TAG,String.format("DataScienceDetectionStatus: %d", DataScienceDetectionStatus));
                 bufIndex = SensorStatus[e_Status.BaseStatus]>>5 ;  // The 5th~7th bits indicate the index of the buffer in MCU
                 // Check if any dropIR is triggered
                 if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
@@ -1944,20 +1925,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 }else{
                     status = e_rtn.Pass;
                 }
-                Log.i(TAG, String.format("Loco. Status(count, Status, index) = (%d, %d, %d)", count, SensorStatus[e_Status.BaseStatus], bufIndex));
-                count++;
-            } while ( (count < timeout_BaseCtrl) && (bufIndex > 5) && (status >= e_rtn.Initial)) ;
-            if (count >= timeout_BaseCtrl) {
-                status = e_rtn.FailTimeout;
-            }
-        // Check and analyze the status
-        if (count == timeout_BaseCtrl) {
-            try {
-                Stop(e_MotorNo.AllWheel, 0.1f);
-            } catch (RemoteException e) {
-                e.printStackTrace();
-            }
-            Log.i(TAG,String.format("Time out BaseStatus: %d, OverCurrent: %d", SensorStatus[e_Status.BaseStatus], SensorStatus[e_Status.CurrentFlag]));
+                Log.i(TAG, String.format("Loco. Status(Status, index) = (%d, %d)", SensorStatus[e_Status.BaseStatus], bufIndex));
+            } while ((bufIndex > 5) && (status >= e_rtn.Initial)) ;
+        if (((SensorStatus[e_Status.PathPlanningStatus] & e_Status.TimeOut) > 0) && ((SensorStatus[e_Status.BaseStatus] & e_Base.Busy) == 0)) {
+            Log.i(TAG,String.format("Time out BaseStatus: %d, OverCurrent: %d, PathPlanningStatus: %d", SensorStatus[e_Status.BaseStatus], SensorStatus[e_Status.CurrentFlag], SensorStatus[e_Status.PathPlanningStatus]));
             status = e_rtn.FailTimeout;
         } else if ((SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0) {
             status = e_rtn.Avoidance;
@@ -1965,7 +1936,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
             status = e_rtn.AntiDrop;
         }
         Log.i(TAG, String.format("checkLocoMotionBuffer : BaseStatus = %d ; return = %d", SensorStatus[e_Status.BaseStatus], status));
-        DataScienceDetectionStatus = 0;
         return status;
     }
 
@@ -2560,7 +2530,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                         "Sonar_FL: %3.2f(m), Sonar_FC: %3.2f(m), Sonar_FR: %3.2f(m), Sonar_Left: %3.2f(m), Sonar_Right: %3.2f(m)\n"+
                         "FW.No: %d.%d.%d.%d, Limit: %d.%d.%d.%d.%d.%d, Offset: %d.%d.%d.%d, PID: %d.%d.%d.%d.%d.%d.%d.%d, DropIR.type: %d",
                 (float) mSensorStatus[e_Status.TimeStamp]/1000,
-                mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.DropIRFlag], mSensorStatus[e_Status.TempFlag], mSensorStatus[e_Status.NeckStatus], mSensorStatus[e_Status.BaseStatus], mSensorStatus[e_Status.BatteryStatus], mSensorStatus[e_Status.DockingStatus], mSensorStatus[e_Status.NeckBufferFlag], mSensorStatus[e_Status.ExceedVelBound],
+                mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.DropIRFlag], mSensorStatus[e_Status.TempFlag], mSensorStatus[e_Status.NeckStatus], mSensorStatus[e_Status.BaseStatus], mSensorStatus[e_Status.BatteryStatus], mSensorStatus[e_Status.DockingStatus], mSensorStatus[e_Status.PathPlanningStatus], mSensorStatus[e_Status.ExceedVelBound],
                 Math.toDegrees(mSensorData[e_Sensor.LeftWheelEnc]), Math.toDegrees(mSensorData[e_Sensor.RightWheelEnc]), Math.toDegrees(mSensorData[e_Sensor.NeckYawEnc]), Math.toDegrees(mSensorData[e_Sensor.NeckPitchEnc]),
                 mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]),
                 mSensorData[e_Sensor.AvoidTarget_X], mSensorData[e_Sensor.AvoidTarget_Y],

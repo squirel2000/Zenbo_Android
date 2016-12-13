@@ -162,6 +162,9 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
             result[0] = ResetEndPoint;
             return result;
         }else {
+            result[0] = 0;
+            result[1] = 0;
+            result[2] = 0;
             if (x == xFinish && y == yFinish) {
                 // Extract the path from finish to start by following the directions
                 std::string path = "";

@@ -1905,7 +1905,6 @@ public class MotionService extends Service implements SensorEventListener {
                     break;
                 case e_BumpingStatus.Bumping:
                     Log.i(TAG, String.format("Detection Status: Bumping!"));
-                    mMotionAPI.DataScienceDetectionStatus = detectionStatus;
                     break;
                 case e_BumpingStatus.Nothing:
                     // Log.i(TAG, String.format("Detection Status: Nothing!"));

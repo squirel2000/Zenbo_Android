@@ -14,8 +14,4 @@ public class e_MotorNo {
     public static final int AllNeck = 5;
     public static final int All = 6;
 
-    //
-    // 13: 0b   0000 1101 (w/o pitch joint)
-    public static final int followUser = 0x0F;    // 14: 0b   0000 1110 (w/o yaw joint)
-    public static final int trackUser = 0x0F;    // 15: 0b   0000 1111 (all joint)
 }

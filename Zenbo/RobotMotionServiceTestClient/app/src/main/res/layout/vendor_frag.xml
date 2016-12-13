@@ -19,17 +19,11 @@
             android:hint="Status Update"
             android:gravity="center_horizontal"/>
 
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textSize="20dp"
-            android:hint="---------- OMAP ----------"
-            android:gravity="center_horizontal"/>
-
         <TableRow
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:paddingLeft="20dp"
+            android:paddingRight="20dp"
             android:paddingBottom="10dp">
 
             <TextView
@@ -38,6 +32,31 @@
                 android:textSize="20dp"
                 android:text="ME Test: "
                 android:layout_gravity="center_vertical" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="20dp"
+                android:text="Distance: "
+                android:layout_gravity="center_vertical"/>
+
+            <EditText
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:id="@+id/edt_METestDist"
+                android:inputType="numberDecimal|numberSigned"
+                android:text="1.5"
+                android:paddingLeft="10dp"
+                android:paddingRight="20dp"
+                android:textAlignment="center"
+                android:layout_gravity="center_vertical" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="20dp"
+                android:text="(m) "
+                android:layout_gravity="center_vertical"/>
 
             <ImageButton
                 android:layout_width="fill_parent"
@@ -620,6 +639,18 @@
                 android:layout_weight="1"
                 android:paddingLeft="60dp"/>
         </TableRow>
+
+    </LinearLayout>
+
+
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_gravity="bottom"
+        android:paddingBottom="90dp">
+
         <TableRow
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -711,9 +742,124 @@
                 android:paddingLeft="115dp"
                 android:layout_weight="1"/>
         </TableRow>
-
     </LinearLayout>
 
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_gravity="bottom"
+        android:paddingBottom="65dp">
+
+        <TableRow
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" >
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="match_parent"
+                android:id="@+id/progressBar_DockIR_R_R"
+                android:max="90"
+                android:paddingRight="5dp"
+                android:layout_weight="1" />
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/progressBar_DockIR_R_C"
+                android:max="90"
+                android:paddingRight="5dp"
+                android:layout_weight="1"/>
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/progressBar_DockIR_R_L"
+                android:max="90"
+                android:paddingRight="5dp"
+                android:layout_weight="1" />
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/Space1"
+                android:max="90"
+                android:paddingRight="10dp"
+                android:layout_weight="1"
+                android:visibility="invisible" />
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/progressBar_DockIR_C_R"
+                android:max="90"
+                android:paddingRight="5dp"
+                android:layout_weight="1" />
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/progressBar_DockIR_C_C"
+                android:max="90"
+                android:paddingRight="5dp"
+                android:layout_weight="1" />
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/progressBar_DockIR_C_L"
+                android:max="90"
+                android:paddingRight="5dp"
+                android:layout_weight="1" />
+
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/Space2"
+                android:max="90"
+                android:paddingRight="5dp"
+                android:layout_weight="1"
+                android:visibility="invisible"/>
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/progressBar_DockIR_L_R"
+                android:max="90"
+                android:paddingRight="5dp"
+                android:layout_weight="1" />
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/progressBar_DockIR_L_C"
+                android:max="90"
+                android:paddingRight="5dp"
+                android:layout_weight="1" />
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/progressBar_DockIR_L_L"
+                android:max="90"
+                android:paddingRight="5dp"
+                android:layout_weight="1" />
+
+        </TableRow>
+    </LinearLayout>
 
 
 </FrameLayout>

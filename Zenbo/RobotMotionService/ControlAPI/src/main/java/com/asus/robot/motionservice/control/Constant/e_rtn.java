@@ -28,6 +28,7 @@ public class e_rtn {
     public static final int StartPointOutOfMap = -23;
     public static final int NoRoute = -24;
     public static final int NoSLAMMap = -25;
+    public static final int CheckDoorLabel = -26;
 
     // Drop IR
     public static final int FailDropIR_B60 = -110;
@@ -90,7 +91,6 @@ public class e_rtn {
     public static final int Bumping = -82;
     public static final int Nothing = -83;
     public static final int Bumping_RecoverFail = -84;
-
 
     // Android internal error code
     public static final int RemoteException = -900;

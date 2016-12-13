@@ -128,8 +128,6 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
         // cout << endl;
     }
 
-    LOGI("map[x][y] = Table[x][y]");
-
     // create the start node and push into list of open nodes
     n0 = new node(xStart, yStart, 0, 0);
     n0->updatePriority(xFinish, yFinish);
@@ -164,6 +162,9 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
             result[0] = ResetEndPoint;
             return result;
         }else {
+            result[0] = 0;
+            result[1] = 0;
+            result[2] = 0;
             if (x == xFinish && y == yFinish) {
                 // Extract the path from finish to start by following the directions
                 std::string path = "";

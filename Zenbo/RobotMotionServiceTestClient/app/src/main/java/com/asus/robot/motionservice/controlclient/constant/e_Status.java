@@ -23,5 +23,22 @@ public class e_Status {
     public final static int DropIR_Flag_R70 = 0x08;
     public final static int DropIR_Flag_B60 = 0x10;
 
+    // Over Current
+    public final static int OC_Neck_Yaw = 0x01;
+    public final static int OC_Neck_Pitch = 0x02;
+    public final static int OC_Wheel_L = 0x04;
+    public final static int OC_Wheel_R = 0x08;
 
+    // Over Load
+    public final static int OL_Neck_Yaw = 0x10;
+    public final static int OL_Neck_Pitch = 0x20;
+    public final static int OL_Wheel_L = 0x40;
+    public final static int OL_Wheel_R = 0x80;
+
+
+    // Over Temperature
+    public final static int OT_Neck_Yaw = 0x01;
+    public final static int OT_Neck_Pitch = 0x02;
+    public final static int OT_Wheel_L = 0x04;
+    public final static int OT_Wheel_R = 0x08;
 }

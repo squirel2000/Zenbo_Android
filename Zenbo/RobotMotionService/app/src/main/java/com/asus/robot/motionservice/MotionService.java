@@ -97,7 +97,7 @@ public class MotionService extends Service implements SensorEventListener {
     // Robot speed level control
     public static float CONST_DEGREE_TO_RADIAN = (float) (Math.PI / 180);
     public float neckCtrlYawSpeedMax = CONST_DEGREE_TO_RADIAN*150, neckCtrlYawSpeedMin = CONST_DEGREE_TO_RADIAN*18,
-                 neckCtrlPitchSpeedMax = CONST_DEGREE_TO_RADIAN*140, neckCtrlPitchSpeedMin = CONST_DEGREE_TO_RADIAN*14,    
+            neckCtrlPitchSpeedMax = CONST_DEGREE_TO_RADIAN*140, neckCtrlPitchSpeedMin = CONST_DEGREE_TO_RADIAN*14,
             baseMoveSpeedMax = 0.5f, baseMoveSpeedMin = 0.1f,
             baseRotateSpeedMax = CONST_DEGREE_TO_RADIAN*270, baseRotateSpeedMin = CONST_DEGREE_TO_RADIAN*54,
             neckCtrlYawLeftMax = CONST_DEGREE_TO_RADIAN*45, neckCtrlYawRightMax = -CONST_DEGREE_TO_RADIAN*45,
@@ -124,6 +124,8 @@ public class MotionService extends Service implements SensorEventListener {
     // public enum NeckCtrlSpeedLevel { SLOW, MEDIUM, FAST }
     // public enum BaseMoveSpeedLevel { SLOWEST, VERY_SLOW, SLOW, MEDIUM, FAST, VERY_FAST, FASTEST }
 
+    // diable data science detection
+    private boolean DataScienceOn = true;
     private final MotionInterface.Stub mbinder;
     {
         mbinder = new MotionInterface.Stub() {
@@ -853,7 +855,7 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
-                firstLaunch();
+//                firstLaunch();
                 dbLockBaseWheel();
                 Log.i(TAG,String.format("goFromAToBSubmap"));
                 requestMapPermission();
@@ -1131,6 +1133,43 @@ public class MotionService extends Service implements SensorEventListener {
                 cursor.close();
                 return returnValue;             
             }
+ 
+            /**
+             *  Setup absMoveTo API environment.
+             *  true: Take the current coordinate as the reference coordinate for performing the motion based on this dummy coordinate
+             *  false: Set the dummy coordinate as (0, 0, 0)
+             *  Set the current pose as the base coordinate: createDummyCoordinate(true). 
+             */
+            @Override
+            public int createDummyCoordinate(boolean DummyCoordinate) throws RemoteException {
+
+                Log.i(TAG, String.format("Start -- createDummyCoordinate"));
+                int returnValue = mMotionAPI.createDummyCoordinateBridge(DummyCoordinate);
+                Log.i(TAG, String.format("End -- createDummyCoordinate"));
+                return returnValue;
+ 
+            } 
+       
+            /**
+             * Without avoidance, move to a certain position according to the coordinate where Zenbo locates for minimizing the accumulated error.
+             * @param absX the position (m) in x-axis direction of the Zenbo's coordinate
+             * @param absY the position (m) in y-axis direction of the Zenbo's coordinate
+             * @param absTheta the rotational angle (rad) in z-axis direction of the Zenbo's coordinate
+             * @param Time Move to a certain position during the time
+             * @return >0 Pass; <0 Fail
+             * @throws RemoteException
+             */
+            @Override
+            public int absMoveToWithoutAvoidance(float absX, float absY, float absTheta, float Time) throws RemoteException {
+
+                Log.i(TAG, String.format("Start -- absMoveToWithoutAvoidance"));
+                int returnValue = mMotionAPI.absMoveToBridge(absX, absY, absTheta, Time, e_AvoidMode.ByPass);
+                Log.i(TAG, String.format("End -- absMoveToWithoutAvoidance"));
+                dbLockBaseWheel();
+                Log.i(TAG, "absMoveToWithoutAvoidance - dbLockBaseWheel()");
+                return returnValue;
+
+            }
         };
     }
 
@@ -1315,8 +1354,8 @@ public class MotionService extends Service implements SensorEventListener {
              * @throws RemoteException
              */
             @Override
-            public int absMoveTo(float absX, float absY, float absTheta, float Time) throws RemoteException {
-                return mMotionAPI.absMoveToBridge2(absX, absY, absTheta,Time);
+            public int absMoveTo(float absX, float absY, float absTheta, float Time, int AvoidMode) throws RemoteException {
+                return mMotionAPI.absMoveToBridge(absX, absY, absTheta, Time, AvoidMode);
             }
 
             /**
@@ -1339,7 +1378,7 @@ public class MotionService extends Service implements SensorEventListener {
 			
             @Override
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB, boolean execute) throws RemoteException {
-                firstLaunch();
+//                firstLaunch();
                 Log.i(TAG,String.format("goFromAToBSubmap"));
                 requestMapPermission();
                 Log.i(TAG,String.format("after requestMapPermission"));
@@ -1392,7 +1431,7 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int followUser(float cvYawAngle, float cvPitchAngle, float cvRadius) throws RemoteException {
-                return mMotionAPI.followUserBridge(cvYawAngle, cvPitchAngle, cvRadius);
+                return mMotionAPI.followUserBridge(cvYawAngle, cvPitchAngle, cvRadius, ACFlag);
             }
 
             /**
@@ -1568,6 +1607,12 @@ public class MotionService extends Service implements SensorEventListener {
                 return mMotionAPI.setBaseTurningCoeffBridge(velocity, omega);
             }
 
+            @Override
+            public boolean enableDataScienceService(boolean EnableSwitch) throws RemoteException {
+                DataScienceOn = EnableSwitch;
+                return DataScienceOn;
+            }
+
             /**
              * Set the tempo of the specific action
              * @param tempo if tempo smaller than 1, Zenbo will do specific action fast.
@@ -1649,16 +1694,13 @@ public class MotionService extends Service implements SensorEventListener {
     public void onCreate() {
         super.onCreate();
         // firstLaunch();
+//        requestMapPermission();
         Log.i(TAG, "--onCreate()-->");
         mHandler.sendEmptyMessage(MotionAPI.BUMP_SENSOR);
         // noinspection ResourceType
         robotControlManager = (RobotControlManager) getSystemService(Context.ROBOTCONTROL_SERVICE);
         mSensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
-        IntentFilter chargingServiceIntentFilter = new IntentFilter();
-        chargingServiceIntentFilter.addAction("com.asus.robotframework.charging.action.UNKNOWN");
-        chargingServiceIntentFilter.addAction("com.asus.robotframework.charging.action.CHARGING");
-        chargingServiceIntentFilter.addAction("com.asus.robotframework.charging.action.NO_CHARGING");
-        this.registerReceiver(this.chargingServiceInfoReceiver, chargingServiceIntentFilter);
+        this.registerReceiver(this.batteryInfoReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
 
         motionUri = Uri.parse(MOTION_CONTENT_URI);
         try {
@@ -1674,39 +1716,39 @@ public class MotionService extends Service implements SensorEventListener {
         }
         // Init Sensor Manager
         mMotionAPI.initSensorManager();
-        // Init Parameter
-        //mMotionAPI.initParameter();
         this.initSensorManager();
         // bind data science service
-//        bindDataScienceService();
+        bindDataScienceService();
         // Register Sensor Manager
         mMotionAPI.sensorManagerRegister();
         this.sensorManagerRegister();
     }
 
-    private BroadcastReceiver chargingServiceInfoReceiver = new BroadcastReceiver(){
+
+    private BroadcastReceiver batteryInfoReceiver = new BroadcastReceiver(){
         @Override
         public void onReceive(Context ctxt, Intent intent) {
 
-            String chargingServiceAction = intent.getAction();
-            Log.i(TAG, String.format("chargingService: %s,", chargingServiceAction));
-            int voltage = intent.getIntExtra("Voltage", -1); 
+            String acOrUSB = "";
+            int plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED,0);
+            int voltage = intent.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0);
 
-            if (chargingServiceAction.compareTo("com.asus.robotframework.charging.action.CHARGING") == 0) {
-                
-                Log.i(TAG, String.format("chargingService: CHARGING")); 
+            switch (plugged) {
+                case BatteryManager.BATTERY_PLUGGED_AC:
+                    acOrUSB = "AC";
                     ACFlag = true;
-
-            }
- 
-            if (chargingServiceAction.compareTo("com.asus.robotframework.charging.action.NO_CHARGING") == 0) {
- 
-                Log.i(TAG, String.format("chargingService: NO_CHARGING"));
+                    break;
+                case BatteryManager.BATTERY_PLUGGED_USB:
+                    acOrUSB = "USB";
                     ACFlag = false;
-
+                    break;
+                default:
+                    acOrUSB = "None";
+                    ACFlag = false;
+                    break;
             }
-          
-            Log.i(TAG, String.format("ACFlag: %b, voltage: %d", ACFlag, voltage));           
+
+            Log.i(TAG, String.format("Battery status: %s %b, voltage: %d", acOrUSB, ACFlag, voltage));
 
             try {
                 mMotionAPI.requestHardwareInfo(ACFlag, voltage);
@@ -1721,7 +1763,7 @@ public class MotionService extends Service implements SensorEventListener {
         Log.i(TAG, "--onDestroy()-->");
         // Unregiester Sensor Manager
         robotControlManager.unregisterFeedbackPacketCallback(robotControlCallback);
-        this.unregisterReceiver(this.chargingServiceInfoReceiver);
+        this.unregisterReceiver(this.batteryInfoReceiver);
         mSensorManager.unregisterListener(mMotionAPI);
         mServerCallBacks.kill();
         mHandler.removeMessages(MotionAPI.BUMP_SENSOR);
@@ -1855,7 +1897,8 @@ public class MotionService extends Service implements SensorEventListener {
         @Override
         public void reportDetectionStatus(int detectionStatus) throws RemoteException {
             // Log.d(TAG, "Detection Status: " + detectionStatus);
-            if(mMotionAPI.DataScienceDetectionStatus == e_BumpingStatus.Nothing){
+            if(mMotionAPI.DataScienceDetectionStatus == e_BumpingStatus.Nothing && DataScienceOn){
+//                Log.i(TAG,String.format("DataScience On!"));
                 mMotionAPI.DataScienceDetectionStatus = detectionStatus;
             }
             switch (detectionStatus) {
@@ -1864,6 +1907,8 @@ public class MotionService extends Service implements SensorEventListener {
                     break;
                 case e_BumpingStatus.Bumping:
                     Log.i(TAG, String.format("Detection Status: Bumping!"));
+                    // TY Turn off the bumping detection for testing
+                    mMotionAPI.DataScienceDetectionStatus = 3;    // mMotionAPI.DataScienceDetectionStatus = detectionStatus;
                     break;
                 case e_BumpingStatus.Nothing:
                     // Log.i(TAG, String.format("Detection Status: Nothing!"));
@@ -1957,7 +2002,7 @@ public class MotionService extends Service implements SensorEventListener {
             Log.d(TAG, "dbUnlockBaseWheel()");
 
     }
-	 
+
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
 

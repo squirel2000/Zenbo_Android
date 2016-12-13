@@ -6,7 +6,7 @@
         android:minSdkVersion="23"
         android:targetSdkVersion="23" />
 
-<uses-permission android:name="com.asus.robotframework.sampling.sharefile.read"/>
+	<uses-permission android:name="com.asus.robotframework.sampling.sharefile.read"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_LOGS" />

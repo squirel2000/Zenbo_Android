@@ -149,9 +149,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private final static float gridWidth = 0.05f;          		// The width of each grid in the SLAM map (50 mm)
     private final static int time_Sleep = 100;          		// Thread.sleep(time_sleep) = 100 msec
     //    private final static int timeout_BaseCtrl = 600;    // cycles  = 200*100 msec = 20 sec
-    private static int timeout_BaseCtrl;
-    private final static int timeout_BaseCtrlMin = 200;
-    private final float MinVelocity = 0.1f;
     private final static int timeout_NeckCtrl = 400;
 
     private static boolean docking_StatusBusy = true;
@@ -416,7 +413,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         short Volume = 1, Index = 0;
         // clear over current, temperature, and load flag
         clearWheelProtectionFlag();
-
+        DataScienceDetectionStatus = e_BumpingStatus.Nothing;
         float[] targetPose = {relX, relY, relTheta};
         Log.i(TAG, String.format("relMoveToBridge Odometry before action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
         if (sendCommand(MoveToSize(Volume)) > 0) {
@@ -500,7 +497,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     public int basePosCtrlBridge(float X, float Y, float Theta, float Time, int AvoidMode) throws RemoteException {
         int result = e_rtn.Initial;
-
+        DataScienceDetectionStatus = e_BumpingStatus.Nothing;
         Log.i(TAG, String.format("ctrlBasePosition Odometry before action(%.3f, %.3f, %.3f)", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
         short[] targetPose = new short[]{(short) (1000 * X), (short) (1000 * Y), (short) (Math.toDegrees(Theta) * 10), (short) (Time * 1000), (short) AvoidMode};
 
@@ -535,6 +532,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         Log.i(TAG, String.format("goFromAToB Odometry before action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
         // clear over current, temperature, and load flag
         clearWheelProtectionFlag();
+        DataScienceDetectionStatus = e_BumpingStatus.Nothing;
         return goFromAToB(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
     }
 
@@ -710,6 +708,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         clearWheelProtectionFlag();
         map_session = iSessionA;
         map_submap = iSubmapA;
+        DataScienceDetectionStatus = e_BumpingStatus.Nothing;
         return goFromAToBSubmap(iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB, execute);
     }
 
@@ -720,6 +719,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         clearWheelProtectionFlag();
         map_session = iSessionA;
         map_submap = iSubmapA;
+        DataScienceDetectionStatus = e_BumpingStatus.Nothing;
         return goFromAToBSubmap(iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB, execute);
     }
 
@@ -1140,6 +1140,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         float[] CmdData;
         float Config_Yaw, Config_Pitch, Config_Theta;
         long timeStamp0 = 0, timeStamp1 = 0;
+        boolean Acce_Yaw = false, Acce_Pitch = false, Acce_Base = false;
         CanStopFlag = 0;
         if ( ActionArray_N==null && ActionArray_B==null) {
             Log.i(TAG, String.format("Item #%d is out of definition.", ItemNo));
@@ -1171,19 +1172,23 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     if(ActionArray_N[index_N + e_SpecificAction.Acceleration_Yaw] != -1){
                         CmdData = new float[]{(float) Math.toRadians(ActionArray_N[index_N + e_SpecificAction.Acceleration_Yaw]), (float) Math.toRadians(ActionArray_N[index_N + e_SpecificAction.Acceleration_Yaw])};
                         sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckYaw, e_MCUPara.Acceleration, CmdData));
+                        Acce_Yaw = true;
                         Log.i(TAG,String.format("setMCUPara Neck Yaw Acceleration: %3.3f",CmdData[0]));
-                    }else{
-                        CmdData = new float[]{(float) Math.toRadians(120), (float) Math.toRadians(120)};
+                    }else if(Acce_Yaw){
+                        CmdData = new float[]{(float) Math.toRadians(250), (float) Math.toRadians(250)};
                         sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckYaw, e_MCUPara.Acceleration, CmdData));
+                        Acce_Yaw = false;
                         Log.i(TAG,String.format("setMCUPara Neck Yaw Acceleration: %3.3f",CmdData[0]));
 					}	
                     if(ActionArray_N[index_N + e_SpecificAction.Acceleration_Pitch] != -1){
                         CmdData = new float[]{(float) Math.toRadians(ActionArray_N[index_N + e_SpecificAction.Acceleration_Pitch]), (float) Math.toRadians(ActionArray_N[index_N + e_SpecificAction.Acceleration_Pitch])};
                         sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckPitch, e_MCUPara.Acceleration, CmdData));
+                        Acce_Pitch = true;
                         Log.i(TAG,String.format("setMCUPara Neck Pitch Acceleration: %3.3f",CmdData[0]));
-                    }else{
-                        CmdData = new float[]{(float) Math.toRadians(500), (float) Math.toRadians(500)};
+                    }else if(Acce_Pitch){
+                        CmdData = new float[]{(float) Math.toRadians(280), (float) Math.toRadians(280)};
                         sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckPitch, e_MCUPara.Acceleration, CmdData));
+                        Acce_Pitch = false;
                         Log.i(TAG,String.format("setMCUPara Neck Pitch Acceleration: %3.3f",CmdData[0]));
 					}
                     Log.i(TAG, String.format("Neck(%d, %d) in %d (ms) and delay time: %d(ms), index_N: %d, tempo: %.3f", targetPose_N[0] / 10, targetPose_N[1] / 10, targetPose_N[2], delay_N, index_N, TempoGain));
@@ -1214,11 +1219,13 @@ public class MotionAPI extends Thread implements SensorEventListener {
                         CmdData = new float[]{ActionArray_B[index_B + e_SpecificAction.Acceleration_Base]/1000, ActionArray_B[index_B + e_SpecificAction.Acceleration_Base]/1000};
                         sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_L, e_MCUPara.Acceleration, CmdData));
                         sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_R, e_MCUPara.Acceleration, CmdData));
+                        Acce_Base = true;
                         Log.i(TAG,String.format("setMCUPara Base Acceleration: %3.3f",CmdData[0]));
-                    }else{
+                    }else if(Acce_Base){
                         CmdData = new float[]{0.5f, 0.5f};
                         sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_L, e_MCUPara.Acceleration, CmdData));
                         sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_R, e_MCUPara.Acceleration, CmdData));
+                        Acce_Base = false;
                         Log.i(TAG,String.format("setMCUPara Base Acceleration: %3.3f",CmdData[0]));
 					}
                     Log.i(TAG,String.format("Base(%d, %d, %d) in %d (ms) and delay time: %d(ms), index_B: %d, tempo: %.3f", targetPose_B[0], targetPose_B[1], targetPose_B[2]/10, targetPose_B[3], delay_B, index_B, TempoGain));
@@ -1277,9 +1284,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 }
             }
             // reset acceleration to default
-            CmdData = new float[]{(float) Math.toRadians(120), (float) Math.toRadians(120)};
+            CmdData = new float[]{(float) Math.toRadians(250), (float) Math.toRadians(250)};
             sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckYaw, e_MCUPara.Acceleration, CmdData));
-            CmdData = new float[]{(float) Math.toRadians(500), (float) Math.toRadians(500)};
+            CmdData = new float[]{(float) Math.toRadians(280), (float) Math.toRadians(280)};
             sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckPitch, e_MCUPara.Acceleration, CmdData));
             Log.i(TAG,String.format("Reset default acceleration of neck"));
             CmdData = new float[]{0.5f, 0.5f};

@@ -497,7 +497,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     public int basePosCtrlBridge(float X, float Y, float Theta, float Time) throws RemoteException {
-        int AvoidMode = 1;
+        int AvoidMode = gAvoidMode;
 
         return basePosCtrlBridge(X, Y, Theta, Time, AvoidMode);
     }
@@ -527,7 +527,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     private String ctrlBasePosition(short[] targetPose) {
-        Log.i(TAG, String.format("ctrlBasePosition (X,Y,Theta,Time) = (%d, %d, %d, %d)", targetPose[0], targetPose[1], targetPose[2], targetPose[3]));
+        Log.i(TAG, String.format("ctrlBasePosition (X,Y,Theta,Time, Mode) = (%d, %d, %d, %d, %d)", targetPose[0], targetPose[1], targetPose[2], targetPose[3], targetPose[4]));
 
         String cmdHex = cmdBytesToHex(e_CmdID.BasePosCtrl, targetPose);
         return cmdHex;

@@ -262,16 +262,14 @@ public class MotionService extends Service implements SensorEventListener {
 
                 Log.i(TAG, String.format("Start -- relMoveTo(float relX, float relY, float relTheta) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b ", relX, relY, relTheta, ACFlag));
 
-                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
                 Log.i(TAG, String.format("relMoveTo - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
                 if (ACFlag == true)
                 {
                     Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
                     return e_rtn.FailBatteryPluggedAC;
                 }
-
                 Log.i(TAG, String.format("End -- relMoveTo(float relX, float relY, float relTheta) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b", relX, relY, relTheta, ACFlag));
-                int returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta);
+                int returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.Normal);
                 dbLockBaseWheel();  
                 Log.i(TAG, "relMoveTo - dbLockBaseWheel()");
                 return returnValue;
@@ -804,7 +802,7 @@ public class MotionService extends Service implements SensorEventListener {
                 }
 
                 Log.i(TAG, String.format("End -- relMoveToObstacleReturn(float relX, float relY, float relTheta...) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b", relX, relY, relTheta, ACFlag));
-                int returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta);
+                int returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.Normal);
                 if (returnValue != e_rtn.Pass)
                 {
                     Log.i(TAG, String.format("Present -- relMoveToObstacleReturn Odometry_X: %3.5f Odometry_Y: %3.5f Odometry_Theta: %3.5f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
@@ -912,7 +910,7 @@ public class MotionService extends Service implements SensorEventListener {
             public int relMoveToWithoutAvoidance(float relX, float relY, float relTheta) throws RemoteException {
 
                 Log.i(TAG, String.format("Start -- relMoveToWithoutAvoidance(float relX, float relY, float relTheta) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b ", relX, relY, relTheta, ACFlag));
-                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.ByPass);
+
                 Log.i(TAG, String.format("relMoveToWithoutAvoidance - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.ByPass)"));
 
                 if (ACFlag == true) {
@@ -920,8 +918,7 @@ public class MotionService extends Service implements SensorEventListener {
                          return e_rtn.FailBatteryPluggedAC;
                 }
                
-                int returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta);
-                mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal);
+                int returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.ByPass);
                 Log.i(TAG, String.format("relMoveToWithoutAvoidance - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
                 Log.i(TAG, String.format("End -- relMoveToWithoutAvoidance(float relX, float relY, float relTheta) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b", relX, relY, relTheta, ACFlag));
                 dbLockBaseWheel();
@@ -1320,7 +1317,7 @@ public class MotionService extends Service implements SensorEventListener {
             public int relMoveTo(float relX, float relY, float relTheta, float time, int AvoidMode) throws RemoteException {
 
                 if (time == 0) {
-                    return mMotionAPI.relMoveToBridge(relX, relY, relTheta);
+                    return mMotionAPI.relMoveToBridge(relX, relY, relTheta, AvoidMode);
                 } else {
                     return mMotionAPI.basePosCtrlBridge(relX, relY, relTheta, time, AvoidMode);
                 }

@@ -1,6 +1,6 @@
 package com.asus.robot.motionservice.control;
 
-
+import android.content.Intent;
 import android.content.Context;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -81,15 +81,22 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private native int NativeReloadMapFile();                         // Initialization: Load the specific-action file
     private native int[] NativeGoFromAToB(int initPose[], int targetPose[], String FilePath);
 
-    //  ++ Benjamin ++
+    // for sendBroadcast(intent); 
+    private Context context;
+
+    public Context getContext() {
+        return this.context;
+    }
+   
     public void setContext(Context context) {
+        this.context = context;
         this.mSpecificAction.setContext(context);
         // this.mParameterXML.setContext(context);
         this.mAstarPathPlanning.setContext(context);
     }
 
     public Object syncObject = new Object();
-    //  -- Benjamin --
+    
     SensorInfo mSensorInfo = new SensorInfo();
     SpecificAction mSpecificAction = new SpecificAction();
     TrajectoryPlanning mTrajectoryPlanning = new TrajectoryPlanning();
@@ -1831,6 +1838,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
             // To do
             map_session = arrayList.get(runIndex).sessionID;
             map_submap = arrayList.get(runIndex).submapID;
+            Intent intent = new Intent("com.asus.robot.motionservice.action.SUBMAP_CHANGED");
+            intent.putExtra("map_session", map_session);
+            intent.putExtra("map_submap", map_submap);
+            getContext().sendBroadcast(intent);
             Log.i(TAG,String.format("checkLocomotionBuffer: Robot pass through the door from %d_%d.bmp to %d_%d.bmp", arrayList.get(runIndex - 1).sessionID ,arrayList.get(runIndex - 1).submapID, arrayList.get(runIndex).sessionID, arrayList.get(runIndex).submapID));
         }
     }
@@ -1844,6 +1855,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     // To do
                     map_session = arrayList.get(volume - bufIndex).sessionID;
                     map_submap = arrayList.get(volume - bufIndex).submapID;
+                Intent intent = new Intent("com.asus.robot.motionservice.action.SUBMAP_CHANGED");
+                intent.putExtra("map_session", map_session);
+                intent.putExtra("map_submap", map_submap);
+                getContext().sendBroadcast(intent);
                 Log.i(TAG,String.format("checkLocomotionStatus: Robot pass through the door from %d_%d.bmp to %d_%d.bmp", arrayList.get(volume - bufIndex - 1).sessionID ,arrayList.get(volume - bufIndex - 1).submapID, arrayList.get(volume - bufIndex).sessionID, arrayList.get(volume - bufIndex).submapID));
                 }
             }

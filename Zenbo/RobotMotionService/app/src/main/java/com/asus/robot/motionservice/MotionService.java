@@ -1694,7 +1694,6 @@ public class MotionService extends Service implements SensorEventListener {
     public void onCreate() {
         super.onCreate();
         // firstLaunch();
-//        requestMapPermission();
         Log.i(TAG, "--onCreate()-->");
         mHandler.sendEmptyMessage(MotionAPI.BUMP_SENSOR);
         // noinspection ResourceType
@@ -1723,7 +1722,6 @@ public class MotionService extends Service implements SensorEventListener {
         mMotionAPI.sensorManagerRegister();
         this.sensorManagerRegister();
     }
-
 
     private BroadcastReceiver batteryInfoReceiver = new BroadcastReceiver(){
         @Override
@@ -1907,8 +1905,6 @@ public class MotionService extends Service implements SensorEventListener {
                     break;
                 case e_BumpingStatus.Bumping:
                     Log.i(TAG, String.format("Detection Status: Bumping!"));
-                    // TY Turn off the bumping detection for testing
-                    mMotionAPI.DataScienceDetectionStatus = 3;    // mMotionAPI.DataScienceDetectionStatus = detectionStatus;
                     break;
                 case e_BumpingStatus.Nothing:
                     // Log.i(TAG, String.format("Detection Status: Nothing!"));

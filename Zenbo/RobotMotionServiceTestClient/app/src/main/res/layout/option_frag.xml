@@ -1,0 +1,82 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context="com.asus.robot.motionservice.controlclient.ControlActivity.Option_Frag">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="20dp"
+        android:paddingBottom="20dp">
+        <TableRow
+            android:orientation="vertical"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:paddingBottom="10dp">
+
+        <ImageView
+            android:layout_width="480dip"
+            android:layout_height="320dip"
+            android:layout_marginLeft="10dip"
+            android:layout_marginTop="10dip"
+            android:scaleType="fitXY"
+            app:srcCompat="@android:color/background_light"
+            android:id="@+id/imageView_map" />
+
+        <EditText
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:inputType="numberDecimal"
+            android:text="0"
+            android:id="@+id/edtMapNo"
+            android:layout_weight="1"
+            android:layout_marginTop="280dip"
+            android:paddingLeft="100dp" />
+
+
+        <EditText
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:inputType="numberSigned"
+            android:text="0"
+            android:id="@+id/edtStart_X"
+            android:layout_weight="1"
+            android:layout_marginTop="280dip"
+            android:paddingLeft="100dp" />
+
+        <EditText
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:inputType="numberSigned"
+            android:text="0"
+            android:id="@+id/edtStart_Y"
+            android:layout_weight="1"
+            android:layout_marginTop="280dip"
+            android:paddingLeft="100dp" />
+
+        <EditText
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:inputType="numberSigned"
+            android:text="0"
+            android:id="@+id/edtStart_Theta"
+            android:layout_weight="1"
+            android:layout_marginTop="280dip"
+            android:paddingLeft="100dp" />
+
+        <Button
+            android:text="LoadMap"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="280dip"
+            android:id="@+id/btnLoadMap" />
+
+        </TableRow>
+
+    </LinearLayout>
+</FrameLayout>

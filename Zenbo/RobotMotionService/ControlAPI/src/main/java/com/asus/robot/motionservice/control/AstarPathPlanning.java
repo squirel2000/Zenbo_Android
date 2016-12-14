@@ -146,7 +146,7 @@ public class AstarPathPlanning {
             mRobotMap.loadMapCreatedBySLAMService();
             List<Section> arrSection = PathSection2Section(mRobotMap.computePathSections(SessionA.ID, SubmapA.ID, Pose2D2Motion2DPose(start), SessionB.ID, SubmapB.ID, Pose2D2Motion2DPose(target)));
             for(int i = 0;i < arrSection.size(); i++){
-                Log.i(TAG,String.format("CV DataStructure: StartPose: (%3.3f, %3.3f, %3.3f) and TargetPose: (%3.3f, %3.3f, %3.3f)", arrSection.get(i).submap.ID, arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
+                Log.i(TAG,String.format("CV DataStructure: StartPose: (%3.3f, %3.3f, %3.3f) and TargetPose: (%3.3f, %3.3f, %3.3f)", arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
                         , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
             }
             //Modified arrSection here

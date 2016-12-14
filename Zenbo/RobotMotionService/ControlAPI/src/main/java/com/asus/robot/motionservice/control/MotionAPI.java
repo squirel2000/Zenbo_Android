@@ -128,9 +128,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
     // Mobile base remote control
     public static float VelYaw = 0, VelPitch = 0, vx = 0, wz = 0;
     public final static int Release = -1, Stop = 0, Forward = 1, Backward = 2, TurnLeft = 3, TurnRight = 4;
-    public static boolean FrontSafetyFlag = false;
-    public static boolean RearSafetyFlag = false;
-    public static boolean RecoverBumpingFinish = true;
+    private static boolean RemoteControlFrontSafety = true;
+    private static boolean RemoteControlRearSafety = true;
+    private static boolean RecoverBumpingFinish = true;
 
     // Request feedback sensor RAW data type
     static final int receivedSensorDataSize = 50;
@@ -287,16 +287,16 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 vx = 0;
                 wz = 0;
 
-                FrontSafetyFlag = false;
-                RearSafetyFlag = false;
+                RemoteControlFrontSafety = true;
+                RemoteControlRearSafety = true;
                 break;
         }
 
         int result  = checkLocomotionStatus();
-        Log.i(TAG, String.format("dir = %d, vx = %f, FrontObFlag = %b, RearObstacleFlag = %b, result: %d, obstacle_type = %d", dir, vx, FrontSafetyFlag, RearSafetyFlag, result, SensorStatus[e_Status.SonarFlag]));
-        if ((FrontSafetyFlag && dir == Forward) || (RearSafetyFlag && dir == Backward)) { // Avoidance special case
+        Log.i(TAG, String.format("dir = %d, vx = %f, FrontObFlag = %b, RearObstacleFlag = %b, result: %d, obstacle_type = %d", dir, vx, RemoteControlFrontSafety, RemoteControlRearSafety, result, SensorStatus[e_Status.SonarFlag]));
 
-                Log.i(TAG, String.format("Safety special case"));
+        if (( !RemoteControlFrontSafety && dir == Forward ) || ( !RemoteControlRearSafety && dir == Backward )) { // Avoidance special case
+                Log.i(TAG, String.format("Remote control safety special case"));
                 try {
                     Stop(e_MotorNo.AllWheel, 0.1f);
                 } catch (RemoteException e) {
@@ -304,24 +304,24 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 }
                 return result;
         }
-        else if ((FrontSafetyFlag || RearSafetyFlag) && (dir == TurnLeft || dir == TurnRight))
+        else if (( !RemoteControlFrontSafety || !RemoteControlRearSafety) && (dir == TurnLeft || dir == TurnRight))
             vx = 0;
         else if (result == e_rtn.Avoidance) {
-            Log.i(TAG, String.format("Avoidance mode"));
-            if (vx > 0) FrontSafetyFlag = true;
-            else if (vx < 0) RearSafetyFlag = true;
+            Log.i(TAG, String.format("Remote control avoidance mode"));
+            if (vx > 0) RemoteControlFrontSafety = false;
+            else if (vx < 0) RemoteControlRearSafety = false;
 
             if (dir == Forward || dir == Backward) return result;
         } else if (result == e_rtn.AntiDrop && dir == Forward) {
-            Log.i(TAG, String.format("AntiDrop Forward"));
-            FrontSafetyFlag = true;
+            Log.i(TAG, String.format("Remote control antiDrop Forward"));
+            RemoteControlFrontSafety = false;
             return result;
         } else if (result == e_rtn.AntiDrop && dir == Backward){
-            Log.i(TAG, String.format("AntiDrop Backward"));
-            RearSafetyFlag = true;
+            Log.i(TAG, String.format("Remote control antiDrop Backward"));
+            RemoteControlRearSafety = false;
             return result;
         } else if (result == e_rtn.Bumping){
-            Log.i(TAG, String.format("Bumping"));
+            Log.i(TAG, String.format("Remote control bumping"));
             try {
                 if (RecoverBumpingFinish) {
                     result = recoverFromBumping(result);
@@ -331,15 +331,15 @@ public class MotionAPI extends Thread implements SensorEventListener {
             } catch (RemoteException e) {
                 e.printStackTrace();
             }
-            if (vx > 0) FrontSafetyFlag = true;
-            else if (vx < 0) RearSafetyFlag = true;
+            if (vx > 0) RemoteControlFrontSafety = false;
+            else if (vx < 0) RemoteControlRearSafety = false;
             return result;
         } else{ //result = e_rtn.Pass
-            Log.i(TAG, String.format("Pass"));
+            Log.i(TAG, String.format("Remote control pass"));
             if (dir == Forward)
-                RearSafetyFlag = false;
+                RemoteControlRearSafety = true;
             else if (dir == Backward)
-                FrontSafetyFlag = false;
+                RemoteControlFrontSafety = true;
         }
 
         clearWheelProtectionFlag();
@@ -1852,13 +1852,14 @@ public class MotionAPI extends Thread implements SensorEventListener {
         } while (((SensorStatus[e_Status.BaseStatus] & e_Base.Busy) > 0) && (status > e_rtn.Initial));
 
         // Check and analyze the status
-        if ((SensorStatus[e_Status.PathPlanningStatus] & e_Status.TimeOut) > 0) {
-            Log.i(TAG,String.format("Time out BaseStatus: %d, OverCurrent: %d, PathPlanningStatus: %d", SensorStatus[e_Status.BaseStatus], SensorStatus[e_Status.CurrentFlag], SensorStatus[e_Status.PathPlanningStatus]));
-            status = e_rtn.FailTimeout;
-        } else if ((SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0) {
+        if ((SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0) {
             status = e_rtn.Avoidance;
         } else if ((SensorStatus[e_Status.BaseStatus] & e_Base.AntiDrop) > 0) {     // For L6180, L/R70 and B60
             status = e_rtn.AntiDrop;                                                // For 53L0, L/R 45 may be envolved.
+        }
+        else if ((SensorStatus[e_Status.PathPlanningStatus] & e_Status.TimeOut) > 0) {
+            Log.i(TAG,String.format("Time out BaseStatus: %d, OverCurrent: %d, PathPlanningStatus: %d", SensorStatus[e_Status.BaseStatus], SensorStatus[e_Status.CurrentFlag], SensorStatus[e_Status.PathPlanningStatus]));
+            status = e_rtn.FailTimeout;
         }
         Log.i(TAG, String.format("checkLocoMotionStatus : BaseStatus = %d ; return = %d", SensorStatus[e_Status.BaseStatus], status));
         return status;

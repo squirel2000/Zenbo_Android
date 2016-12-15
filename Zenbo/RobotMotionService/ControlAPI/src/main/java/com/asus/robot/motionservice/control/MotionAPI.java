@@ -758,6 +758,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                             }else if(result == e_rtn.Bumping){
                                 result = recoverFromBumping(result);
                                 break;
+                            }else if(result == e_rtn.FailTimeout){
+                                break;
                             }
                         } else {
                             result = e_rtn.FailSendCmdData;    //
@@ -1970,7 +1972,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     status = e_rtn.Pass;
                 }
                 Log.i(TAG, String.format("Loco. Status(Status, index) = (%d, %d)", SensorStatus[e_Status.BaseStatus], bufIndex));
-            } while ((bufIndex > 5) && (status >= e_rtn.Initial)) ;
+            } while ((bufIndex > 5) && (status >= e_rtn.Initial) && (SensorStatus[e_Status.BaseStatus] & e_Base.Busy) == 0);
         if ((SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0) {
             status = e_rtn.Avoidance;
         } else if ((SensorStatus[e_Status.BaseStatus] & e_Base.AntiDrop) > 0) {

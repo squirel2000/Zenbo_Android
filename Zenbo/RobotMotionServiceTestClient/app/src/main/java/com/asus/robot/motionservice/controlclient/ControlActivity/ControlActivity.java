@@ -546,15 +546,15 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
         } else if (event.sensor.getType() == e_SensorManager.TYPE_AVOID_TARGET) {
             SensorData[e_Sensor.AvoidTarget_X] = event.values[0];
             SensorData[e_Sensor.AvoidTarget_Y] = event.values[1];
-        } else if (event.sensor.getType() == e_SensorManager.TYPE_ROBOT_BODY_ACCELEROMETER_RAW) {
+        } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_BODY_ACCELEROMETER_RAW) {
             SensorData[e_Sensor.AccelBody_X] = event.values[0];                     // Accelerometer in m/s^2
             SensorData[e_Sensor.AccelBody_Y] = event.values[1];
             SensorData[e_Sensor.AccelBody_Z] = event.values[2];
-        } else if (event.sensor.getType() == e_SensorManager.TYPE_ROBOT_BODY_GYROSCOPE_RAW) {
+        } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_BODY_GYROSCOPE_RAW) {
             SensorData[e_Sensor.GyroBody_X] = event.values[0];                      // Gyroscope in rad/s
             SensorData[e_Sensor.GyroBody_Y] = event.values[1];
             SensorData[e_Sensor.GyroBody_Z] = event.values[2];
-        } else if (event.sensor.getType() == e_SensorManager.TYPE_ROBOT_MOTOR) {
+        } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_MOTOR) {
             SensorData[e_Sensor.MotorCurrent_Yaw] = event.values[0];
             SensorData[e_Sensor.MotorCurrent_Pitch] = event.values[1];
             SensorData[e_Sensor.MotorCurrent_LeftWheel] = event.values[2];
@@ -563,16 +563,16 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
             SensorData[e_Sensor.MotorPWM_Pitch] = event.values[5];
             SensorData[e_Sensor.MotorPWM_LeftWheel] = event.values[6];
             SensorData[e_Sensor.MotorPWM_RightWheel] = event.values[7];
-        } else if (event.sensor.getType() == e_SensorManager.TYPE_ROBOT_DOCK_IR) {
+        } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_DOCK_IR) {
             SensorData[e_Sensor.DockIR_Right] = event.values[0];
             SensorData[e_Sensor.DockIR_Center] = event.values[1];
             SensorData[e_Sensor.DockIR_Left] = event.values[2];
 
 
-        } else if (event.sensor.getType() == e_SensorManager.TYPE_ROBOT_NECK_TRAJECTORY) {   // Ref. trajectory of yaw and pitch in rad
+        } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_NECK_TRAJECTORY) {   // Ref. trajectory of yaw and pitch in rad
             SensorData[e_Sensor.RefTraj_Yaw] = event.values[0];
             SensorData[e_Sensor.RefTraj_Pitch] = event.values[1];
-        } else if (event.sensor.getType() == e_SensorManager.TYPE_ROBOT_WHEEL_TRAJECTORY) {
+        } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_WHEEL_TRAJECTORY) {
             SensorData[e_Sensor.RefSpeed_LeftWheel] = event.values[0];              // Ref. speed of wheels in m/s
             SensorData[e_Sensor.RefSpeed_RightWheel] = event.values[1];
         }
@@ -594,19 +594,19 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
     Sensor mWheelTrajectory;
     public void initSensorManager() {
 
-        mCap = mSensorManager.getDefaultSensor(e_SensorManager.TYPE_CAPACITY);
-        mDropIR = mSensorManager.getDefaultSensor(e_SensorManager.TYPE_DROP_LASER);
-        mSonar = mSensorManager.getDefaultSensor(e_SensorManager.TYPE_SONAR);
-        mOdometry = mSensorManager.getDefaultSensor(e_SensorManager.TYPE_ODOMETRY);
-        mNeckEncoder = mSensorManager.getDefaultSensor(e_SensorManager.TYPE_NECK_ENCODER);
-        mWheelEncoder = mSensorManager.getDefaultSensor(e_SensorManager.TYPE_WHEEL_ENCODER);
-        mAvoidTarget = mSensorManager.getDefaultSensor(e_SensorManager.TYPE_AVOID_TARGET);
-        mAccelerometerRaw = mSensorManager.getDefaultSensor(e_SensorManager.TYPE_ROBOT_BODY_ACCELEROMETER_RAW);
-        mGyroscopeRaw = mSensorManager.getDefaultSensor(e_SensorManager.TYPE_ROBOT_BODY_GYROSCOPE_RAW);
-        mMotor = mSensorManager.getDefaultSensor(e_SensorManager.TYPE_ROBOT_MOTOR);
-        mDockIR = mSensorManager.getDefaultSensor(e_SensorManager.TYPE_ROBOT_DOCK_IR);
-        mNeckTrajectory = mSensorManager.getDefaultSensor(e_SensorManager.TYPE_ROBOT_NECK_TRAJECTORY);
-        mWheelTrajectory = mSensorManager.getDefaultSensor(e_SensorManager.TYPE_ROBOT_WHEEL_TRAJECTORY);
+        mCap = mSensorManager.getDefaultSensor(Sensor.TYPE_CAPACITY_TOUCH);
+        mDropIR = mSensorManager.getDefaultSensor(Sensor.TYPE_DROP_LASER);
+        mSonar = mSensorManager.getDefaultSensor(Sensor.TYPE_SONAR);
+        mOdometry = mSensorManager.getDefaultSensor(Sensor.TYPE_ODOMETRY);
+        mNeckEncoder = mSensorManager.getDefaultSensor(Sensor.TYPE_NECK_ENCODER);
+        mWheelEncoder = mSensorManager.getDefaultSensor(Sensor.TYPE_WHEEL_ENCODER);
+        mAvoidTarget = mSensorManager.getDefaultSensor(Sensor.TYPE_AVOID_TARGET);
+        mAccelerometerRaw = mSensorManager.getDefaultSensor(Sensor.TYPE_ROBOT_BODY_ACCELEROMETER_RAW);
+        mGyroscopeRaw = mSensorManager.getDefaultSensor(Sensor.TYPE_ROBOT_BODY_GYROSCOPE_RAW);
+        mMotor = mSensorManager.getDefaultSensor(Sensor.TYPE_ROBOT_MOTOR);
+        mDockIR = mSensorManager.getDefaultSensor(Sensor.TYPE_ROBOT_DOCK_IR);
+        mNeckTrajectory = mSensorManager.getDefaultSensor(Sensor.TYPE_ROBOT_NECK_TRAJECTORY);
+        mWheelTrajectory = mSensorManager.getDefaultSensor(Sensor.TYPE_ROBOT_WHEEL_TRAJECTORY);
     }
 
     public void sensorManagerRegister() {

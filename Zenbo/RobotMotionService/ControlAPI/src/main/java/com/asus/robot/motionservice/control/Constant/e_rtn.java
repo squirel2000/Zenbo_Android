@@ -92,6 +92,9 @@ public class e_rtn {
     public static final int Nothing = -83;
     public static final int Bumping_RecoverFail = -84;
 
+    // Follow User
+    public static final int WarnFollowUser_Obstacle = -91;
+
     // Android internal error code
     public static final int RemoteException = -900;
 

@@ -202,7 +202,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return  Stop(motorNo, stopTime);
     }
 
-    private int Stop(int motorNo, float stopTime) throws RemoteException {
+    public int Stop(int motorNo, float stopTime) throws RemoteException {
         int result = e_rtn.Initial;
 
         switch (motorNo) {
@@ -481,15 +481,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 result = checkLocomotionStatus();
                 if (result == e_rtn.FailObstacle) {
                     // Not declare yet
-                }else if(DropIRflag == e_DropIR.DropIR_VL53L0) {
-                    if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
-                            || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
-                        result = recoverFromAntiDrop(result);
-                    }
-                }else if(DropIRflag == e_DropIR.DropIR_VL6180) {
-                    if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70) {
-                        result = recoverFromAntiDrop(result);
-                    }
+                }else if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
+                    || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
+                    result = recoverFromAntiDrop(result);
                 }
                 else if(result == e_rtn.Bumping) {
                     result = recoverFromBumping(result);
@@ -510,7 +504,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @param target (iRelX, iRelY, iRelTheta) relative distance (m) in x-axis direction, relative distance (m) in y-axis direction, relative rotational angle (radian) in z-axis direction
      * @return e_rtn (1: Pass)
      */
-    private String relMoveTo(short Volume, short Index, float[] target, short AvoidMode) {
+    public String relMoveTo(short Volume, short Index, float[] target, short AvoidMode) {
         short targetPose[] = {Index, (short) (target[0] * 1000), (short) (target[1] * 1000), (short) (Math.toDegrees(target[2]) * 10), AvoidMode};
         Log.i(TAG, String.format("relMoveTo(Volume, Index, iRelX, iRelY, iRelTheta, Mode) = (%d, %d, %d, %d, %d, %d)", Volume, targetPose[0], targetPose[1], targetPose[2], targetPose[3], targetPose[4]));
         return cmdBytesToHex(e_CmdID.BaseTaskData, targetPose);
@@ -2421,7 +2415,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @param CmdPacket
      * @return e_rtn
      */
-    private int sendCommand(String CmdPacket) {
+    public int sendCommand(String CmdPacket) {
         String LengthByte = bytesToHex( (ByteBuffer.allocate(4).putInt(CmdPacket.length()/2).array()) ).substring(6, 8);    // Only take the last two byte, that is, 0xFFFFFFFF -> 0xFF
         String textCommandPacket = LengthByte + CmdPacket;
         String sendCommandPacket = "aa55" + textCommandPacket + bytesToHex( CheckSum(textCommandPacket) ).substring(6, 8);
@@ -2486,7 +2480,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             SensorData[e_Sensor.DropIR_Dist_L70] = event.values[3];
             SensorData[e_Sensor.DropIR_Dist_L45] = event.values[4];
 
-            mSensorInfo = mSensorInfo.updateSensorInfo(SensorData, SensorStatus, FirmwareInfo);
+            mSensorInfo = mSensorInfo.updateSensorInfo(SensorData, SensorStatus, FirmwareInfo, DataScienceDetectionStatus);
         } else if (event.sensor.getType() == e_SensorManager.TYPE_SONAR) {
             SensorData[e_Sensor.Sonar_FC] = event.values[5];    // The original unit is meter.
             SensorData[e_Sensor.Sonar_FL] = event.values[4];

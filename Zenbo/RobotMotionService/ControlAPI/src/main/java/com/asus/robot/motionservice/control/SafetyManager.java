@@ -22,20 +22,26 @@ public class SafetyManager {
     private final String TAG = this.getClass().getSimpleName();
     MotionAPI mMotionAPI = new MotionAPI();
 
+    private static boolean RemoteControlFrontSafety = true;
+    private static boolean RemoteControlRearSafety = true;
+    private static boolean RecoverBumpingFinish = true;
+
     /**
-     * check for FollowUser
+     * check for RemoteCtrl
      * Detect OCP, OLP, bumping, drop IR, obstacle-avoidance status
+     * @param dir : remote control direction
+     * @param vx : velocity for x axis
      * @param mSensorInfo
      * @return
      */
-    public int checkRemoteCtrlSafety(SensorInfo mSensorInfo) {
+    public int checkRemoteCtrlSafety(int dir, int vx, SensorInfo mSensorInfo) {
 
         // Check the OTP, OLP or OCP protections
         int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag]);
         if ( result < e_rtn.Initial )   return result;
 
         // Check the Bumping detection
-        result = chcckBumping(mSensorInfo.BumpingStatus, e_SafetyManager.FOLLOW_USER);
+        result = chcckBumping(mSensorInfo.BumpingStatus, mSensorInfo, e_SafetyManager.FOLLOW_USER);
         if ( result < e_rtn.Initial )   return result;
 
         // Check the DropIR status
@@ -48,6 +54,7 @@ public class SafetyManager {
 
         return result;  // Since the default value of the "result" is "e_rtn.Pass" in
     }
+
 
     /**
          * check for FollowUser
@@ -62,7 +69,7 @@ public class SafetyManager {
         if ( result < e_rtn.Initial )   return result;
 
         // Check the Bumping detection
-        result = chcckBumping(mSensorInfo.BumpingStatus, e_SafetyManager.FOLLOW_USER);
+        result = chcckBumping(mSensorInfo.BumpingStatus, mSensorInfo, e_SafetyManager.FOLLOW_USER);
         if ( result < e_rtn.Initial )   return result;
 
         // Check the DropIR status
@@ -104,19 +111,31 @@ public class SafetyManager {
          * @param
          * @return
         */
-    public int chcckBumping(int BumpingStatus, int MotionType) {
+    public int chcckBumping(int BumpingStatus, SensorInfo mSensorInfo, int MotionType) {
         int result = e_rtn.Pass;
         if ( BumpingStatus < e_BumpingStatus.Nothing ) {     // e_Bumpingstatus.Nothing = 3
             result = e_rtn.Trapping - (BumpingStatus - 1);      // e_rt.Trapping < 0, so negative sign is applied here
 
             if (BumpingStatus == e_BumpingStatus.Bumping) {
-                //result = recoverFromBumping(result);
+                try {
+                    if (MotionType == e_SafetyManager.REMOTE_CTRL_BASE) {
+                        if (RecoverBumpingFinish) {
+                            result = recoverFromBumping(mSensorInfo, result);
+                            if (result != e_rtn.Bumping_RecoverFail)
+                                RecoverBumpingFinish = true;
+                        }
+                    }
+                    else result = recoverFromBumping(mSensorInfo, result);
+                } catch (RemoteException e) {
+                    e.printStackTrace();
+                }
             }
             return result;
         }
         else
             return result;
     }
+
 
     /**
      * Detect the drop IR sensors
@@ -145,14 +164,15 @@ public class SafetyManager {
                 result = e_rtn.FailDropIR_L45;
         }   // else , e_rtn.Pass;
 
-        if (MotionType == e_SafetyManager.REL_MOVE_TO && (result <  0 || result != e_rtn.FailDropIR_Lifted)) {
-            try {
-                result = recoverFromAntiDrop(mSensorInfo, result);
-            } catch (RemoteException e) {
-                e.printStackTrace();
+        if (MotionType == e_SafetyManager.REL_MOVE_TO) {
+            if (result < 0 && result != e_rtn.FailDropIR_Lifted) {
+                try {
+                    result = recoverFromAntiDrop(mSensorInfo, result);
+                } catch (RemoteException e) {
+                    e.printStackTrace();
+                }
             }
         }
-
 
 //        // To check if the Drop IR sensor triggered is false alarm.
 //        if ( result == e_rtn.FailDropIR_Lifted || result == e_rtn.FailDropIR_LR70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_L70 ) {
@@ -167,7 +187,6 @@ public class SafetyManager {
 
         return result;
     }
-
 
 
     // Note that these values should be synchronized with UpperBound in TrackFollowUser.java
@@ -247,6 +266,37 @@ public class SafetyManager {
         CmdData = new float[]{0.5f, 0.5f};
         mMotionAPI.setMotorVelocityBridge(e_MotorNo.Wheel_L, CmdData);
         mMotionAPI.setMotorVelocityBridge(e_MotorNo.Wheel_R, CmdData);
+        return status;
+    }
+
+
+    private int recoverFromBumping(SensorInfo mSensorInfo, int status) throws RemoteException {
+        RecoverBumpingFinish = false;
+        float BackwardDist = 0.095f;
+        Log.i(TAG, String.format("I hit something!"));
+        short Volume = 1, Index = 0;
+        float[] CmdData = {0.2f, 0.2f};
+        float[] targetPose = new float[]{-BackwardDist, 0, 0};
+        mMotionAPI.Stop(e_MotorNo.AllWheel, 0.1f);
+        mMotionAPI.setMotorVelocityBridge(e_MotorNo.Wheel_L, CmdData);
+        mMotionAPI.setMotorVelocityBridge(e_MotorNo.Wheel_R, CmdData);
+        try {
+            Thread.sleep(2000);
+            if (mMotionAPI.sendCommand(mMotionAPI.MoveToSize(Volume)) > 0) {                  // Move backward about -0.095 m
+                mMotionAPI.sendCommand(mMotionAPI.relMoveTo(Volume, Index, targetPose, (short) 0));   // Disable the obstacle avoidance for preventing from interfereing the backward movement.
+            }
+            Thread.sleep(1000);
+            if((mSensorInfo.SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60) > 0){
+                mMotionAPI.Stop(e_MotorNo.AllWheel, 0.1f);     // remoteCtrlBaseBridge(Stop);
+                status = e_rtn.Bumping_RecoverFail;
+            }
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+        CmdData = new float[]{0.5f, 0.5f};
+        mMotionAPI.setMotorVelocityBridge(e_MotorNo.Wheel_L, CmdData);
+        mMotionAPI.setMotorVelocityBridge(e_MotorNo.Wheel_R, CmdData);
+        mMotionAPI.DataScienceDetectionStatus = e_BumpingStatus.Nothing;
         return status;
     }
 }

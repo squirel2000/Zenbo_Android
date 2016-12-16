@@ -14,10 +14,8 @@ import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.ImageButton;
-import android.widget.ProgressBar;
 import android.widget.Switch;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import com.asus.robot.motionservice.aidl.MotionControl;
 import com.asus.robot.motionservice.controlclient.R;
@@ -33,6 +31,8 @@ public class Moderate_Frag extends Fragment {
     private MotionControl mControlInterface;
     private static float [] mSensorData;
     ControlActivity activity = new ControlActivity();
+
+    private boolean isBreak = false;
 
     public Moderate_Frag() {
         // Required empty public constructor
@@ -269,9 +269,179 @@ public class Moderate_Frag extends Fragment {
 
     };
 
+    private View.OnClickListener btnTestPassingDoorOnClick = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            final int iRelCycles = Integer.parseInt(mEdt_relCycles.getText().toString());
+            final float iRelX = Float.parseFloat(mEdt_relX.getText().toString());
+            final float iRelY = Float.parseFloat(mEdt_relY.getText().toString());
+            final float iRelTheta = (float) Math.toRadians(Float.parseFloat(mEdt_relTheta.getText().toString()));
+            final float iRelTime = Float.parseFloat(mEdt_relTime.getText().toString());
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                try {
+                    relMoveTo_flag = true;
+                    int index=0;
+                    while ( index<iRelCycles && relMoveTo_flag) {
+                        msgs = String.format("(%d/%d) relMoveTo(%3.1f, %3.1f, %3.1f, %3.1f)",  index+1, iRelCycles, iRelX, iRelY, Math.toDegrees(iRelTheta), iRelTime);
+                        activity.runOnUiThread(updateThread);
+                        mControlInterface.testPassingDoor(iRelX, iRelY, iRelTheta, iRelTime, AvoidMode);
+                        Log.i(TAG, msgs);
+                        if ( iRelCycles>1 ) {
+                            Thread.sleep(1000);
+                        }
+                        index++;
+                    }
+                } catch (RemoteException e) {
+                    msgs = "RelMoveToOnClick " + "RemoteException! Please rebind the motion service";
+                    activity.runOnUiThread(updateThread);
+                    e.printStackTrace();
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
+                }
+            }).start();
+        }
+    };
+
+    private View.OnClickListener btnVel30OnClick = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            Log.i(TAG, "btnVel30OnClick");
+            isBreak = false;
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    // set velocity
+                    try {
+                        mControlInterface.setBaseVelocity(0.3f);
+                    } catch (RemoteException e) {
+                        e.printStackTrace();
+                    }
+                    for(int i = 0; i < 500; i++) {
+                        if(isBreak == false) {
+                            // start relMoveTo, long
+                            final float iRelX1 = (float) Math.random() * 20.0f - 10.0f;
+                            final float iRelY1 = (float) Math.random() * 20.0f - 10.0f;
+                            final float iRelTheta1 = (float) Math.random() * 6.28f - 3.14f;
+                            try {
+                                mControlInterface.relMoveTo(iRelX1, iRelY1, iRelTheta1, 0.0f, 0);
+                                Log.i(TAG, String.format("#%d, relMoveTo(%3.4f, %3.4f, %3.4f)", i, iRelX1, iRelY1, iRelTheta1));
+                            } catch (RemoteException e) {
+                                e.printStackTrace();
+                            }
+                            // start relMoveTo, med
+                            final float iRelX2 = (float) Math.random() * 10.0f - 5.0f;
+                            final float iRelY2 = (float) Math.random() * 10.0f - 5.0f;
+                            final float iRelTheta2 = (float) Math.random() * 6.28f - 3.14f;
+                            try {
+                                mControlInterface.relMoveTo(iRelX2, iRelY2, iRelTheta2, 0.0f, 0);
+                                Log.i(TAG, String.format("#%d, relMoveTo(%3.4f, %3.4f, %3.4f)", i, iRelX2, iRelY2, iRelTheta2));
+                            } catch (RemoteException e) {
+                                e.printStackTrace();
+                            }
+                            // start relMoveTo, short
+                            final float iRelX3 = (float) Math.random() * 5.0f - 2.5f;
+                            final float iRelY3 = (float) Math.random() * 5.0f - 2.5f;
+                            final float iRelTheta3 = (float) Math.random() * 6.28f - 3.14f;
+                            try {
+                                mControlInterface.relMoveTo(iRelX3, iRelY3, iRelTheta3, 0.0f, 0);
+                                Log.i(TAG, String.format("#%d, relMoveTo(%3.4f, %3.4f, %3.4f)", i, iRelX3, iRelY3, iRelTheta3));
+                            } catch (RemoteException e) {
+                                e.printStackTrace();
+                            }
+                            // start relMoveTo, very short
+                            final float iRelX4 = (float) Math.random() * 2.0f - 1.0f;
+                            final float iRelY4 = (float) Math.random() * 2.0f - 1.0f;
+                            final float iRelTheta4 = (float) Math.random() * 6.28f - 3.14f;
+                            try {
+                                mControlInterface.relMoveTo(iRelX4, iRelY4, iRelTheta4, 0.0f, 0);
+                                Log.i(TAG, String.format("#%d, relMoveTo(%3.4f, %3.4f, %3.4f)", i, iRelX4, iRelY4, iRelTheta4));
+                            } catch (RemoteException e) {
+                                e.printStackTrace();
+                            }
+                        }
+                    }
+                }
+            }).start();
+        }
+    };
+
+    private View.OnClickListener btnVel50OnClick = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            Log.i(TAG, "btnVel50OnClick");
+            isBreak = false;
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    // set velocity
+                    try {
+                        mControlInterface.setBaseVelocity(0.5f);
+                    } catch (RemoteException e) {
+                        e.printStackTrace();
+                    }
+                    for(int i = 0; i < 500; i++) {
+                        if(isBreak == false) {
+                            // start relMoveTo, long
+                            final float iRelX1 = (float) Math.random() * 20.0f - 10.0f;
+                            final float iRelY1 = (float) Math.random() * 20.0f - 10.0f;
+                            final float iRelTheta1 = (float) Math.random() * 6.28f - 3.14f;
+                            try {
+                                mControlInterface.relMoveTo(iRelX1, iRelY1, iRelTheta1, 0.0f, 0);
+                                Log.i(TAG, String.format("#%d, relMoveTo(%3.4f, %3.4f, %3.4f)", i, iRelX1, iRelY1, iRelTheta1));
+                            } catch (RemoteException e) {
+                                e.printStackTrace();
+                            }
+                            // start relMoveTo, med
+                            final float iRelX2 = (float) Math.random() * 10.0f - 5.0f;
+                            final float iRelY2 = (float) Math.random() * 10.0f - 5.0f;
+                            final float iRelTheta2 = (float) Math.random() * 6.28f - 3.14f;
+                            try {
+                                mControlInterface.relMoveTo(iRelX2, iRelY2, iRelTheta2, 0.0f, 0);
+                                Log.i(TAG, String.format("#%d, relMoveTo(%3.4f, %3.4f, %3.4f)", i, iRelX2, iRelY2, iRelTheta2));
+                            } catch (RemoteException e) {
+                                e.printStackTrace();
+                            }
+                            // start relMoveTo, short
+                            final float iRelX3 = (float) Math.random() * 5.0f - 2.5f;
+                            final float iRelY3 = (float) Math.random() * 5.0f - 2.5f;
+                            final float iRelTheta3 = (float) Math.random() * 6.28f - 3.14f;
+                            try {
+                                mControlInterface.relMoveTo(iRelX3, iRelY3, iRelTheta3, 0.0f, 0);
+                                Log.i(TAG, String.format("#%d, relMoveTo(%3.4f, %3.4f, %3.4f)", i, iRelX3, iRelY3, iRelTheta3));
+                            } catch (RemoteException e) {
+                                e.printStackTrace();
+                            }
+                            // start relMoveTo, very short
+                            final float iRelX4 = (float) Math.random() * 2.0f - 1.0f;
+                            final float iRelY4 = (float) Math.random() * 2.0f - 1.0f;
+                            final float iRelTheta4 = (float) Math.random() * 6.28f - 3.14f;
+                            try {
+                                mControlInterface.relMoveTo(iRelX4, iRelY4, iRelTheta4, 0.0f, 0);
+                                Log.i(TAG, String.format("#%d, relMoveTo(%3.4f, %3.4f, %3.4f)", i, iRelX4, iRelY4, iRelTheta4));
+                            } catch (RemoteException e) {
+                                e.printStackTrace();
+                            }
+                        }
+                    }
+                }
+            }).start();
+        }
+    };
+
+    private View.OnClickListener btnStopTestOnClick = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            Log.i(TAG, "btnStopTestOnClick");
+            isBreak = true;
+        }
+    };
+
 
     private static TextView mTxtStatusUpdate;
-    private Button mBtnNeck, mBtnRelMoveTo, mBtnRelMoveStop, mBtnAbsMoveTo, mBtnRunStory, mBtnStopStory;
+    private Button mBtnNeck, mBtnRelMoveTo, mBtnRelMoveStop, mBtnAbsMoveTo, mBtnRunStory, mBtnStopStory, mBtnTestPassingDoor, mBtnVel30, mBtnVel50, mBtnStopTest;
     private EditText mEdt_relCycles, mEdt_relX, mEdt_relY, mEdt_relTheta, mEdt_relTime, mEdtYawAngle, mEdtYawTime, mEdtPitchAngle, mEdtPitchTime;
     private CheckBox mCB_Execute, mCB_AvoidMode, mCB_absAvoidMode;
     private EditText mEdt_SessionA, mEdt_SubmapA, mEdt_xA, mEdt_yA, mEdt_thetaA, mEdt_SessionB, mEdt_SubmapB, mEdt_xB, mEdt_yB, mEdt_thetaB;
@@ -326,6 +496,11 @@ public class Moderate_Frag extends Fragment {
         // test
         mPocketMon = (ImageButton) mModerateView.findViewById(R.id.btnPocketMon);
 
+        mBtnTestPassingDoor = (Button) mModerateView.findViewById(R.id.btnTestPassingDoor);
+        mBtnVel30 = (Button) mModerateView.findViewById(R.id.btnVel30);
+        mBtnVel50 = (Button) mModerateView.findViewById(R.id.btnVel50);
+        mBtnStopTest = (Button) mModerateView.findViewById(R.id.btnStopTest);
+
 
     }
 
@@ -348,6 +523,11 @@ public class Moderate_Frag extends Fragment {
 
         // test
         mPocketMon.setOnClickListener(btnPocketMonOnClick);
+
+        mBtnTestPassingDoor.setOnClickListener(btnTestPassingDoorOnClick);
+        mBtnVel30.setOnClickListener(btnVel30OnClick);
+        mBtnVel50.setOnClickListener(btnVel50OnClick);
+        mBtnStopTest.setOnClickListener(btnStopTestOnClick);
 
     }
 }

@@ -1574,6 +1574,11 @@ public class MotionService extends Service implements SensorEventListener {
                 return DataScienceOn;
             }
 
+            @Override
+            public int testPassingDoor(float relX, float relY, float relTheta, float time, int AvoidMode) throws RemoteException {
+                return mMotionAPI.testPassingDoorBridge(relX, relY, relTheta);
+            }
+
             /**
              * Set the tempo of the specific action
              * @param tempo if tempo smaller than 1, Zenbo will do specific action fast.

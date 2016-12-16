@@ -455,6 +455,49 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return result;
     }
 
+    public int testPassingDoorBridge(float relX, float relY, float relTheta) throws RemoteException {
+        int result = e_rtn.Initial;
+        short Volume = 2;
+
+        // enable vision-based obstacle detection
+        cv_request = true;
+        // clear over current, temperature, and load flag
+        clearWheelProtectionFlag();
+
+        float dist = 0.8f;
+        float[][] targetPose = {{relX, relY, relTheta}, {relX + dist * (float)Math.cos(relTheta), relY + dist * (float)Math.sin(relTheta), relTheta}, {0.0f, 0.0f, 0.0f}};
+        short [] avoidance_mode = {1, 3, 1};
+        Log.i(TAG, String.format("relMoveToBridge Odometry before action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
+        if (sendCommand(MoveToSize(Volume)) > 0) {
+            for(short index = 0; index < Volume; index++) {
+                Log.i(TAG, String.format("relMoveToBridge: %.3f, %.3f, %.3f", targetPose[index][0], targetPose[index][1], targetPose[index][2]));
+                if (sendCommand(relMoveTo(Volume, index, targetPose[index], avoidance_mode[index])) > 0) {
+                } else {
+                    result = e_rtn.FailSendCmdData;
+                }
+            }
+        } else {
+            result = e_rtn.FailSendCmdSize;
+        }
+
+        result = checkLocomotionStatus();
+        if (result == e_rtn.FailObstacle) {
+            // Not declare yet
+        } else if (DropIRflag == e_DropIR.DropIR_VL53L0) {
+            if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70 || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
+                result = recoverFromAntiDrop(result);
+            }
+        } else if (DropIRflag == e_DropIR.DropIR_VL6180) {
+            if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70) {
+                result = recoverFromAntiDrop(result);
+            }
+        } else if (result == e_rtn.Bumping) {
+            result = recoverFromBumping(result);
+        }
+        Log.i(TAG, String.format("relMoveToBridge Odometry after action(%.3f, %.3f, %.3f) and result: %d",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta]), result));
+        return result;
+    }
+
     /**
      * Move a relative distance in cartesian coordinate
      *

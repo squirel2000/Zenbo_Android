@@ -310,24 +310,25 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     private String ctrlNeckVel(float mYawVel, float mYawTime, float mPitchVel, float mPitchTime)  {
 
-        Log.i(TAG, String.format("(VelYaw, VelPitch) = %.3f, %.3f, %.3f, %.3f", VelYaw, VelPitch, SensorData[e_Sensor.NeckPitchEnc], RobotSpec.maxPitchAngle));
-
         // Stop if the angle in yaw or pitch is out of the mechanical limitation.
-        if ((SensorData[e_Sensor.NeckYawEnc] >= RobotSpec.maxYawAngle && mYawVel > 0) || (SensorData[e_Sensor.NeckYawEnc] <= RobotSpec.minYawAngle && mYawVel < 0))
+        if ((SensorData[e_Sensor.NeckYawEnc] >= RobotSpec.maxYawAngle && mYawVel > 0) || (SensorData[e_Sensor.NeckYawEnc] <= RobotSpec.minYawAngle && mYawVel < 0)) {
             VelYaw = 0;     // if ( YawAngle>= RobotSpec.maxYawAngle ) but mYawVel <0, the neck should be rotated
-        else
+            Log.i(TAG, String.format("Unreasonable: mYawVel(%.3f), VelYaw(%.3f), NeckYawEnc(%.3f), maxYawAngle(%.3f)", mYawVel, VelYaw, SensorData[e_Sensor.NeckYawEnc], RobotSpec.maxYawAngle));
+        } else
             VelYaw = mMotionUtil.Bound(mYawVel, -RobotSpec.maxYawVel, RobotSpec.maxYawVel);
-        if ((SensorData[e_Sensor.NeckPitchEnc] >= RobotSpec.maxPitchAngle && VelPitch > 0) || (SensorData[e_Sensor.NeckPitchEnc] <= RobotSpec.minPitchAngle && VelPitch < 0))
+
+        if ((SensorData[e_Sensor.NeckPitchEnc] >= RobotSpec.maxPitchAngle && mPitchVel > 0) || (SensorData[e_Sensor.NeckPitchEnc] <= RobotSpec.minPitchAngle && mPitchVel < 0)) {
             VelPitch = 0;
-        else
+            Log.i(TAG, String.format("Unreasonable: mPitchVel(%.3f), VelPitch(%.3f), NeckPitchEnc(%.3f), maxPitchAngle(%.3f)", mPitchVel, VelPitch, SensorData[e_Sensor.NeckPitchEnc], RobotSpec.maxPitchAngle));
+        } else
             VelPitch = mMotionUtil.Bound(mPitchVel, -RobotSpec.maxPitchVel, RobotSpec.maxPitchVel);
 
 
-        Log.i(TAG, String.format("(VelYaw, VelPitch) = (%.3f, %.3f); Enc = (%.3f, %.3f), %.3f, %d", VelYaw, VelPitch, SensorData[e_Sensor.NeckYawEnc], SensorData[e_Sensor.NeckPitchEnc], mYawTime, (short) (mYawTime * 1000)));
+        Log.i(TAG, String.format("(mYawVel, mPitchVel) = (%.3f, %.3f) ; (VelYaw, VelPitch) = (%.3f, %.3f); Enc = (%.3f, %.3f), Time = (%.3f, %.3f)", mYawVel, mPitchVel, VelYaw, VelPitch, SensorData[e_Sensor.NeckYawEnc], SensorData[e_Sensor.NeckPitchEnc], mYawTime, mPitchTime));
 
         // CMD_Yaw_Velocity, CMD_Pitch_Velocity, CMD_Yaw_Time and CMD_Pitch_Time (0.1 deg/sec , msec)
         short[] CmdData = {(short) (Math.toDegrees(VelYaw) * 10), (short) (Math.toDegrees(VelPitch) * 10), (short) (mYawTime * 1000), (short) (mPitchTime * 1000)};
-        Log.i(TAG, String.format("(VelYaw, VelPitch, YawTime) = %d, %d, %d (0.1deg/sec, msec)", CmdData[0], CmdData[1], CmdData[2]));
+        Log.i(TAG, String.format("(VelYaw, VelPitch, YawTime, PitchTime) = %d, %d, %d, %d (0.1deg/sec, msec)", CmdData[0], CmdData[1], CmdData[2], CmdData[3]));
         return cmdBytesToHex(e_CmdID.NeckVelCtrl, CmdData);
     }
 

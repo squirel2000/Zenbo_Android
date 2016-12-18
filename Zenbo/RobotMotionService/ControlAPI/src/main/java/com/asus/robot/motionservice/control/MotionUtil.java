@@ -29,7 +29,7 @@ public class MotionUtil {
         return new String(hexChars);
     }
 
-    private String bytesToHex(byte[] bytes) {
+    public String bytesToHex(byte[] bytes) {
         char[] hexChars = new char[bytes.length * 2];
         for ( int j = 0; j < bytes.length; j++ ) {
             int v = bytes[j] & 0xFF;
@@ -39,14 +39,14 @@ public class MotionUtil {
         return new String(hexChars);
     }
 
-    private byte[] CheckSum(String CommandPacket) {
+    public byte[] CheckSum(String CommandPacket) {
         int Value = 0;
         for(int i = 0; i < CommandPacket.length(); i+=2)
             Value ^= hexStringToByteArray(CommandPacket.substring(i, i+2))[0];
         return ByteBuffer.allocate(4).putInt(Value).array();
     }
 
-    private byte[] hexStringToByteArray(String s) {
+    public byte[] hexStringToByteArray(String s) {
         int len = s.length();
         byte[] data = new byte[len / 2];
         for (int i = 0; i < len; i += 2) {

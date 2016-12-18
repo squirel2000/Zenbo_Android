@@ -310,14 +310,14 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     private String ctrlNeckVel(float mYawVel, float mYawTime, float mPitchVel, float mPitchTime)  {
 
-        // Stop if the angle in yaw or pitch is out of the mechanical limitation.
-        if ((SensorData[e_Sensor.NeckYawEnc] >= RobotSpec.maxYawAngle && mYawVel > 0) || (SensorData[e_Sensor.NeckYawEnc] <= RobotSpec.minYawAngle && mYawVel < 0)) {
+        // Stop if the angle in yaw or pitch is out of the mechanical limitation. Note that due to control accuracy, 0.5 degree is added
+        if ((SensorData[e_Sensor.NeckYawEnc] >= (RobotSpec.maxYawAngle-Math.toRadians(0.5f)) && mYawVel > 0) || (SensorData[e_Sensor.NeckYawEnc] <= (RobotSpec.minYawAngle+Math.toRadians(0.5f)) && mYawVel < 0)) {
             VelYaw = 0;     // if ( YawAngle>= RobotSpec.maxYawAngle ) but mYawVel <0, the neck should be rotated
             Log.i(TAG, String.format("Unreasonable: mYawVel(%.3f), VelYaw(%.3f), NeckYawEnc(%.3f), maxYawAngle(%.3f)", mYawVel, VelYaw, SensorData[e_Sensor.NeckYawEnc], RobotSpec.maxYawAngle));
         } else
             VelYaw = mMotionUtil.Bound(mYawVel, -RobotSpec.maxYawVel, RobotSpec.maxYawVel);
 
-        if ((SensorData[e_Sensor.NeckPitchEnc] >= RobotSpec.maxPitchAngle && mPitchVel > 0) || (SensorData[e_Sensor.NeckPitchEnc] <= RobotSpec.minPitchAngle && mPitchVel < 0)) {
+        if ((SensorData[e_Sensor.NeckPitchEnc] >= (RobotSpec.maxPitchAngle-Math.toRadians(0.5f)) && mPitchVel > 0) || (SensorData[e_Sensor.NeckPitchEnc] <= (RobotSpec.minPitchAngle+Math.toRadians(0.5f)) && mPitchVel < 0)) {
             VelPitch = 0;
             Log.i(TAG, String.format("Unreasonable: mPitchVel(%.3f), VelPitch(%.3f), NeckPitchEnc(%.3f), maxPitchAngle(%.3f)", mPitchVel, VelPitch, SensorData[e_Sensor.NeckPitchEnc], RobotSpec.maxPitchAngle));
         } else
@@ -1356,6 +1356,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public int goBackAwayStationBridge(int Mode) throws RemoteException {
         int result = e_rtn.Initial;
         docking_StatusBusy = true;
+
         // clear over current, temperature, and load flag
         clearWheelProtectionFlag();
         // Switch to a slow speed 0.2 m/sec in the near-field region : (maxVel, maxAcc)
@@ -1398,20 +1399,21 @@ public class MotionAPI extends Thread implements SensorEventListener {
         int result = e_rtn.Initial;
 
         do {    // Near-field searching algorithm in MCU
-            if ( count>=1 ) {   //
+            if ( count >= 1 ) {   //
                 result = e_rtn.FailDocking_3Times;
                 break;
             } else if ( sendCommand(cmdBytesToHex(e_CmdID.goToAwayDockingStation, new short[]{backforth, dir})) > e_rtn.Initial ) {
                 result = checkDockingStatus(backforth);
-                if ( result==2 ) {                          // moveForwardSearchAgain = 2
-                    dist = 1.0f;                            // Assume the receiving range can be extended to 1.0 meter
-                    relMoveToBridge(dist, 0, 0, gAvoidMode);            // Move forward and search again
+                if ( result==e_Docking.moveForwardSearchAgain ) {       // moveForwardSearchAgain = 2
+                    Log.i(TAG, String.format("moveForwardSearchAgain with count = %d, result = %d", count, result));
+                    dist = 1.0f;                                        // Assume the receiving range can be extended to 1.0 meter
+                    relMoveToBridge(dist, 0, 0, gAvoidanceMode);        // Move forward and search again
                     dir = -1;
                     count++;
                 } else if ( result==e_Docking.moveForwardALittleBit ) {     // moveforwardALittleBit = 9 and Abort = 15 ,  || result==e_Docking.Abort
                     mSonar_Rear = SensorData[e_Sensor.Sonar_Rear];
                     dist = GoOutDist - mSonar_Rear;
-                    result = relMoveToBridge(dist, 0, 0, gAvoidMode);            // Move forward a little bit
+                    result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);            // Move forward a little bit
                     Log.i(TAG, String.format("moveForwardALittleBit with Sonar_Rear = %.3f(m) and move forward dist. = %.3f(m), count = %d, result = %d", mSonar_Rear, dist, count, result));
                     if ( (SensorStatus[e_Status.DockingStatus] & e_Docking.SearchDir)>0 ) {   // Trigger the goBackDockingStation again, but the direction will be changed
                         dir = 1;        // CCW
@@ -1422,19 +1424,16 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     ctrlBaseVelBridge(0, 0, 0.5f);   // Make the robot braked to prevent the robot from slipping on the station.
                     Log.i(TAG, "Finish the docking process and stop successfully!");
                     break;
-                } else {   // FailDocking_Timeout,
+                } else {                // FailDocking_Timeout, Abort, Bumping
+                    ctrlBaseVelBridge(0, 0, 0.5f);   // Make the robot braked to prevent the robot from slipping on the station.
+                    Log.i(TAG, String.format("Terminate the docking process with result %d", result));
                     break;              // Finish the while-loop process
                 }
             } else {
                 result = e_rtn.FailSendCmdData;
                 break;
             }
-        } while (count < 1 && docking_StatusBusy);
-
-        // Switch back to the default speed 0.5 m/sec
-        if ( count>= 1) {
-            result = e_rtn.FailDocking_3Times;
-        }
+        } while ( docking_StatusBusy );
 
         return result;
     }
@@ -1444,9 +1443,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         // Theoretically, the position should be (ixB-ixA)*Math.cos(ithetaB)
         ctrlNeckJointBridge(0, 2, 0, 2);
-        int result = basePosCtrlBridge(1.0f, 0, 0, 10);  // basePosCtrlBridge(float X, float Y, float Theta, float Time)
+        int result = basePosCtrlBridge(1.0f, 0, 0, 10, e_AvoidMode.Normal);  // Make sure the robot moves forward about 1 m straightly and will stop if any obstacle is detected.
 
-        if ( result>e_rtn.Initial) {
+        if ( result > e_rtn.Initial) {
             ctrlNeckJointBridge(0, 2, (float) Math.toRadians(50), 2);
         }
 
@@ -1869,17 +1868,17 @@ public class MotionAPI extends Thread implements SensorEventListener {
         if(volume - bufIndex > 0){
             if(arrayList.get(volume - bufIndex).submapID != arrayList.get(volume - bufIndex - 1).submapID){
                 if(map_submap != arrayList.get(volume - bufIndex).submapID) {
-                // To do
-                map_session = arrayList.get(volume - bufIndex).sessionID;
-                map_submap = arrayList.get(volume - bufIndex).submapID;
-                Intent intent = new Intent("com.asus.robot.motionservice.action.SUBMAP_CHANGED");
-                intent.putExtra("map_session", map_session);
-                intent.putExtra("map_submap", map_submap);
-                getContext().sendBroadcast(intent);
-                Log.i(TAG,String.format("checkLocomotionStatus: Robot pass through the door from %d_%d.bmp to %d_%d.bmp", arrayList.get(volume - bufIndex - 1).sessionID ,arrayList.get(volume - bufIndex - 1).submapID, arrayList.get(volume - bufIndex).sessionID, arrayList.get(volume - bufIndex).submapID));
+                    // To do
+                    map_session = arrayList.get(volume - bufIndex).sessionID;
+                    map_submap = arrayList.get(volume - bufIndex).submapID;
+                    Intent intent = new Intent("com.asus.robot.motionservice.action.SUBMAP_CHANGED");
+                    intent.putExtra("map_session", map_session);
+                    intent.putExtra("map_submap", map_submap);
+                    getContext().sendBroadcast(intent);
+                    Log.i(TAG,String.format("checkLocomotionStatus: Robot pass through the door from %d_%d.bmp to %d_%d.bmp", arrayList.get(volume - bufIndex - 1).sessionID ,arrayList.get(volume - bufIndex - 1).submapID, arrayList.get(volume - bufIndex).sessionID, arrayList.get(volume - bufIndex).submapID));
+                }
             }
         }
-    }
     }
 
     public int[] updateRobotLocation(){
@@ -2011,8 +2010,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 }
 
                 // Check if State = finish, error, error_B60, Abort
-                if (!docking_StatusBusy) {    // If the docking stop is pressed, the status will become false.
-                    Log.i(TAG, "docking_StatusBusy is false!");
+                if ( DataScienceDetectionStatus < e_BumpingStatus.Nothing ) {
+                    Log.i(TAG, "checkDockingStatus (goBackDockingStation) -> Bumping!");
+                    State  = (short) ( (e_rtn.Trapping+1) - DataScienceDetectionStatus );
+                    break;
+                } else if ( !docking_StatusBusy ) {    // If the docking stop is pressed, the status will become false.
+                    Log.i(TAG, "docking_StatusBusy is false! (Someone terminated the docking process!)");
                     State = e_rtn.FailDocking_Terminate;  // This error code should be modified.
                     break;
                 } else if (SampleCount > timeout_goBackDocking) {
@@ -2205,7 +2208,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         try {
             Thread.sleep(2000);
             if (sendCommand(MoveToSize(Volume)) > 0) {                  // Move backward about -0.095 m
-                sendCommand(relMoveTo(Volume, Index, targetPose, e_AvoidMode.ByPass));   // Disable the obstacle avoidance for preventing from interfereing the backward movement.
+                sendCommand(relMoveTo(Volume, Index, targetPose, e_AvoidMode.ByPass));   // Disable the obstacle avoidance for preventing from interfering the backward movement.
             }
             Thread.sleep(1000);
             if((SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60) > 0){
@@ -2240,6 +2243,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     private void clearWheelProtectionFlag(){
         DataScienceDetectionStatus = e_BumpingStatus.Nothing;
+
         if((SensorStatus[e_Status.CurrentFlag] & 0xCC) > 0){
             int CmdSize = 10;
             int CmdID = e_CmdID.Vendor;
@@ -2325,32 +2329,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return new String(hexChars);
     }
 
-    private String bytesToHex(byte[] bytes) {
-        char[] hexChars = new char[bytes.length * 2];
-        for ( int j = 0; j < bytes.length; j++ ) {
-            int v = bytes[j] & 0xFF;
-            hexChars[j * 2] = hexArray[v >>> 4];
-            hexChars[j * 2 + 1] = hexArray[v & 0x0F];
-        }
-        return new String(hexChars);
-    }
-
-    private byte[] CheckSum(String CommandPacket) {
-        int Value = 0;
-        for(int i = 0; i < CommandPacket.length(); i+=2)
-            Value ^= hexStringToByteArray(CommandPacket.substring(i, i+2))[0];
-        return ByteBuffer.allocate(4).putInt(Value).array();
-    }
-
-    private byte[] hexStringToByteArray(String s) {
-        int len = s.length();
-        byte[] data = new byte[len / 2];
-        for (int i = 0; i < len; i += 2) {
-            data[i / 2] = (byte) ((Character.digit(s.charAt(i), 16) << 4)
-                    + Character.digit(s.charAt(i+1), 16));
-        }
-        return data;
-    }
 
     /**
      * aa55 + LengthByte + (CmdID + CmdSize + CmdData) + CheckSum, where CheckSum = bytesToHex( XOR(textCommandPacket) ).substring(6, 8)
@@ -2359,11 +2337,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return e_rtn
      */
     private int sendCommand(String CmdPacket) {
-        String LengthByte = bytesToHex( (ByteBuffer.allocate(4).putInt(CmdPacket.length()/2).array()) ).substring(6, 8);    // Only take the last two byte, that is, 0xFFFFFFFF -> 0xFF
+        String LengthByte = mMotionUtil.bytesToHex( (ByteBuffer.allocate(4).putInt(CmdPacket.length()/2).array()) ).substring(6, 8);    // Only take the last two byte, that is, 0xFFFFFFFF -> 0xFF
         String textCommandPacket = LengthByte + CmdPacket;
-        String sendCommandPacket = "aa55" + textCommandPacket + bytesToHex( CheckSum(textCommandPacket) ).substring(6, 8);
+        String sendCommandPacket = "aa55" + textCommandPacket + mMotionUtil.bytesToHex( mMotionUtil.CheckSum(textCommandPacket) ).substring(6, 8);
         try {
-            motionAPIRobotControlManager.writeCommand(hexStringToByteArray(sendCommandPacket));
+            motionAPIRobotControlManager.writeCommand(mMotionUtil.hexStringToByteArray(sendCommandPacket));
             Log.d(TAG, "--sendCommand()--> Success: " + sendCommandPacket);
             return e_rtn.Pass;
         } catch(Exception e) {

@@ -168,7 +168,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     // DropIR recover
     private final static float BackwardDist = 0.095f, RotateAngle = 10;
-    private static int DropIRflag = 0;
 
     // public void initParameter(){
     //     mParameterXML.getMotionParameter();
@@ -311,24 +310,25 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     private String ctrlNeckVel(float mYawVel, float mYawTime, float mPitchVel, float mPitchTime)  {
 
-        Log.i(TAG, String.format("(VelYaw, VelPitch) = %.3f, %.3f, %.3f, %.3f", VelYaw, VelPitch, SensorData[e_Sensor.NeckPitchEnc], RobotSpec.maxPitchAngle));
-
-        // Stop if the angle in yaw or pitch is out of the mechanical limitation.
-        if ((SensorData[e_Sensor.NeckYawEnc] >= RobotSpec.maxYawAngle && mYawVel > 0) || (SensorData[e_Sensor.NeckYawEnc] <= RobotSpec.minYawAngle && mYawVel < 0))
+        // Stop if the angle in yaw or pitch is out of the mechanical limitation. Note that due to control accuracy, 0.5 degree is added
+        if ((SensorData[e_Sensor.NeckYawEnc] >= (RobotSpec.maxYawAngle-Math.toRadians(0.5f)) && mYawVel > 0) || (SensorData[e_Sensor.NeckYawEnc] <= (RobotSpec.minYawAngle+Math.toRadians(0.5f)) && mYawVel < 0)) {
             VelYaw = 0;     // if ( YawAngle>= RobotSpec.maxYawAngle ) but mYawVel <0, the neck should be rotated
-        else
+            Log.i(TAG, String.format("Unreasonable: mYawVel(%.3f), VelYaw(%.3f), NeckYawEnc(%.3f), maxYawAngle(%.3f)", mYawVel, VelYaw, SensorData[e_Sensor.NeckYawEnc], RobotSpec.maxYawAngle));
+        } else
             VelYaw = mMotionUtil.Bound(mYawVel, -RobotSpec.maxYawVel, RobotSpec.maxYawVel);
-        if ((SensorData[e_Sensor.NeckPitchEnc] >= RobotSpec.maxPitchAngle && VelPitch > 0) || (SensorData[e_Sensor.NeckPitchEnc] <= RobotSpec.minPitchAngle && VelPitch < 0))
+
+        if ((SensorData[e_Sensor.NeckPitchEnc] >= (RobotSpec.maxPitchAngle-Math.toRadians(0.5f)) && mPitchVel > 0) || (SensorData[e_Sensor.NeckPitchEnc] <= (RobotSpec.minPitchAngle+Math.toRadians(0.5f)) && mPitchVel < 0)) {
             VelPitch = 0;
-        else
+            Log.i(TAG, String.format("Unreasonable: mPitchVel(%.3f), VelPitch(%.3f), NeckPitchEnc(%.3f), maxPitchAngle(%.3f)", mPitchVel, VelPitch, SensorData[e_Sensor.NeckPitchEnc], RobotSpec.maxPitchAngle));
+        } else
             VelPitch = mMotionUtil.Bound(mPitchVel, -RobotSpec.maxPitchVel, RobotSpec.maxPitchVel);
 
 
-        Log.i(TAG, String.format("(VelYaw, VelPitch) = (%.3f, %.3f); Enc = (%.3f, %.3f), %.3f, %d", VelYaw, VelPitch, SensorData[e_Sensor.NeckYawEnc], SensorData[e_Sensor.NeckPitchEnc], mYawTime, (short) (mYawTime * 1000)));
+        Log.i(TAG, String.format("(mYawVel, mPitchVel) = (%.3f, %.3f) ; (VelYaw, VelPitch) = (%.3f, %.3f); Enc = (%.3f, %.3f), Time = (%.3f, %.3f)", mYawVel, mPitchVel, VelYaw, VelPitch, SensorData[e_Sensor.NeckYawEnc], SensorData[e_Sensor.NeckPitchEnc], mYawTime, mPitchTime));
 
         // CMD_Yaw_Velocity, CMD_Pitch_Velocity, CMD_Yaw_Time and CMD_Pitch_Time (0.1 deg/sec , msec)
         short[] CmdData = {(short) (Math.toDegrees(VelYaw) * 10), (short) (Math.toDegrees(VelPitch) * 10), (short) (mYawTime * 1000), (short) (mPitchTime * 1000)};
-        Log.i(TAG, String.format("(VelYaw, VelPitch, YawTime) = %d, %d, %d (0.1deg/sec, msec)", CmdData[0], CmdData[1], CmdData[2]));
+        Log.i(TAG, String.format("(VelYaw, VelPitch, YawTime, PitchTime) = %d, %d, %d, %d (0.1deg/sec, msec)", CmdData[0], CmdData[1], CmdData[2], CmdData[3]));
         return cmdBytesToHex(e_CmdID.NeckVelCtrl, CmdData);
     }
 
@@ -427,17 +427,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 result = checkLocomotionStatus();
                 if (result == e_rtn.FailObstacle) {
                     // Not declare yet
-                }else if(DropIRflag == e_DropIR.DropIR_VL53L0) {
-                    if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
+                }else if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
                             || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
                         result = recoverFromAntiDrop(result);
-                    }
-                }else if(DropIRflag == e_DropIR.DropIR_VL6180) {
-                    if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70) {
-                        result = recoverFromAntiDrop(result);
-                    }
-                }
-                else if(result == e_rtn.Bumping){
+                }else if(result == e_rtn.Bumping){
                     result = recoverFromBumping(result);
                 }
             } else {
@@ -591,7 +584,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                         if ( sendCommand(relMoveTo(Volume, (short) index, mInterPose, AvoidMode)) > 0 ) {
                             result = checkLocomotionBuffer();
                             Log.i(TAG, String.format("result: %d", result));
-                            if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70) {
+                            if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
+                                    || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
                                 result = recoverFromAntiDrop(result);
                                 break;
                             }else if(result == e_rtn.Bumping){
@@ -609,15 +603,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
                         if (result == e_rtn.FailObstacle) {               // Go back to re-calculate the A* path-finding algorithm
                             //initPose[0] = AvoidTargetX + ixA;  // rel. position (mm) to gridPoint
                             //initPose[1] = AvoidTargetY + iyA;  //
-                        }else if(DropIRflag == e_DropIR.DropIR_VL53L0) {
-                            if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
-                                    || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
-                                result = recoverFromAntiDrop(result);
-                            }
-                        }else if(DropIRflag == e_DropIR.DropIR_VL6180) {
-                            if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70) {
-                                result = recoverFromAntiDrop(result);
-                            }
+                        }else if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
+                                || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
+                            result = recoverFromAntiDrop(result);
                         }else if(result == e_rtn.Bumping) {
                             result = recoverFromBumping(result);
                         }
@@ -764,7 +752,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                             if(index > 6) getRobotLocation(RelSegPath, index);
                             result = checkLocomotionBuffer();
                             Log.i(TAG, String.format("result: %d", result));
-                            if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70) {
+                            if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
+                                    || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
                                 result = recoverFromAntiDrop(result);
                                 break;
                             }else if(result == e_rtn.Bumping){
@@ -785,16 +774,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
 //                            initPose[0] = AvoidTargetX + ixA;  // rel. position (mm) to gridPoint
 //                            initPose[1] = AvoidTargetY + iyA;  //
 
-                        }else if(DropIRflag == e_DropIR.DropIR_VL53L0) {
-                            if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
-                                    || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
-                                Log.i(TAG,String.format("There is a cliff in front of me"));
-                                result = recoverFromAntiDrop(result);
-                            }
-                        }else if(DropIRflag == e_DropIR.DropIR_VL6180) {
-                            if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70) {
-                                result = recoverFromAntiDrop(result);
-                            }
+                        }else if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
+                                || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
+                            Log.i(TAG,String.format("There is a cliff in front of me"));
+                            result = recoverFromAntiDrop(result);
                         }else if(result == e_rtn.Bumping) {
                             result = recoverFromBumping(result);
                         }
@@ -1373,6 +1356,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public int goBackAwayStationBridge(int Mode) throws RemoteException {
         int result = e_rtn.Initial;
         docking_StatusBusy = true;
+
         // clear over current, temperature, and load flag
         clearWheelProtectionFlag();
         // Switch to a slow speed 0.2 m/sec in the near-field region : (maxVel, maxAcc)
@@ -1415,20 +1399,21 @@ public class MotionAPI extends Thread implements SensorEventListener {
         int result = e_rtn.Initial;
 
         do {    // Near-field searching algorithm in MCU
-            if ( count>=1 ) {   //
+            if ( count >= 1 ) {   //
                 result = e_rtn.FailDocking_3Times;
                 break;
             } else if ( sendCommand(cmdBytesToHex(e_CmdID.goToAwayDockingStation, new short[]{backforth, dir})) > e_rtn.Initial ) {
                 result = checkDockingStatus(backforth);
-                if ( result==2 ) {                          // moveForwardSearchAgain = 2
-                    dist = 1.0f;                            // Assume the receiving range can be extended to 1.0 meter
-                    relMoveToBridge(dist, 0, 0, gAvoidMode);            // Move forward and search again
+                if ( result==e_Docking.moveForwardSearchAgain ) {       // moveForwardSearchAgain = 2
+                    Log.i(TAG, String.format("moveForwardSearchAgain with count = %d, result = %d", count, result));
+                    dist = 1.0f;                                        // Assume the receiving range can be extended to 1.0 meter
+                    relMoveToBridge(dist, 0, 0, gAvoidanceMode);        // Move forward and search again
                     dir = -1;
                     count++;
                 } else if ( result==e_Docking.moveForwardALittleBit ) {     // moveforwardALittleBit = 9 and Abort = 15 ,  || result==e_Docking.Abort
                     mSonar_Rear = SensorData[e_Sensor.Sonar_Rear];
                     dist = GoOutDist - mSonar_Rear;
-                    result = relMoveToBridge(dist, 0, 0, gAvoidMode);            // Move forward a little bit
+                    result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);            // Move forward a little bit
                     Log.i(TAG, String.format("moveForwardALittleBit with Sonar_Rear = %.3f(m) and move forward dist. = %.3f(m), count = %d, result = %d", mSonar_Rear, dist, count, result));
                     if ( (SensorStatus[e_Status.DockingStatus] & e_Docking.SearchDir)>0 ) {   // Trigger the goBackDockingStation again, but the direction will be changed
                         dir = 1;        // CCW
@@ -1439,19 +1424,16 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     ctrlBaseVelBridge(0, 0, 0.5f);   // Make the robot braked to prevent the robot from slipping on the station.
                     Log.i(TAG, "Finish the docking process and stop successfully!");
                     break;
-                } else {   // FailDocking_Timeout,
+                } else {                // FailDocking_Timeout, Abort, Bumping
+                    ctrlBaseVelBridge(0, 0, 0.5f);   // Make the robot braked to prevent the robot from slipping on the station.
+                    Log.i(TAG, String.format("Terminate the docking process with result %d", result));
                     break;              // Finish the while-loop process
                 }
             } else {
                 result = e_rtn.FailSendCmdData;
                 break;
             }
-        } while (count < 1 && docking_StatusBusy);
-
-        // Switch back to the default speed 0.5 m/sec
-        if ( count>= 1) {
-            result = e_rtn.FailDocking_3Times;
-        }
+        } while ( docking_StatusBusy );
 
         return result;
     }
@@ -1461,9 +1443,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         // Theoretically, the position should be (ixB-ixA)*Math.cos(ithetaB)
         ctrlNeckJointBridge(0, 2, 0, 2);
-        int result = basePosCtrlBridge(1.0f, 0, 0, 10);  // basePosCtrlBridge(float X, float Y, float Theta, float Time)
+        int result = basePosCtrlBridge(1.0f, 0, 0, 10, e_AvoidMode.Normal);  // Make sure the robot moves forward about 1 m straightly and will stop if any obstacle is detected.
 
-        if ( result>e_rtn.Initial) {
+        if ( result > e_rtn.Initial) {
             ctrlNeckJointBridge(0, 2, (float) Math.toRadians(50), 2);
         }
 
@@ -1686,6 +1668,37 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return sendCommand(cmdBytesToHex(CmdID, targetPose));
     }
 
+    /**
+     * Request Battery Information
+     *
+     */
+    public void requestBatteryInfo(boolean ACFlag, int voltage) throws RemoteException {
+        byte[] CmdData;
+        double TimeStamp = SensorStatus[e_Status.TimeStamp] / 1000.0;
+
+        if (TimeStamp > 0) {
+            // BatteryInfo
+            if (ACFlag) voltage = 19000; //adapter
+            if (Math.abs(voltage - preVoltage) >= BatteryThreshold){ //Thershold = 100mV
+                preVoltage = voltage;
+                Log.i(TAG, String.format("Battery status: %b", ACFlag));
+                Log.i(TAG, String.format("Battery voltage = %d mV", voltage));
+
+                byte ac_flag;
+                if(ACFlag) ac_flag = 0x01; else ac_flag = 0x00;
+                byte type = 0x00;
+                int voltageLow = voltage&0xff; //low byte
+                int voltageHigh = voltage>>8; //high byte
+
+                CmdData = new byte[]{ac_flag, type, (byte)voltageLow, (byte)voltageHigh};
+                try {
+                    directSendBridge(e_CmdID.RequestBatteryInfo, CmdData.length, CmdData);
+                } catch (RemoteException e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+    }
 
     /**
      * The following APIs are defined as the utilities and basic functions
@@ -1743,7 +1756,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 }
 
                 // To check if the Drop IR sensor triggered is false alarm.
-                if ( status == e_rtn.FailDropIR_Lifted || status== e_rtn.FailDropIR_LR70 || status == e_rtn.FailDropIR_R70 || status == e_rtn.FailDropIR_L70 ) {
+                if ( status == e_rtn.FailDropIR_Lifted || status== e_rtn.FailDropIR_LR70 || status == e_rtn.FailDropIR_R70 || status == e_rtn.FailDropIR_L70 || status == e_rtn.FailDropIR_L45 || status == e_rtn.FailDropIR_R45 || status == e_rtn.FailDropIR_LR45 ) {
                     int OldDropIRFlag = SensorStatus[e_Status.DropIRFlag];
                     Thread.sleep(100);  // Since the update rate of drop IR sensors is 50 msec, so delay 100 msec and retrieve the status again for double confirm
                     Log.i(TAG, String.format("checkLocomotionStatus: status = %d, OldDropIRFlag = %d, NewDropIRFlag (100 msec) = %d", status, OldDropIRFlag, SensorStatus[e_Status.DropIRFlag]));
@@ -1783,6 +1796,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     status = e_rtn.FailDropIR_R70;
                 } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
                     status = e_rtn.FailDropIR_L70;
+                } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R45)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L45)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_RegionB)>0 ) {
+                    status = e_rtn.FailDropIR_LR45;     // Both Drop_L45 and Drop_R45 are detected.
+                } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R45)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_RegionB)>0 ) {
+                    status = e_rtn.FailDropIR_R45;
+                } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L45)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_RegionB)>0) {
+                    status = e_rtn.FailDropIR_L45;
                 } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_R) > 0) {
                     status = e_rtn.OverCurrent_Wheel_R;
                 } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_L) > 0) {
@@ -1804,7 +1823,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 }
 
                 // To check if the Drop IR sensor triggered is false alarm.
-                if ( status == e_rtn.FailDropIR_Lifted || status== e_rtn.FailDropIR_LR70 || status == e_rtn.FailDropIR_R70 || status == e_rtn.FailDropIR_L70 ) {
+                if ( status == e_rtn.FailDropIR_Lifted || status== e_rtn.FailDropIR_LR70 || status == e_rtn.FailDropIR_R70 || status == e_rtn.FailDropIR_L70 || status == e_rtn.FailDropIR_L45 || status == e_rtn.FailDropIR_R45 || status == e_rtn.FailDropIR_LR45 ) {
                     int OldDropIRFlag = SensorStatus[e_Status.DropIRFlag];
                     Thread.sleep(100);  // Since the update rate of drop IR sensors is 50 msec, so delay 100 msec and retrieve the status again for double confirm
                     Log.i(TAG, String.format("checkLocomotionStatus: status = %d, OldDropIRFlag = %d, NewDropIRFlag (100 msec) = %d", status, OldDropIRFlag, SensorStatus[e_Status.DropIRFlag]));
@@ -1927,6 +1946,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     status = e_rtn.FailDropIR_R70;
                 } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
                     status = e_rtn.FailDropIR_L70;
+                } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R45)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L45)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_RegionB)>0 ) {
+                    status = e_rtn.FailDropIR_LR45;     // Both Drop_L45 and Drop_R45 are detected.
+                } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R45)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_RegionB)>0 ) {
+                    status = e_rtn.FailDropIR_R45;
+                } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L45)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_RegionB)>0) {
+                    status = e_rtn.FailDropIR_L45;
                 } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_R) > 0) {
                     status = e_rtn.OverCurrent_Wheel_R;
                 } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_L) > 0) {
@@ -1948,6 +1973,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 }
                 Log.i(TAG, String.format("Loco. Status(Status, index) = (%d, %d)", SensorStatus[e_Status.BaseStatus], bufIndex));
             } while ((bufIndex > 5) && (status >= e_rtn.Initial) && (SensorStatus[e_Status.BaseStatus] & e_Base.Busy) > 0);
+
         if ((SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0) {
             status = e_rtn.Avoidance;
         } else if ((SensorStatus[e_Status.BaseStatus] & e_Base.AntiDrop) > 0) {
@@ -1985,8 +2011,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 }
 
                 // Check if State = finish, error, error_B60, Abort
-                if (!docking_StatusBusy) {    // If the docking stop is pressed, the status will become false.
-                    Log.i(TAG, "docking_StatusBusy is false!");
+                if ( DataScienceDetectionStatus < e_BumpingStatus.Nothing ) {
+                    Log.i(TAG, "checkDockingStatus (goBackDockingStation) -> Bumping!");
+                    State  = (short) ( (e_rtn.Trapping+1) - DataScienceDetectionStatus );
+                    break;
+                } else if ( !docking_StatusBusy ) {    // If the docking stop is pressed, the status will become false.
+                    Log.i(TAG, "docking_StatusBusy is false! (Someone terminated the docking process!)");
                     State = e_rtn.FailDocking_Terminate;  // This error code should be modified.
                     break;
                 } else if (SampleCount > timeout_goBackDocking) {
@@ -2179,7 +2209,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         try {
             Thread.sleep(2000);
             if (sendCommand(MoveToSize(Volume)) > 0) {                  // Move backward about -0.095 m
-                sendCommand(relMoveTo(Volume, Index, targetPose, e_AvoidMode.ByPass));   // Disable the obstacle avoidance for preventing from interfereing the backward movement.
+                sendCommand(relMoveTo(Volume, Index, targetPose, e_AvoidMode.ByPass));   // Disable the obstacle avoidance for preventing from interfering the backward movement.
             }
             Thread.sleep(1000);
             if((SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60) > 0){
@@ -2214,6 +2244,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     private void clearWheelProtectionFlag(){
         DataScienceDetectionStatus = e_BumpingStatus.Nothing;
+
         if((SensorStatus[e_Status.CurrentFlag] & 0xCC) > 0){
             int CmdSize = 10;
             int CmdID = e_CmdID.Vendor;
@@ -2299,32 +2330,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return new String(hexChars);
     }
 
-    private String bytesToHex(byte[] bytes) {
-        char[] hexChars = new char[bytes.length * 2];
-        for ( int j = 0; j < bytes.length; j++ ) {
-            int v = bytes[j] & 0xFF;
-            hexChars[j * 2] = hexArray[v >>> 4];
-            hexChars[j * 2 + 1] = hexArray[v & 0x0F];
-        }
-        return new String(hexChars);
-    }
-
-    private byte[] CheckSum(String CommandPacket) {
-        int Value = 0;
-        for(int i = 0; i < CommandPacket.length(); i+=2)
-            Value ^= hexStringToByteArray(CommandPacket.substring(i, i+2))[0];
-        return ByteBuffer.allocate(4).putInt(Value).array();
-    }
-
-    private byte[] hexStringToByteArray(String s) {
-        int len = s.length();
-        byte[] data = new byte[len / 2];
-        for (int i = 0; i < len; i += 2) {
-            data[i / 2] = (byte) ((Character.digit(s.charAt(i), 16) << 4)
-                    + Character.digit(s.charAt(i+1), 16));
-        }
-        return data;
-    }
 
     /**
      * aa55 + LengthByte + (CmdID + CmdSize + CmdData) + CheckSum, where CheckSum = bytesToHex( XOR(textCommandPacket) ).substring(6, 8)
@@ -2333,11 +2338,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return e_rtn
      */
     private int sendCommand(String CmdPacket) {
-        String LengthByte = bytesToHex( (ByteBuffer.allocate(4).putInt(CmdPacket.length()/2).array()) ).substring(6, 8);    // Only take the last two byte, that is, 0xFFFFFFFF -> 0xFF
+        String LengthByte = mMotionUtil.bytesToHex( (ByteBuffer.allocate(4).putInt(CmdPacket.length()/2).array()) ).substring(6, 8);    // Only take the last two byte, that is, 0xFFFFFFFF -> 0xFF
         String textCommandPacket = LengthByte + CmdPacket;
-        String sendCommandPacket = "aa55" + textCommandPacket + bytesToHex( CheckSum(textCommandPacket) ).substring(6, 8);
+        String sendCommandPacket = "aa55" + textCommandPacket + mMotionUtil.bytesToHex( mMotionUtil.CheckSum(textCommandPacket) ).substring(6, 8);
         try {
-            motionAPIRobotControlManager.writeCommand(hexStringToByteArray(sendCommandPacket));
+            motionAPIRobotControlManager.writeCommand(mMotionUtil.hexStringToByteArray(sendCommandPacket));
             Log.d(TAG, "--sendCommand()--> Success: " + sendCommandPacket);
             return e_rtn.Pass;
         } catch(Exception e) {
@@ -2559,53 +2564,5 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 mSensorData[e_Sensor.Sonar_FL], mSensorData[e_Sensor.Sonar_FC], mSensorData[e_Sensor.Sonar_FR], mSensorData[e_Sensor.Sonar_Left], mSensorData[e_Sensor.Sonar_Right],
                 mFirmwareInfo[e_MCUIndex.Firmware0], mFirmwareInfo[e_MCUIndex.Firmware1], mFirmwareInfo[e_MCUIndex.Firmware2], mFirmwareInfo[e_MCUIndex.Firmware3], mFirmwareInfo[e_MCUIndex.Limit0], mFirmwareInfo[e_MCUIndex.Limit1], mFirmwareInfo[e_MCUIndex.Limit2], mFirmwareInfo[e_MCUIndex.Limit3], mFirmwareInfo[e_MCUIndex.Limit4], mFirmwareInfo[e_MCUIndex.Limit5], mFirmwareInfo[e_MCUIndex.Offset0], mFirmwareInfo[e_MCUIndex.Offset1], mFirmwareInfo[e_MCUIndex.Offset2], mFirmwareInfo[e_MCUIndex.Offset3], mFirmwareInfo[e_MCUIndex.PID0], mFirmwareInfo[e_MCUIndex.PID1], mFirmwareInfo[e_MCUIndex.PID2], mFirmwareInfo[e_MCUIndex.PID3],
                 mFirmwareInfo[e_MCUIndex.PID4], mFirmwareInfo[e_MCUIndex.PID5], mFirmwareInfo[e_MCUIndex.PID6], mFirmwareInfo[e_MCUIndex.PID7], mFirmwareInfo[e_MCUIndex.DropIRInfo]));
-    }
-
-    /**
-     * Request Battery & DropIR Type Information
-     *
-     */
-    public void requestHardwareInfo(boolean ACFlag, int voltage) throws RemoteException {
-        byte[] CmdData;
-        double TimeStamp = SensorStatus[e_Status.TimeStamp] / 1000.0;
-
-        if (TimeStamp > 0) {
-            // BatteryInfo
-            if (ACFlag) voltage = 19000; //adapter
-            if (Math.abs(voltage - preVoltage) >= BatteryThreshold){ //Thershold = 100mV
-                preVoltage = voltage;
-                Log.i(TAG, String.format("Battery status: %b", ACFlag));
-                Log.i(TAG, String.format("Battery voltage = %d mV", voltage));
-
-                byte ac_flag;
-                if(ACFlag) ac_flag = 0x01; else ac_flag = 0x00;
-                byte type = 0x00;
-                int voltageLow = voltage&0xff; //low byte
-                int voltageHigh = voltage>>8; //high byte
-
-                CmdData = new byte[]{ac_flag, type, (byte)voltageLow, (byte)voltageHigh};
-                try {
-                    directSendBridge(e_CmdID.RequestBatteryInfo, CmdData.length, CmdData);
-                } catch (RemoteException e) {
-                    e.printStackTrace();
-                }
-            }
-
-            // DropIRInfo
-            while((mFirmwareInfo[e_MCUIndex.DropIRInfo] & 1<<5) == 0 && DropIRflag==0) { // 1<<5: receive checking flag
-                CmdData = new byte[]{0x04, 0x00}; // 0x04: Require DropIR Type
-                try {
-                    directSendBridge(e_CmdID.RequestExtraInfo, CmdData.length, CmdData);
-                } catch (RemoteException e) {
-                    e.printStackTrace();
-                }
-                Log.i(TAG, String.format("Keep request DropIRInfo"));
-                if ((mFirmwareInfo[e_MCUIndex.DropIRInfo] & 1<<5) != 0) break;
-                if (mFirmwareInfo[e_MCUIndex.DropIRInfo] == 63)  DropIRflag = e_DropIR.DropIR_VL53L0;   //
-                else if (mFirmwareInfo[e_MCUIndex.DropIRInfo] == 32)  DropIRflag = e_DropIR.DropIR_VL6180;
-                Log.i(TAG, String.format("DropIRInfo = %d", mFirmwareInfo[e_MCUIndex.DropIRInfo]));
-            }
-
-        }
     }
 }

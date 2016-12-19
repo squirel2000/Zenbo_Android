@@ -1850,22 +1850,24 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private void getRobotLocation(List<Path2D> arrayList, int index){
         int bufIndex = SensorStatus[e_Status.BaseStatus] >> 5; // The 5th~7th bits indicate the index of the buffer in MCU
         int runIndex = index - bufIndex; // executed command index in MCU
-        if(arrayList.get(runIndex).submapID != arrayList.get(runIndex - 1).submapID) {
-            // To do
-            map_session = arrayList.get(runIndex).sessionID;
-            map_submap = arrayList.get(runIndex).submapID;
-            Intent intent = new Intent("com.asus.robot.motionservice.action.SUBMAP_CHANGED");
-            intent.putExtra("map_session", map_session);
-            intent.putExtra("map_submap", map_submap);
-            getContext().sendBroadcast(intent);
-            Log.i(TAG,String.format("checkLocomotionBuffer: Robot pass through the door from %d_%d.bmp to %d_%d.bmp", arrayList.get(runIndex - 1).sessionID ,arrayList.get(runIndex - 1).submapID, arrayList.get(runIndex).sessionID, arrayList.get(runIndex).submapID));
+        if(runIndex > 0){
+            if(arrayList.get(runIndex).submapID != arrayList.get(runIndex - 1).submapID) {
+                // To do
+                map_session = arrayList.get(runIndex).sessionID;
+                map_submap = arrayList.get(runIndex).submapID;
+                Intent intent = new Intent("com.asus.robot.motionservice.action.SUBMAP_CHANGED");
+                intent.putExtra("map_session", map_session);
+                intent.putExtra("map_submap", map_submap);
+                getContext().sendBroadcast(intent);
+                Log.i(TAG,String.format("checkLocomotionBuffer: Robot pass through the door from %d_%d.bmp to %d_%d.bmp", arrayList.get(runIndex - 1).sessionID ,arrayList.get(runIndex - 1).submapID, arrayList.get(runIndex).sessionID, arrayList.get(runIndex).submapID));
+            }
         }
     }
 
     private void getRobotLocation(List<Path2D> arrayList){
         int bufIndex = SensorStatus[e_Status.BaseStatus] >> 5; // The 5th~7th bits indicate the index of the buffer in MCU
         int volume = arrayList.size();
-        if(volume - bufIndex > 0){
+        if(volume - bufIndex > 0 && bufIndex > 0){
             if(arrayList.get(volume - bufIndex).submapID != arrayList.get(volume - bufIndex - 1).submapID){
                 if(map_submap != arrayList.get(volume - bufIndex).submapID) {
                     // To do

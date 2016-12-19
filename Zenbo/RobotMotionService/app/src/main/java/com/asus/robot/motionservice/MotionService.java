@@ -1995,7 +1995,7 @@ public class MotionService extends Service implements SensorEventListener {
             Log.d(TAG, "dbUnlockBaseWheel()");
 
     }
-
+	 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
 

@@ -85,7 +85,6 @@ jint Java_com_asus_control_MotionAPI_NativeReloadMapFile
 //
 //}
 
-
 jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFromAToB2
         (JNIEnv *env, jobject thiz, jintArray init, jintArray target, jstring FilePath) {
     static int FailMap = -4452, ResetStartPoint = 123456789, ResetEndPoint = -123456789, StartPointOutOfMap = -135792468, EndPointOutOfMap = 135792468;

@@ -136,7 +136,7 @@ interface MotionInterface {
       *  Return base wheel lock status. If return true, Base Wheel is locked and vice versa.
       */
      boolean getBaseWheelLockStatus();
-      
+
      /**
       *  Setup absMoveTo API environment.
       *  true: Take the current coordinate as the reference coordinate for performing the motion based on this dummy coordinate 

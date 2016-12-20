@@ -245,7 +245,8 @@ public class MotionService extends Service implements SensorEventListener {
                 Log.i(TAG, String.format("End -- remoteCtrlBase(int dir) dir: %d ACFlag: %b", dir, ACFlag));
                 int returnValue = mMotionAPI.remoteCtrlBaseBridge(dir);
                 dbLockBaseWheel();  
-                Log.i(TAG, "remoteCtrlBase - dbLockBaseWheel()"); 
+                Log.i(TAG, "remoteCtrlBase - dbLockBaseWheel()");
+                Log.i(TAG, String.format("remoteCtrlBase returnValue = %d", returnValue));
                 return returnValue;
             }
 
@@ -1249,7 +1250,9 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int remoteCtrlBase(int dir, int AvoidMode) throws RemoteException {
-                return mMotionAPI.remoteCtrlBaseBridge(dir, AvoidMode);
+                int result = mMotionAPI.remoteCtrlBaseBridge(dir, AvoidMode);
+                Log.i(TAG, String.format("remoteCtrlBase returnValue = %d", result));
+                return result;
             }
 
             /**

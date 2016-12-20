@@ -42,6 +42,7 @@ public class Setting_Frag extends Fragment {
     private View mSettingView;
     private MotionControl mControlInterface;
     ControlActivity activity = new ControlActivity();
+    BumpDetection mBumpDetection = new BumpDetection();
 
     public Setting_Frag() {
         // Required empty public constructor
@@ -204,7 +205,7 @@ public class Setting_Frag extends Fragment {
                 public void run() {
                     try {
                         float MaxBaseVel = Float.parseFloat(mEdt_MaxBaseVel.getText().toString());
-                        msgs = String.format("Seb Base Velocity (%.3f)", MaxBaseVel);
+                        msgs = String.format("Set Base Velocity (%.3f)", MaxBaseVel);
                         activity.runOnUiThread(updateThread);
                         mControlInterface.setBaseVelocity(MaxBaseVel);
                     } catch (RemoteException e) {
@@ -276,7 +277,11 @@ public class Setting_Frag extends Fragment {
 
                 // clear the previous logcat and then write the new one to the file
                 try {
+                    if (bCBBump) {
+                        Runtime.getRuntime().exec( "logcat -v time -f " + logFile_Motion + " *:S BumpDetection:I");
+                    } else {
                     Runtime.getRuntime().exec( "logcat -v time -f " + logFile_Motion + " *:S MotionAPI:I SensorManager:I");
+                    }
                 } catch ( IOException e ) {
                     e.printStackTrace();
                 }
@@ -288,6 +293,7 @@ public class Setting_Frag extends Fragment {
             }
         }
     };
+
 
     /* Checks if external storage is available for read and write */
     public boolean isExternalStorageWritable() {
@@ -308,12 +314,18 @@ public class Setting_Frag extends Fragment {
         return false;
     }
 
-    private static boolean bCBStatus = false, bCBSonar = false, bCBDropIR = false, bCBOdometry = false;
+    private static boolean bCBBump = false, bCBStatus = false, bCBSonar = false, bCBDropIR = false, bCBOdometry = false;
     private CompoundButton.OnCheckedChangeListener CheckboxListener = new CompoundButton.OnCheckedChangeListener() {
         @Override
         public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
             switch (buttonView.getId()) {
+                case R.id.cbBump:
+                    bCBBump = isChecked;
+                    break;
                 case R.id.cbAll:
+                    if ( bCBBump ) {
+                        mBumpDetection.switchBumpInfo( isChecked );
+                    } else {
                     if ( isChecked ) {
                         bCBStatus = bCBSonar = bCBDropIR = bCBOdometry = true;
                         mCBStatus.setChecked(true);
@@ -326,6 +338,7 @@ public class Setting_Frag extends Fragment {
                         mCBSonar.setChecked(false);
                         mCBDropIR.setChecked(false);
                         mCBOdometry.setChecked(false);
+                    }
                     }
                     break;
                 case R.id.cbStatus:
@@ -573,7 +586,7 @@ public class Setting_Frag extends Fragment {
     private Button mBtnSetPara;
     // Save Logs
     EditText mEdtLogRate;
-    CheckBox mCBAll, mCBStatus, mCBSonar, mCBDropIR, mCBOdometry;
+    CheckBox mCBBump, mCBAll, mCBStatus, mCBSonar, mCBDropIR, mCBOdometry;
     ImageButton mBtnClear, mBtnSaveLogs;
     // Set task velocity and omega
     EditText mEdtTaskVel, mEdtTaskOmega, mEdtTaskTime;
@@ -617,6 +630,7 @@ public class Setting_Frag extends Fragment {
         mBtnSetOdometry = (Button) mSettingView.findViewById(R.id.btnSetOdometry);
 
         // Save Log
+        mCBBump = (CheckBox) mSettingView.findViewById(R.id.cbBump);
         mEdtLogRate = (EditText) mSettingView.findViewById(R.id.edtLogRate);
         mBtnClear = (ImageButton) mSettingView.findViewById(R.id.btnClear);
         mCBAll = (CheckBox) mSettingView.findViewById(R.id.cbAll);
@@ -663,6 +677,7 @@ public class Setting_Frag extends Fragment {
         mBtnSetOdometry.setOnClickListener(btnSetOdometryOnClick);
 
         // Save Logs
+        mCBBump.setOnCheckedChangeListener(CheckboxListener);
         mCBAll.setOnCheckedChangeListener(CheckboxListener);
         mCBStatus.setOnCheckedChangeListener(CheckboxListener);
         mCBSonar.setOnCheckedChangeListener(CheckboxListener);

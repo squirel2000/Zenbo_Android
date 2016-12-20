@@ -13,7 +13,6 @@
 #include <fstream>
 #include <sstream>
 #include <memory.h>
-
 #include "include/PathFinding.h"
 #include "include/Initialization.h"
 #include "include/DebugMessage.h"
@@ -68,8 +67,9 @@ bool operator<(const node & a, const node & b) {
 int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
     // if dir==8
 #define dir 8	// number of possible directions to go at any position
-    int xStart = initPose[0], yStart = initPose[1], thetaStart = initPose[2]/1000;
-    int xFinish = targetPose[0], yFinish = targetPose[1], thetaFinish = targetPose[2]/1000;
+    int xStart = initPose[0], yStart = initPose[1];
+    int xFinish = targetPose[0], yFinish = targetPose[1];
+    float thetaStart = (float)initPose[2]/1000, thetaFinish = (float)targetPose[2]/1000;
     int dx[dir] = {1, 1, 0, -1, -1, -1, 0, 1};
     int dy[dir] = {0, 1, 1, 1, 0, -1, -1, -1};
     std::priority_queue<node> pq[2]; // list of open (not-yet-tried) nodes
@@ -162,6 +162,9 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
             result[0] = ResetEndPoint;
             return result;
         }else {
+            result[0] = 0;
+            result[1] = 0;
+            result[2] = 0;
             if (x == xFinish && y == yFinish) {
                 // Extract the path from finish to start by following the directions
                 std::string path = "";
@@ -200,37 +203,39 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
                 Route.relPathPt[0][seg - 1] = xFinish - xStart; // distance relative to start point
                 Route.relPathPt[1][seg - 1] = yFinish - yStart;
                 Route.sizeSeg = seg;
-                LOGI("NativeGoFromAToB: seg: %d",seg);
                 // calculate startPose.theta
-                int delta_x_start = xStart - (Route.relPathPt[0][0] + xStart);
-                int delta_y_start = yStart - (Route.relPathPt[1][0] + yStart);
+                int delta_x_start = (Route.relPathPt[0][0] + xStart) - xStart;
+                int delta_y_start = (Route.relPathPt[1][0] + yStart) - yStart;
                 float angle_start = atan2(delta_y_start, delta_x_start);
+                //if(thetaStart < 0) thetaStart = thetaStart + 2*M_PI;
+                //LOGI("angle_start: %3.3f, thetaStart: %3.3f", angle_start, (float)thetaStart);
+                //LOGI("abs(angle_start - thetaStart): %3.3f", (float)(fabs(angle_start - thetaStart)));
                 if (cos(thetaStart) == 0){
                     if(delta_y_start == 0){ // slope = 0
-                        delta_x_start = xStart - (Route.relPathPt[0][1] + xStart);
-                        delta_y_start = yStart - (Route.relPathPt[1][1] + yStart);
+                        delta_x_start = (Route.relPathPt[0][1] + xStart) - xStart;
+                        delta_y_start = (Route.relPathPt[1][1] + yStart) - yStart;
                     }
                 }else if(cos(thetaStart) == 1 || cos(thetaStart) == -1){
                     if(delta_x_start == 0){
-                        delta_x_start = xStart - (Route.relPathPt[0][1] + xStart);
-                        delta_y_start = yStart - (Route.relPathPt[1][1] + yStart);
+                        delta_x_start = (Route.relPathPt[0][1] + xStart) - xStart;
+                        delta_y_start = (Route.relPathPt[1][1] + yStart) - yStart;
                     }
-                }else if(tan(angle_start)*tan(thetaStart) == -1){
-                     delta_x_start = xStart - (Route.relPathPt[0][1] + xStart);
-                     delta_y_start = yStart - (Route.relPathPt[1][1] + yStart);
+                }else if(fabs(angle_start - thetaStart) <= 1.1*M_PI_2){
+                    delta_x_start = (Route.relPathPt[0][1] + xStart) - xStart;
+                    delta_y_start = (Route.relPathPt[1][1] + yStart) - yStart;
                 }
                 angle_start = atan2(delta_y_start, delta_x_start);
-                if(angle_start < 0) angle_start = angle_start + 2*M_PI;
+                //if(angle_start < 0) angle_start = angle_start + 2*M_PI;
                 //if(angle_start >= 2*M_PI) angle_start = angle_start - 2*M_PI;
-                LOGI("x: %d, y: %d, angle_start: %3.3f", delta_x_start, delta_y_start,angle_start);
+                LOGI("x: %d, y: %d, angle_start: %3.3f", delta_x_start, delta_y_start, angle_start);
                 //if(abs(abs(angle_start - thetaStart) - M_PI_2) < 5*M_PI/180) result[1] = 1;
-                if(thetaStart < 0) thetaStart = thetaStart + 2*M_PI;
-                if(abs(angle_start - thetaStart) < M_PI_2) result[1] = 1;
+                if(fabs(angle_start - thetaStart) > M_PI_2) result[1] = 1;
                 else result[1] = -1;
                 // calculate targetPose.theta
                 int delta_x_target = xFinish - (Route.relPathPt[0][seg - 2] + xStart);
                 int delta_y_target = yFinish - (Route.relPathPt[1][seg - 2] + yStart);
                 float angle_target = atan2(delta_y_target, delta_x_target);
+                //if(thetaFinish < 0) thetaFinish = thetaFinish + 2*M_PI;
                 if (cos(thetaFinish) == 0){
                     if(delta_y_target == 0){
                         delta_x_target = xFinish - (Route.relPathPt[0][seg - 3] + xStart);
@@ -241,17 +246,16 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
                         delta_x_target = xFinish - (Route.relPathPt[0][seg - 3] + xStart);
                         delta_y_target = yFinish - (Route.relPathPt[1][seg - 3] + yStart);
                     }
-                }else if(tan(angle_target)*tan(thetaFinish) == -1){
+                }else if(fabs(angle_target - thetaFinish) >= 1.1*M_PI_2){
                     delta_x_target = xFinish - (Route.relPathPt[0][seg - 3] + xStart);
                     delta_y_target = yFinish - (Route.relPathPt[1][seg - 3] + yStart);
                 }
                 angle_target = atan2(delta_y_target, delta_x_target);
-                if(angle_target < 0) angle_target = angle_target + 2*M_PI;
+                //if(angle_target < 0) angle_target = angle_target + 2*M_PI;
                 //if(angle_target >= 2*M_PI) angle_target = angle_target - 2*M_PI;
                 LOGI("x: %d, y: %d, angle_target: %3.3f", delta_x_target, delta_y_target,angle_target);
                 //if(abs(abs(angle_target - thetaFinish) - M_PI_2) < 5*M_PI/180) result[2] = 1;
-                if(thetaFinish < 0) thetaFinish = thetaFinish + 2*M_PI;
-                if(abs(angle_target - thetaFinish) < M_PI_2) result[2] = 1;
+                if(fabs(angle_target - thetaFinish) < M_PI_2) result[2] = 1;
                 else result[2] = -1;
                 // garbage collection
                 delete n0;

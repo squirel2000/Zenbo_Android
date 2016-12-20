@@ -98,9 +98,6 @@ public class AstarPathPlanning {
 
     public void setUriList(ArrayList<Uri> uri){
         UriList.clear();
-        for(int i = 0; i < uri.size(); i++){
-            Log.i(TAG,String.format("uri[%d]: %s", i, uri.get(i)));
-        }
         UriList = uri;
         for(int i = 0; i < UriList.size(); i++){
             Log.i(TAG,String.format("UriList[%d]: %s", i, UriList.get(i)));
@@ -127,6 +124,7 @@ public class AstarPathPlanning {
         int result = e_rtn.Initial;
         RelSegPath.clear();
         Log.i(TAG,String.format("calculatePathFromAToB"));
+
         if (start.x < 0 || start.y < 0)             result = e_rtn.StartPointOutOfMap;
         else if (target.x < 0 || target.y < 0)      result = e_rtn.EndPointOutOfMap;
         else if ( SessionA.ID != SessionB.ID )      result = -200;      // Non-sense for path finding but not define yet.
@@ -148,17 +146,24 @@ public class AstarPathPlanning {
             mRobotMap.loadMapCreatedBySLAMService();
             List<Section> arrSection = PathSection2Section(mRobotMap.computePathSections(SessionA.ID, SubmapA.ID, Pose2D2Motion2DPose(start), SessionB.ID, SubmapB.ID, Pose2D2Motion2DPose(target)));
             for(int i = 0;i < arrSection.size(); i++){
-                Log.i(TAG,String.format("arrSection(%d): StartPose(%3.3f, %3.3f, %3.3f) and TargetPose(%3.3f, %3.3f, %3.3f)", i, arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
+                Log.i(TAG,String.format("CV DataStructure: StartPose: (%3.3f, %3.3f, %3.3f) and TargetPose: (%3.3f, %3.3f, %3.3f)", arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
                         , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
             }
             //Modified arrSection here
             arrSection = getCorrectedDoorOrientation(arrSection);
             if(arrSection == null) result = e_rtn.CheckDoorLabel;
-            else result = calculateRelSegPath(arrSection);
+            else {
+                for(int i = 0;i < arrSection.size(); i++){
+                    Log.i(TAG,String.format("SubmapID: %d, StartPose: %3.3f, %3.3f, %3.3f and TargetPose: %3.3f, %3.3f, %3.3f", arrSection.get(i).submap.ID, arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
+                            , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
+                }
+                result = calculateRelSegPath(arrSection);
+            }
         }
 
         return result;
     }
+
 
     private Motion2DPose Pose2D2Motion2DPose(Pose2D a){
         return new Motion2DPose(a.x, a.y, a.theta);
@@ -216,6 +221,7 @@ public class AstarPathPlanning {
         }
     }
 
+
 	
     /**
      * Plan the shortest route, in case the start and target points are located in different sub-maps, that is, mSection.size()>=2
@@ -254,7 +260,7 @@ public class AstarPathPlanning {
 
                 if ( result>e_rtn.Initial ) {  // Check if the paths are found
                     Pose2D relPose = Pose2D.sub(subTargetPosOuter, subStartPosInner);
-                    LocalSegPath.add(new Path2D(relPose.x, relPose.y, relPose.theta, e_AvoidMode.Corridor, mSection.get(index).session.ID, mSection.get(index + 1).submap.ID));    // Pass through the door only if ( index != mSection.size()-1 )
+                    LocalSegPath.add(new Path2D(relPose.x, relPose.y, relPose.theta, e_AvoidMode.Corridor, mSection.get(index).session.ID, mSection.get(index).submap.ID));    // Pass through the door only if ( index != mSection.size()-1 )
                 } else {
                     break;
                 }
@@ -271,7 +277,7 @@ public class AstarPathPlanning {
             // Log.i(TAG, String.format("subTargetPoseOuter (%.3f, %.3f, %.3f)", subTargetPosOuter.x, subTargetPosOuter.y, Math.toDegrees(subTargetPosOuter.theta)));
             for (int i=0; i<LocalSegPath.size(); i++) {
                 Path2D tempPath2D = transformCoordToBase(LocalSegPath.get(i), BasePose);
-                Log.i(TAG, String.format("SubmapID: %d, LocalSegPath: %.3f, %.3f, %.3f  -> %.3f, %.3f, %.3f, index: %d", LocalSegPath.get(i).submapID, LocalSegPath.get(i).x, LocalSegPath.get(i).y, Math.toDegrees(LocalSegPath.get(i).theta), tempPath2D.x, tempPath2D.y, Math.toDegrees(tempPath2D.theta), index));
+                Log.i(TAG, String.format("SubmapID: %d, LocalSegPath: %.3f, %.3f, %.3f  -> %.3f, %.3f, %.3f", LocalSegPath.get(i).submapID, LocalSegPath.get(i).x, LocalSegPath.get(i).y, Math.toDegrees(LocalSegPath.get(i).theta), tempPath2D.x, tempPath2D.y, Math.toDegrees(tempPath2D.theta)));
                 RelSegPath.add(tempPath2D);
             }
 
@@ -329,6 +335,7 @@ public class AstarPathPlanning {
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
         int[] gridPath = NativeGoFromAToB3(Start, Target, UriToMapTable(UriList, mSession, mSubmap));
 
+
         // Check the points if not in the map or in the obstacle
         if (gridPath == null) {
             Log.i(TAG, String.format("No route found from (%d, %d, %3.3f) to (%d, %d, %3.3f)!", Start[0], Start[1], mStart.theta, Target[0], Target[1], mTarget.theta));
@@ -361,221 +368,6 @@ public class AstarPathPlanning {
 //                }
         }
         return result;
-    }
-
-    private boolean checkBitmapExist(SubmapID mSubmap, SessionID mSession) throws IOException {
-
-        boolean result = true;
-        RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
-        mRobotMap.loadMapCreatedBySLAMService();
-        // check sessionID and submapID are smaller than last sessionID and submapID
-        if(mSession.ID > mRobotMap.getAllSessionIds().size() || mSubmap.ID > mRobotMap.getAllSubmapIds(mSession.ID).size()){
-            result = false;
-        }else{
-//            String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(mSession.ID) + "_" + Integer.toString(mSubmap.ID) + ".bmp";
-            String FilePath = Environment.getExternalStorageDirectory() + File.separator + Integer.toString(mSession.ID) + "_" + Integer.toString(mSubmap.ID) + ".bmp";
-            File file = new File(FilePath);
-            if(!file.exists()){
-                Log.i(TAG,String.format("map does not exist in sdcard!"));
-                Log.i(TAG,String.format("All Session: %d, All SubmapKey: %d", mRobotMap.getAllSessionIds().size()-1, mRobotMap.getAllSubmapIds(mRobotMap.getAllSessionIds().size()-1).size()));
-                Bitmap mBitmap = mRobotMap.getDilatedCorrectedOccupancyGrid(mSession.ID, mSubmap.ID);
-                result = saveBitmapToBMP(mBitmap, FilePath);
-            }
-        }
-        return result;
-    }
-
-    private boolean saveBitmapToBMP(Bitmap mBitmap, String FilePath) throws IOException {
-
-        if(mBitmap == null){
-            return false;
-        }
-
-        if(FilePath == null){
-            return false;
-        }
-
-        boolean isSaveSuccess = true;
-
-        //image size
-        int width = mBitmap.getWidth();
-        int height = mBitmap.getHeight();
-
-        //image dummy data size
-        //reason : the amount of bytes per image row must be a multiple of 4 (requirements of bmp format)
-        byte[] dummyBytesPerRow = null;
-        boolean hasDummy = false;
-        int rowWidthInBytes = BYTE_PER_PIXEL * width; //source image width * number of bytes to encode one pixel.
-        if(rowWidthInBytes%BMP_WIDTH_OF_TIMES>0){
-            hasDummy=true;
-            //the number of dummy bytes we need to add on each row
-            dummyBytesPerRow = new byte[(BMP_WIDTH_OF_TIMES-(rowWidthInBytes%BMP_WIDTH_OF_TIMES))];
-            //just fill an array with the dummy bytes we need to append at the end of each row
-            for(int i = 0; i < dummyBytesPerRow.length; i++){
-                dummyBytesPerRow[i] = (byte)0xFF;
-            }
-        }
-
-        //an array to receive the pixels from the source image
-        int[] pixels = new int[width * height];
-
-        //the number of bytes used in the file to store raw image data (excluding file headers)
-        int imageSize = (rowWidthInBytes+(hasDummy?dummyBytesPerRow.length:0)) * height;
-        //file headers size
-        int imageDataOffset = 0x36;
-
-        //final size of the file
-        int fileSize = imageSize + imageDataOffset;
-
-        //Android Bitmap Image Data
-        pixels = dumpBitmapInfo(mBitmap);
-//        orgBitmap.getPixels(pixels, 0, width, 0, 0, width, height);
-//        for(int i = 0; i< width*height;i++){
-//            Log.i(TAG,String.format("pixels[%d]: %d", i, pixels[i]));
-//            try {
-//                Thread.sleep(10);
-//            } catch (InterruptedException e) {
-//                e.printStackTrace();
-//            }
-//        }
-        //ByteArrayOutputStream baos = new ByteArrayOutputStream(fileSize);
-        ByteBuffer buffer = ByteBuffer.allocate(fileSize);
-
-        /**
-         * BITMAP FILE HEADER Write Start
-         **/
-        buffer.put((byte)0x42);
-        buffer.put((byte)0x4D);
-
-        //size
-        buffer.put(writeInt(fileSize));
-
-        //reserved
-        buffer.put(writeShort((short)0));
-        buffer.put(writeShort((short)0));
-
-        //image data start offset
-        buffer.put(writeInt(imageDataOffset));
-
-        /** BITMAP FILE HEADER Write End */
-
-        //*******************************************
-
-        /** BITMAP INFO HEADER Write Start */
-        //size
-        buffer.put(writeInt(0x28));
-
-        //width, height
-        //if we add 3 dummy bytes per row : it means we add a pixel (and the image width is modified.
-        buffer.put(writeInt(width+(hasDummy?(dummyBytesPerRow.length==3?1:0):0)));
-        buffer.put(writeInt(height));
-
-        //planes
-        buffer.put(writeShort((short)1));
-
-        //bit count
-        buffer.put(writeShort((short)24));
-
-        //bit compression
-        buffer.put(writeInt(0));
-
-        //image data size
-        buffer.put(writeInt(imageSize));
-
-        //horizontal resolution in pixels per meter
-        buffer.put(writeInt(0));
-
-        //vertical resolution in pixels per meter (unreliable)
-        buffer.put(writeInt(0));
-
-        buffer.put(writeInt(0));
-
-        buffer.put(writeInt(0));
-
-        /** BITMAP INFO HEADER Write End */
-
-        int row = height;
-        int col = width;
-        int startPosition = (row - 1) * col;
-        int endPosition = row * col;
-        while( row > 0 ){
-            for(int i = startPosition; i < endPosition; i++ ){
-                buffer.put((byte)(pixels[i] & 0x000000FF));
-                buffer.put((byte)((pixels[i] & 0x0000FF00) >> 8));
-                buffer.put((byte)((pixels[i] & 0x00FF0000) >> 16));
-            }
-            if(hasDummy){
-                buffer.put(dummyBytesPerRow);
-            }
-            row--;
-            endPosition = startPosition;
-            startPosition = startPosition - col;
-        }
-
-        FileOutputStream fos = new FileOutputStream(FilePath);
-        fos.write(buffer.array());
-        fos.close();
-
-        return isSaveSuccess;
-    }
-
-    /**
-     * Write integer to little-endian
-     * @param value
-     * @return
-     * @throws IOException
-     */
-    private static byte[] writeInt(int value) throws IOException {
-        byte[] b = new byte[4];
-
-        b[0] = (byte)(value & 0x000000FF);
-        b[1] = (byte)((value & 0x0000FF00) >> 8);
-        b[2] = (byte)((value & 0x00FF0000) >> 16);
-        b[3] = (byte)((value & 0xFF000000) >> 24);
-
-        return b;
-    }
-
-    /**
-     * Write short to little-endian byte array
-     * @param value
-     * @return
-     * @throws IOException
-     */
-    private static byte[] writeShort(short value) throws IOException {
-        byte[] b = new byte[2];
-
-        b[0] = (byte)(value & 0x00FF);
-        b[1] = (byte)((value & 0xFF00) >> 8);
-
-        return b;
-    }
-
-    private int[] dumpBitmapInfo(Bitmap bitmap){
-
-        Log.i(TAG,String.format("bitmap width: %d", bitmap.getWidth()));
-        Log.i(TAG,String.format("bitmap height: %d", bitmap.getHeight()));
-        Log.i(TAG,String.format("bitmap Config: %s", bitmap.getConfig()));
-        ByteBuffer buf = ByteBuffer.allocate(bitmap.getWidth()*bitmap.getHeight()*4);
-        bitmap.copyPixelsToBuffer(buf);
-        final int width = bitmap.getWidth();
-        final int height = bitmap.getHeight();
-        int[] rawData = new int[width*height];
-        int pixel_idx, index = 0;
-        int colorA, colorR, colorG, colorB;
-        byte[] bytes = buf.array();
-        for(int y = 0; y < height; y++){
-            for(int x = 0; x < width; x++){
-                pixel_idx = y*width + x;
-                colorB = (bytes[4 * pixel_idx] & 0xFF);
-                colorG = (bytes[4 * pixel_idx + 1] & 0xFF);
-                colorR = (bytes[4 * pixel_idx + 2] & 0xFF);
-                colorA = (bytes[4 * pixel_idx + 3] & 0xFF);
-                rawData[index] = colorA << 24 | colorR << 16 | colorG << 8 |colorB;
-                index++;
-            }
-        }
-        return rawData;
     }
 
     private int[][] UriToMapTable(ArrayList<Uri> UriList, SessionID mSessionID, SubmapID mSubmapID){

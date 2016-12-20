@@ -236,7 +236,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                         int y_abs = Route.relPathPt[1][i] + yStart;
                         Route.relPathPt[2][seg - 1] = 1;
                         int temp_x = 0, temp_y = 0, unit_pixel = 1;
-                        while (unit_pixel < 7 && i < seg - 1){
+                        while (unit_pixel < 5 && i < seg - 1){
                             if (x_abs + unit_pixel < n){
                                 if (map[x_abs + unit_pixel][y_abs] == 0){
                                     temp_x++;
@@ -354,7 +354,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                                     Mode_Tmp = 1;
                                 }
                                 k_End = 1.25*k;
-                                if (k_End >= delta_temp){
+                                if (k_End >= abs(delta_temp)){
                                     k_End = k;
                                     flag_EndCor = 1;
                                 }

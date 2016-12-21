@@ -2059,8 +2059,9 @@ public class MotionService extends Service implements SensorEventListener {
         if (mRobotAvoidanceManager != null) {
             RobotAvoidanceManagerStart = false;
             timerRobotAvoidanceManager.schedule(new RobotAvoidanceManagerTimerTask(), 0, 100);
+            Log.d(TAG_CV, "Init RobotAvoidanceManager success");
         }else {
-            Log.d(TAG_CV, "init RobotAvoidanceManager failed");
+            Log.d(TAG_CV, "Init RobotAvoidanceManager failed");
         }
     }
 
@@ -2074,11 +2075,13 @@ public class MotionService extends Service implements SensorEventListener {
                             if (RobotAvoidanceManagerStart == false) {
                                 mRobotAvoidanceManager.start();
                                 RobotAvoidanceManagerStart = true;
+                                Log.d(TAG_CV, "Start RobotAvoidanceManager");
                             }
                         }else {
                             if (RobotAvoidanceManagerStart == true) {
                                 mRobotAvoidanceManager.stop();
                                 RobotAvoidanceManagerStart = false;
+                                Log.d(TAG_CV, "Stop RobotAvoidanceManager");
                             }
                         }
                     }else {

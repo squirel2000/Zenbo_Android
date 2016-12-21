@@ -743,6 +743,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
         mAstarPathPlanning.setAstarPathPlanning(new SessionID(iSessionA), new SubmapID(iSubmapA), PoseA, new SessionID(iSessionB), new SubmapID(iSubmapB), PoseB);
         int result = e_rtn.Initial;
         LogOdometryOn = true;
+        // RobotAvoidanceManager, enable vision-based obstacle detection
+        cvRequest = true;
         while ( result == e_rtn.Initial || result == e_rtn.FailObstacle ) {
             result = mAstarPathPlanning.calculatePathFromAToB();
             if ( result>e_rtn.Initial ) {
@@ -799,6 +801,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
             }
         }
+        // RobotAvoidanceManager
+        cvRequest = false;
+        cvObstacle = null;
         Log.i(TAG, String.format("goFromAToBSubmap result: %d", result));
         Log.i(TAG, String.format("goFromAToBSubmap Odometry after action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
         LogOdometryOn = false;

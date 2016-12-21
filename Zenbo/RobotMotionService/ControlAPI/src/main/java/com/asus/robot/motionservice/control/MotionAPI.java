@@ -1364,9 +1364,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
         setMotorVelocityBridge(e_MotorNo.Wheel_R, new float[]{0.2f, 0.2f});
         switch (Mode) {
             case e_Docking.Mode_Back:
+                Log.i(TAG, "Start the goBackToDockingStation()" );
                 result = goBackToDockingStation();
                 break;
             case e_Docking.Mode_Away:
+                Log.i(TAG, "Start the goAwayDockingStation()" );
                 result = goAwayDockingStation();
                 break;
             case e_Docking.Mode_Stop:
@@ -1398,7 +1400,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         float mSonar_Rear, dist, GoOutDist = 1.0f;
         int result = e_rtn.Initial;
 
-        Log.i(TAG, "goBackToDockingStation()" );
         do {    // Near-field searching algorithm in MCU
             if ( count >= 1 ) {   //
                 result = e_rtn.FailDocking_3Times;
@@ -1443,7 +1444,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         // short backforth = 0x02;             // 0x01: go back to the charging station; 0x02: move forward; 0x03: stop
 
         // Theoretically, the position should be (ixB-ixA)*Math.cos(ithetaB)
-        Log.i(TAG, "goAwayDockingStation()" );
         ctrlNeckJointBridge(0, 2, 0, 2);
         int result = basePosCtrlBridge(1.0f, 0, 0, 10, e_AvoidMode.Normal);  // Make sure the robot moves forward about 1 m straightly and will stop if any obstacle is detected.
 
@@ -1725,8 +1725,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     status = e_rtn.FailDropIR_Lifted;     // All Drop_B60, Drop_L70 and Drop_R70 are detected.
                 } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
                     status = e_rtn.FailDropIR_LR70;     // Both Drop_L70 and Drop_R70 are detected.
-//            } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60)>0 ) {
-//                status = e_rtn.FailDropIR_B60;
+                } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60)>0 ) {
+                    status = e_rtn.FailDropIR_B60;
                 } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 ) {
                     status = e_rtn.FailDropIR_R70;
                 } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
@@ -1792,8 +1792,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     status = e_rtn.FailDropIR_Lifted;     // All Drop_B60, Drop_L70 and Drop_R70 are detected.
                 } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
                     status = e_rtn.FailDropIR_LR70;     // Both Drop_L70 and Drop_R70 are detected.
-//            } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60)>0 ) {
-//                status = e_rtn.FailDropIR_B60;
+                } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60)>0 ) {
+                    status = e_rtn.FailDropIR_B60;
                 } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 ) {
                     status = e_rtn.FailDropIR_R70;
                 } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
@@ -1944,8 +1944,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     status = e_rtn.FailDropIR_Lifted;     // All Drop_B60, Drop_L70 and Drop_R70 are detected.
                 } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
                     status = e_rtn.FailDropIR_LR70;     // Both Drop_L70 and Drop_R70 are detected.
-//            } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60)>0 ) {
-//                status = e_rtn.FailDropIR_B60;
+                } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60)>0 ) {
+                    status = e_rtn.FailDropIR_B60;
                 } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70)>0 ) {
                     status = e_rtn.FailDropIR_R70;
                 } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {

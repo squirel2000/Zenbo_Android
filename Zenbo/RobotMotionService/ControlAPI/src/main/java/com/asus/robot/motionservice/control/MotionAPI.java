@@ -1398,12 +1398,13 @@ public class MotionAPI extends Thread implements SensorEventListener {
         float mSonar_Rear, dist, GoOutDist = 1.0f;
         int result = e_rtn.Initial;
 
+        Log.i(TAG, "goBackToDockingStation()" );
         do {    // Near-field searching algorithm in MCU
             if ( count >= 1 ) {   //
                 result = e_rtn.FailDocking_3Times;
                 break;
             } else if ( sendCommand(cmdBytesToHex(e_CmdID.goToAwayDockingStation, new short[]{backforth, dir})) > e_rtn.Initial ) {
-                result = checkDockingStatus(backforth);
+                result = checkDockingStatus();
                 if ( result==e_Docking.moveForwardSearchAgain ) {       // moveForwardSearchAgain = 2
                     Log.i(TAG, String.format("moveForwardSearchAgain with count = %d, result = %d", count, result));
                     dist = 1.0f;                                        // Assume the receiving range can be extended to 1.0 meter
@@ -1412,8 +1413,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     count++;
                 } else if ( result==e_Docking.moveForwardALittleBit ) {     // moveforwardALittleBit = 9 and Abort = 15 ,  || result==e_Docking.Abort
                     mSonar_Rear = SensorData[e_Sensor.Sonar_Rear];
-                    dist = GoOutDist - mSonar_Rear;
-                    result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);            // Move forward a little bit
+                    dist = mMotionUtil.Bound(GoOutDist - mSonar_Rear, 0.05f, GoOutDist);    // Prevent from the robot moving backward, in case the sonar reading from Android is smaller than that from MCU.
+                    result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);                   // Move forward a little bit
                     Log.i(TAG, String.format("moveForwardALittleBit with Sonar_Rear = %.3f(m) and move forward dist. = %.3f(m), count = %d, result = %d", mSonar_Rear, dist, count, result));
                     if ( (SensorStatus[e_Status.DockingStatus] & e_Docking.SearchDir)>0 ) {   // Trigger the goBackDockingStation again, but the direction will be changed
                         dir = 1;        // CCW
@@ -1442,6 +1443,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         // short backforth = 0x02;             // 0x01: go back to the charging station; 0x02: move forward; 0x03: stop
 
         // Theoretically, the position should be (ixB-ixA)*Math.cos(ithetaB)
+        Log.i(TAG, "goAwayDockingStation()" );
         ctrlNeckJointBridge(0, 2, 0, 2);
         int result = basePosCtrlBridge(1.0f, 0, 0, 10, e_AvoidMode.Normal);  // Make sure the robot moves forward about 1 m straightly and will stop if any obstacle is detected.
 
@@ -1990,10 +1992,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
     /**
      * Check the status while docking to the station
      *
-     * @param backforth
      * @return
      */
-    private int checkDockingStatus(short backforth) {
+    private int checkDockingStatus() {
         short Status = 0, State, OldStatus = 0;
         int SampleCount = 0;
         int timeout_goBackDocking = (int) (180.0f * 1000.0f / time_Sleep);   // timeout = 60 sec
@@ -2039,12 +2040,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 }
             } catch (InterruptedException e) {
                 e.printStackTrace();
-                State = e_rtn.FailObstacle;
+                State = e_rtn.RemoteException;
                 break;
             }
         }
 
-        Log.i(TAG, String.format("Android DockgingStatus (Status, State) = %d (Hex), %d", Status, State));
+        Log.i(TAG, String.format("Android DockingStatus (Status, State) = %d (Hex), %d", Status, State));
         return State;
     }
 

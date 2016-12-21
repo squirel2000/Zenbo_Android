@@ -203,13 +203,17 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
                 Route.relPathPt[0][seg - 1] = xFinish - xStart; // distance relative to start point
                 Route.relPathPt[1][seg - 1] = yFinish - yStart;
                 Route.sizeSeg = seg;
+                LOGI("NativeGoFromAToB: seg: %d",seg);
                 // calculate startPose.theta
+                for(int i = 0; i < seg; i++){
+                    LOGI("Route.relPathPtX: %d, Route.relPathPtY: %d", Route.relPathPt[0][i], Route.relPathPt[1][i]);
+                }
                 int delta_x_start = (Route.relPathPt[0][0] + xStart) - xStart;
                 int delta_y_start = (Route.relPathPt[1][0] + yStart) - yStart;
                 float angle_start = atan2(delta_y_start, delta_x_start);
                 //if(thetaStart < 0) thetaStart = thetaStart + 2*M_PI;
-                //LOGI("angle_start: %3.3f, thetaStart: %3.3f", angle_start, (float)thetaStart);
-                //LOGI("abs(angle_start - thetaStart): %3.3f", (float)(fabs(angle_start - thetaStart)));
+                LOGI("angle_start: %3.3f, thetaStart: %3.3f", angle_start, (float)thetaStart);
+                LOGI("abs(angle_start - thetaStart): %3.3f", (float)(fabs(angle_start - thetaStart)));
                 if (cos(thetaStart) == 0){
                     if(delta_y_start == 0){ // slope = 0
                         delta_x_start = (Route.relPathPt[0][1] + xStart) - xStart;
@@ -236,6 +240,8 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
                 int delta_y_target = yFinish - (Route.relPathPt[1][seg - 2] + yStart);
                 float angle_target = atan2(delta_y_target, delta_x_target);
                 //if(thetaFinish < 0) thetaFinish = thetaFinish + 2*M_PI;
+                LOGI("angle_target: %3.3f, thetaFinish: %3.3f", angle_target, (float)thetaFinish);
+                LOGI("abs(angle_target - thetaFinish): %3.3f", (float)(fabs(angle_target - thetaFinish)));
                 if (cos(thetaFinish) == 0){
                     if(delta_y_target == 0){
                         delta_x_target = xFinish - (Route.relPathPt[0][seg - 3] + xStart);

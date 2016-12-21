@@ -66,8 +66,6 @@ interface MotionControl {
     int setMotorAccelerationBridge(in int MotorNo, in float[] CmdData);
     int setTaskSpaceVel(in float Vel, in float Omega, in float Time);
     String getVersionNO();
-    int setBaseTurningCoeff(in float size, in float cx, in float omega);
+    int setBaseTurningCoeff(in float velocity, in float omega);
     boolean enableDataScienceService(in boolean EnableSwitch);
-
-    int testPassingDoor(in float relX, in float relY, in float relTheta, in float time, in int AvoidMode);
  }

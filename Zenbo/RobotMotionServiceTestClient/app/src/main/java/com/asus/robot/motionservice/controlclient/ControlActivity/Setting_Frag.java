@@ -1,6 +1,7 @@
 package com.asus.robot.motionservice.controlclient.ControlActivity;
 
 
+import android.content.Context;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
@@ -8,6 +9,7 @@ import android.os.RemoteException;
 import android.support.v4.app.Fragment;
 import android.util.Log;
 import android.view.LayoutInflater;
+import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -18,10 +20,12 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.asus.robot.motionservice.aidl.MotionControl;
 import com.asus.robot.motionservice.controlclient.R;
 import com.asus.robot.motionservice.controlclient.constant.e_CmdID;
+import com.asus.robot.motionservice.controlclient.constant.e_MCUIndex;
 import com.asus.robot.motionservice.controlclient.constant.e_Sensor;
 import com.asus.robot.motionservice.controlclient.constant.e_Status;
 

@@ -39,7 +39,6 @@ import com.asus.robot.motionservice.control.Constant.e_rtn;
 import com.asus.robot.motionservice.control.Constant.e_MCUPara;
 import com.asus.robot.motionservice.control.Constant.e_DropIR;
 import com.asus.robot.motionservice.control.Constant.e_BumpingStatus;
-import com.asus.robotvisionmanager.RobotAvoidanceManager;
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -48,12 +47,11 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.concurrent.ThreadFactory;
 import java.util.List;
-
-import static java.lang.Math.max;
 
 //import java.io.BufferedReader;
 //import java.io.FileInputStream;
@@ -72,6 +70,7 @@ import static java.lang.Math.max;
  */
 public class MotionAPI extends Thread implements SensorEventListener {
     private final static String TAG = "MotionAPI";
+    private final static String TAG_CV = "MotionAPI_CV";
 
     static {
         System.loadLibrary("Asusdriver");
@@ -176,13 +175,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
     //     mParameterXML.getMotionParameter();
     // }
 
-    // visual-based obstacle detection
-    private final static String HC_TAG = "hc_tag";
-    private float[] v_obstacle = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
-    private float min_size_obstacle = 200.0f;
-    public boolean cv_request = false;
-    private RobotAvoidanceManager mRobotAvoidanceManager;
-
     // Data science
     public int DataScienceDetectionStatus = e_BumpingStatus.Nothing;
 	
@@ -195,6 +187,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private long timeStamp_Debug = 0;
     public int map_session = 0;
     public int map_submap = 0;
+
+    // RobotAvoidanceManager
+    public boolean cvRequest = false;
+    private float[] cvObstacle = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+    private float min_size_obstacle = 30.0f;
+
     /**
      *  Basic functions, including remoteCtrlNeck and remoteCtrlBase
      */
@@ -428,9 +426,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public int relMoveToBridge(float relX, float relY, float relTheta, int AvoidMode) throws RemoteException {
         int result = e_rtn.Initial;
         short Volume = 1, Index = 0;
-
-        // enable vision-based obstacle detection
-        cv_request = true;
+        // RobotAvoidanceManager, enable vision-based obstacle detection
+        cvRequest = true;
         // clear over current, temperature, and load flag
         clearWheelProtectionFlag();
         float[] targetPose = {relX, relY, relTheta};
@@ -452,49 +449,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
         } else {
             result = e_rtn.FailSendCmdSize;
         }
-        Log.i(TAG, String.format("relMoveToBridge Odometry after action(%.3f, %.3f, %.3f) and result: %d",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta]), result));
-        return result;
-    }
-
-    public int testPassingDoorBridge(float relX, float relY, float relTheta) throws RemoteException {
-        int result = e_rtn.Initial;
-        short Volume = 2;
-
-        // enable vision-based obstacle detection
-        cv_request = true;
-        // clear over current, temperature, and load flag
-        clearWheelProtectionFlag();
-
-        float dist = 0.8f;
-        float[][] targetPose = {{relX, relY, relTheta}, {relX + dist * (float)Math.cos(relTheta), relY + dist * (float)Math.sin(relTheta), relTheta}, {0.0f, 0.0f, 0.0f}};
-        short [] avoidance_mode = {1, 3, 1};
-        Log.i(TAG, String.format("relMoveToBridge Odometry before action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
-        if (sendCommand(MoveToSize(Volume)) > 0) {
-            for(short index = 0; index < Volume; index++) {
-                Log.i(TAG, String.format("relMoveToBridge: %.3f, %.3f, %.3f", targetPose[index][0], targetPose[index][1], targetPose[index][2]));
-                if (sendCommand(relMoveTo(Volume, index, targetPose[index], avoidance_mode[index])) > 0) {
-                } else {
-                    result = e_rtn.FailSendCmdData;
-                }
-            }
-        } else {
-            result = e_rtn.FailSendCmdSize;
-        }
-
-        result = checkLocomotionStatus();
-        if (result == e_rtn.FailObstacle) {
-            // Not declare yet
-        } else if (DropIRflag == e_DropIR.DropIR_VL53L0) {
-            if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70 || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
-                result = recoverFromAntiDrop(result);
-            }
-        } else if (DropIRflag == e_DropIR.DropIR_VL6180) {
-            if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70) {
-                result = recoverFromAntiDrop(result);
-            }
-        } else if (result == e_rtn.Bumping) {
-            result = recoverFromBumping(result);
-        }
+        // RobotAvoidanceManager
+        cvRequest = false;
+        cvObstacle = null;
         Log.i(TAG, String.format("relMoveToBridge Odometry after action(%.3f, %.3f, %.3f) and result: %d",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta]), result));
         return result;
     }
@@ -1810,14 +1767,14 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 }else{
                     status = e_rtn.Pass;
                 }
-
-                //hcchou
-                if(cv_request == true) {
-                    v_obstacle[0] = Math.min(v_obstacle[0], min_size_obstacle);
-                    setBaseTurningCoeff(v_obstacle[0] / min_size_obstacle, v_obstacle[1], v_obstacle[2]);
-                    Log.d(HC_TAG, Float.toString(v_obstacle[0] / min_size_obstacle) + ", " + Float.toString(v_obstacle[1]) + ", " + Float.toString(v_obstacle[2]));
+                // RobotAvoidanceManager
+                if(cvRequest == true) {
+                    if (cvObstacle != null) {
+                        cvObstacle[0] = Math.min(cvObstacle[0], min_size_obstacle);
+                        setBaseTurningCoeff(cvObstacle[0] / min_size_obstacle, cvObstacle[1], cvObstacle[2]);
+                        Log.d(TAG_CV, Arrays.toString(cvObstacle));
+                    }
                 }
-
                 // To check if the Drop IR sensor triggered is false alarm.
                 if ( status == e_rtn.FailDropIR_Lifted || status== e_rtn.FailDropIR_LR70 || status == e_rtn.FailDropIR_R70 || status == e_rtn.FailDropIR_L70 || status == e_rtn.FailDropIR_L45 || status == e_rtn.FailDropIR_R45 || status == e_rtn.FailDropIR_LR45 ) {
                     int OldDropIRFlag = SensorStatus[e_Status.DropIRFlag];
@@ -1838,11 +1795,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
             Log.i(TAG,String.format("Time out BaseStatus: %d, OverCurrent: %d, PathPlanningStatus: %d", SensorStatus[e_Status.BaseStatus], SensorStatus[e_Status.CurrentFlag], SensorStatus[e_Status.PathPlanningStatus]));
             status = e_rtn.FailTimeout;
         }
+
         Log.i(TAG, String.format("checkLocoMotionStatus : BaseStatus = %d ; return = %d", SensorStatus[e_Status.BaseStatus], status));
-
-        //hcchou
-        cv_request = false;
-
         return status;
     }
 
@@ -2635,7 +2589,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 mFirmwareInfo[e_MCUIndex.PID4], mFirmwareInfo[e_MCUIndex.PID5], mFirmwareInfo[e_MCUIndex.PID6], mFirmwareInfo[e_MCUIndex.PID7], mFirmwareInfo[e_MCUIndex.DropIRInfo]));
     }
 
-    public void setObstacle(float[] outputs) {
-        v_obstacle = outputs;
+    // RobotAvoidanceManager
+    public void setObstacle(float[] inputs) {
+        cvObstacle = inputs;
     }
 }

@@ -68,6 +68,4 @@ interface MotionControl {
     String getVersionNO();
     int setBaseTurningCoeff(in float size, in float cx, in float omega);
     boolean enableDataScienceService(in boolean EnableSwitch);
-
-    int testPassingDoor(in float relX, in float relY, in float relTheta, in float time, in int AvoidMode);
  }

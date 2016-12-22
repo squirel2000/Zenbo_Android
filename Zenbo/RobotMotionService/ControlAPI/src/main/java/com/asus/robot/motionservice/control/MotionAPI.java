@@ -258,7 +258,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return remoteCtrlBaseBridge(dir, gAvoidMode);
     }
     public int remoteCtrlBaseBridge(int dir, int AvoidMode) throws RemoteException {
-        return remoteCtrlBase(dir, AvoidMode);
+        return RemoteCtrlBase(dir, AvoidMode); //SafetyManager
     }
 
     public int remoteCtrlBase(int dir, int AvoidMode) {

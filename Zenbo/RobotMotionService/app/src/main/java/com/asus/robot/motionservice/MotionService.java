@@ -1250,8 +1250,7 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int remoteCtrlBase(int dir, int AvoidMode) throws RemoteException {
-                //int result = mMotionAPI.remoteCtrlBaseBridge(dir, AvoidMode);
-                int result = mMotionAPI.RemoteCtrlBase(dir, AvoidMode);
+                int result = mMotionAPI.remoteCtrlBaseBridge(dir, AvoidMode);
                 Log.i(TAG, String.format("remoteCtrlBase returnValue = %d", result));
                 return result;
             }

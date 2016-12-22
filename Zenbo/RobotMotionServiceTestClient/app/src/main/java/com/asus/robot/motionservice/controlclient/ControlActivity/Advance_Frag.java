@@ -240,6 +240,20 @@ public class Advance_Frag extends Fragment {
     }
 
 
+    private View.OnClickListener btnInitFollowUser = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+
+            try {
+                msgs = "Initialize the user-following API";
+                activity.runOnUiThread(updateThread);
+                mControlInterface.initFollowUser();
+            } catch (RemoteException e) {
+                e.printStackTrace();
+            }
+        }
+    };
+
     private View.OnClickListener btnAdjustTempo = new View.OnClickListener() {
 
         @Override
@@ -263,7 +277,7 @@ public class Advance_Frag extends Fragment {
     private TextView mTxtStatusUpdate, mTxtSensorInfo;
     private Button mBtnSpecificAction, mBtnCanStop, mBtnTempo;
     private EditText mEdtSpecificAction, mEdtDocking_ixB, mEdtDocking_iyB, mEdtDocking_ithetaB, mEdtTempo, mEdtChargingStatus;
-    public ImageButton mBtnGoBackDockingStation, mBtnGoAwayDockingStation, mBtnStopDocking;
+    public ImageButton mBtnGoBackDockingStation, mBtnGoAwayDockingStation, mBtnStopDocking, mBtnInitFollowUser;
     private ProgressBar mProgressBar_DockIR_R_R, mProgressBar_DockIR_R_C, mProgressBar_DockIR_R_L, mProgressBar_DockIR_C_R, mProgressBar_DockIR_C_C, mProgressBar_DockIR_C_L, mProgressBar_DockIR_L_R, mProgressBar_DockIR_L_C, mProgressBar_DockIR_L_L;
     private void findViews() {
         mTxtStatusUpdate = (TextView) mAdvanceView.findViewById(R.id.txtAdvance_StatusUpdate);
@@ -286,6 +300,10 @@ public class Advance_Frag extends Fragment {
         mBtnGoBackDockingStation = (ImageButton) mAdvanceView.findViewById(R.id.btnGoBackDockingStation);
         mBtnGoAwayDockingStation = (ImageButton) mAdvanceView.findViewById(R.id.btnGoAwayDockingStation);
         mBtnStopDocking = (ImageButton) mAdvanceView.findViewById(R.id.btnStopDocking);
+
+
+        // FollowUser
+        mBtnInitFollowUser = (ImageButton) mAdvanceView.findViewById(R.id.btnInitFollowUser);
 
 
         // Docking IR display
@@ -321,5 +339,7 @@ public class Advance_Frag extends Fragment {
         mBtnGoAwayDockingStation.setOnClickListener(btnGoAwayDockingStationOnClick);
         mBtnStopDocking.setOnClickListener(btnStopDockingOnClick);
 
+        // Follow User
+        mBtnInitFollowUser.setOnClickListener(btnInitFollowUser);
     }
 }

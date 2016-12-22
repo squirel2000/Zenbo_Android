@@ -1167,6 +1167,19 @@ public class MotionService extends Service implements SensorEventListener {
                 return returnValue;
 
             }
+
+
+            /**
+             * Initialize / reset the user-following API, in which the SafetyFlag is clear, AvoidMode is set as normal mode, and protection flags are clear.
+             * @return
+             * @throws RemoteException
+             */
+            @Override
+            public int initFollowUser() throws RemoteException {
+
+                return mMotionAPI.initFollowUserBridge();
+            }
+
         };
     }
 
@@ -1418,6 +1431,16 @@ public class MotionService extends Service implements SensorEventListener {
                 return mMotionAPI.trackUserBridge(cvYawAngle, cvPitchAngle, ACFlag);
             }
 
+
+            /**
+             * Initialize / reset the user-following API, in which the SafetyFlag is clear, AvoidMode is set as normal mode, and protection flags are clear.
+             * @return
+             * @throws RemoteException
+             */
+            @Override
+            public int initFollowUser() throws RemoteException {
+                return mMotionAPI.initFollowUserBridge();
+            }
             /**
              * Follow the user by moving the base instead of rotating its head
              *

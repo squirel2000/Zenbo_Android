@@ -69,22 +69,22 @@ public class e_rtn {
     public static final int FailFollowUser_Obstacle = -201; // Detect an obstacle before executing the following user command
 
     // Over Current
-    public static final int OverCurrent_Wheel_R = -66;
-    public static final int OverCurrent_Wheel_L = -67;
-    public static final int OverCurrent_Neck_Pitch = -68;
-    public static final int OverCurrent_Neck_Yaw = -69;
+    public static final int OC_Wheel_R = -66;
+    public static final int OC_Wheel_L = -67;
+    public static final int OC_Neck_Pitch = -68;
+    public static final int OC_Neck_Yaw = -69;
 
     // Over Temperature
-    public static final int OverTemperature_Wheel_R = -71;
-    public static final int OverTemperature_Wheel_L = -72;
-    public static final int OverTemperature_Neck_Pitch = -73;
-    public static final int OverTemperature_Neck_Yaw = -74;
+    public static final int OT_Wheel_R = -71;
+    public static final int OT_Wheel_L = -72;
+    public static final int OT_Neck_Pitch = -73;
+    public static final int OT_Neck_Yaw = -74;
 
     // Over Load
-    public static final int OverLoad_Wheel_R = -75;
-    public static final int OverLoad_Wheel_L = -76;
-    public static final int OverLoad_Neck_Pitch = -77;
-    public static final int OverLoad_Neck_Yaw = -78;
+    public static final int OL_Wheel_R = -75;
+    public static final int OL_Wheel_L = -76;
+    public static final int OL_Neck_Pitch = -77;
+    public static final int OL_Neck_Yaw = -78;
 	
     // Bumping
     public static final int Trapping = -81;

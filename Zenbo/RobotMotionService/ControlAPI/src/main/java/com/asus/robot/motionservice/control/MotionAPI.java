@@ -92,6 +92,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public Object syncObject = new Object();
     //  -- Benjamin --
     SensorInfo mSensorInfo = new SensorInfo();
+    SafetyManager mSafetyManager = new SafetyManager();
     SpecificAction mSpecificAction = new SpecificAction();
     TrajectoryPlanning mTrajectoryPlanning = new TrajectoryPlanning();
     // ParameterXML mParameterXML = new ParameterXML();
@@ -203,7 +204,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return  Stop(motorNo, stopTime);
     }
 
-    public int Stop(int motorNo, float stopTime) throws RemoteException {
+    private int Stop(int motorNo, float stopTime) throws RemoteException {
         int result = e_rtn.Initial;
 
         switch (motorNo) {
@@ -350,6 +351,87 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return setTaskSpaceVel(vx, wz, accTime, AvoidMode);
     }
 
+    public int RemoteCtrlBase(int dir, int AvoidMode) { //Add SafetyManager for remoteControl
+        float stepVX = 0.025f, stepWZ = 0.314f;
+        float maxWZ = RobotSpec.Vmax/RobotSpec.WHEELBASEBy2_m;   // maxWZ = maxVX/WHEELBASEBy2_m = 0.5/0.10735 = 4.65766185
+        float accTime = 0.2f;  // add the choice of the time, if want to use default, fill 200.
+
+        int result;
+
+        switch (dir) {
+            case Forward:       // Speed up
+                if (vx < RobotSpec.Vmax)    // max. velocity = 400 mm/sec
+                    vx += stepVX;
+                wz = 0;
+                break;
+            case Backward:     // Slow down
+                if (vx > -RobotSpec.Vmax)    // For SLAM application, this limitation will be more helpful for their application, but for computex, this limitation is removed for smooth operation.
+                    vx -= stepVX;
+                wz = 0;
+                break;
+            case TurnLeft:     // Turn left
+                if (wz < maxWZ)   // max. spin speed = 360 deg/sec
+                    wz += stepWZ;   //
+                break;
+            case TurnRight:     // Turn right
+                if (wz > -maxWZ)
+                    wz -= stepWZ;
+                break;
+            default:    // Stop
+                vx = 0;
+                wz = 0;
+
+                RemoteControlFrontSafety = true;
+                RemoteControlRearSafety = true;
+                break;
+        }
+
+        result = mSafetyManager.checkRemoteControlSafety(mSensorInfo);
+        if (result < 0) RemoteSpecialCaseResult = result; //for Remote control safety special case
+        Log.i(TAG, String.format("dir = %d, vx = %f, FrontObFlag = %b, RearObstacleFlag = %b, result: %d, safety status: %d, obstacle_type = %d",
+                dir, vx, RemoteControlFrontSafety, RemoteControlRearSafety, result, RemoteSpecialCaseResult, SensorStatus[e_Status.SonarFlag]));
+
+        try {
+            if (( !RemoteControlFrontSafety && dir == Forward ) || ( !RemoteControlRearSafety && dir == Backward )) { // Avoidance special case
+                Log.i(TAG, String.format("Remote control safety special case"));
+                Stop(e_MotorNo.AllWheel, 0.1f);
+                return RemoteSpecialCaseResult;
+            } else if (( !RemoteControlFrontSafety || !RemoteControlRearSafety) && (dir == TurnLeft || dir == TurnRight)) {
+                vx = 0;
+            } else if ( (result <= e_rtn.OT_Neck_Yaw && result >= e_rtn.OL_Wheel_R) || (result == e_rtn.FailDropIR_Lifted)) {      // If OCP, OLP or OTP is triggered, the process should be terminated and stopped
+                RemoteControlFrontSafety = false;
+                RemoteControlRearSafety = false;
+                StopBridge(e_MotorNo.All, 1.0f);
+                return result;
+            } else if ( result == e_rtn.Trapping || result == e_rtn.Bumping) {      // Try to recover from the bumping state
+                if (RecoverBumpingFinish) {
+                    result = recoverFromBumping(result);
+                    if (result != e_rtn.Bumping_RecoverFail)
+                        RecoverBumpingFinish = true;
+                }
+                if (vx > 0) RemoteControlFrontSafety = false;
+                else if (vx < 0) RemoteControlRearSafety = false;
+                return result;
+            } else if ( result < e_rtn.Initial) { //Avoidance, AntiDrop
+                if (vx > 0) RemoteControlFrontSafety = false;
+                else if (vx < 0) RemoteControlRearSafety = false;
+
+                if (dir == Forward || dir == Backward) return result;
+            }
+            else {  //result = e_rtn.Pass
+                if (dir == Forward) RemoteControlRearSafety = true;
+                else if (dir == Backward) RemoteControlFrontSafety = true;
+            }
+        } catch (RemoteException e) {
+            e.printStackTrace();
+            return e_rtn.RemoteException;
+        }
+
+
+        clearWheelProtectionFlag();
+        Log.i(TAG, String.format("remoteCtrlBase(%d, %d); (vx, wz) = (%.3f, %.3f)", dir, AvoidMode, vx, wz));
+        return setTaskSpaceVel(vx, wz, accTime, AvoidMode);
+    }
 
     /**
      * Remote-control the velocity of the neck in yaw and pitch. Execute this function more than one time will increase the speed.
@@ -507,7 +589,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @param target (iRelX, iRelY, iRelTheta) relative distance (m) in x-axis direction, relative distance (m) in y-axis direction, relative rotational angle (radian) in z-axis direction
      * @return e_rtn (1: Pass)
      */
-    public String relMoveTo(short Volume, short Index, float[] target, short AvoidMode) {
+    private String relMoveTo(short Volume, short Index, float[] target, short AvoidMode) {
         short targetPose[] = {Index, (short) (target[0] * 1000), (short) (target[1] * 1000), (short) (Math.toDegrees(target[2]) * 10), AvoidMode};
         Log.i(TAG, String.format("relMoveTo(Volume, Index, iRelX, iRelY, iRelTheta, Mode) = (%d, %d, %d, %d, %d, %d)", Volume, targetPose[0], targetPose[1], targetPose[2], targetPose[3], targetPose[4]));
         return cmdBytesToHex(e_CmdID.BaseTaskData, targetPose);
@@ -1789,17 +1871,17 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L45)>0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_RegionB)>0) {
                     status = e_rtn.FailDropIR_L45;
                 } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_R) > 0) {
-                    status = e_rtn.OverCurrent_Wheel_R;
+                    status = e_rtn.OC_Wheel_R;
                 } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_L) > 0) {
-                    status = e_rtn.OverCurrent_Wheel_L;
+                    status = e_rtn.OC_Wheel_L;
                 } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OL_Wheel_R) > 0){
-                    status = e_rtn.OverLoad_Wheel_R;
+                    status = e_rtn.OL_Wheel_R;
                 } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OL_Wheel_L) > 0){
-                    status = e_rtn.OverLoad_Wheel_L;
+                    status = e_rtn.OL_Wheel_L;
                 } else if((SensorStatus[e_Status.TempFlag] & e_Status.OT_Wheel_R) > 0) {
-                    status = e_rtn.OverTemperature_Wheel_R;
+                    status = e_rtn.OT_Wheel_R;
                 } else if((SensorStatus[e_Status.TempFlag] & e_Status.OT_Wheel_L) > 0) {
-                    status = e_rtn.OverTemperature_Wheel_L;
+                    status = e_rtn.OT_Wheel_L;
                 } else if(DataScienceDetectionStatus == e_BumpingStatus.Trapping){
                     status = e_rtn.Trapping;
                 } else if(DataScienceDetectionStatus == e_BumpingStatus.Bumping){
@@ -1851,17 +1933,17 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
                     status = e_rtn.FailDropIR_L70;
                 } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_R) > 0) {
-                    status = e_rtn.OverCurrent_Wheel_R;
+                    status = e_rtn.OC_Wheel_R;
                 } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_L) > 0) {
-                    status = e_rtn.OverCurrent_Wheel_L;
+                    status = e_rtn.OC_Wheel_L;
                 } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OL_Wheel_R) > 0){
-                    status = e_rtn.OverLoad_Wheel_R;
+                    status = e_rtn.OL_Wheel_R;
                 } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OL_Wheel_L) > 0){
-                    status = e_rtn.OverLoad_Wheel_L;
+                    status = e_rtn.OL_Wheel_L;
                 } else if((SensorStatus[e_Status.TempFlag] & e_Status.OT_Wheel_R) > 0) {
-                    status = e_rtn.OverTemperature_Wheel_R;
+                    status = e_rtn.OT_Wheel_R;
                 } else if((SensorStatus[e_Status.TempFlag] & e_Status.OT_Wheel_L) > 0) {
-                    status = e_rtn.OverTemperature_Wheel_L;
+                    status = e_rtn.OT_Wheel_L;
                 } else if(DataScienceDetectionStatus == e_BumpingStatus.Trapping){
                     status = e_rtn.Trapping;
                 } else if(DataScienceDetectionStatus == e_BumpingStatus.Bumping){
@@ -1933,17 +2015,17 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 e.printStackTrace();
             }
             if((SensorStatus[e_Status.CurrentFlag] & e_Status.OC_Neck_Pitch) > 0){
-                status = e_rtn.OverCurrent_Neck_Pitch;
+                status = e_rtn.OC_Neck_Pitch;
             } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OC_Neck_Yaw) > 0){
-                status = e_rtn.OverCurrent_Neck_Yaw;
+                status = e_rtn.OC_Neck_Yaw;
             } else if ((SensorStatus[e_Status.CurrentFlag] & e_Status.OL_Neck_Pitch) > 0){
-                status = e_rtn.OverLoad_Neck_Pitch;
+                status = e_rtn.OL_Neck_Pitch;
             } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OL_Neck_Yaw) > 0){
-                status = e_rtn.OverLoad_Neck_Yaw;
+                status = e_rtn.OL_Neck_Yaw;
             } else if((SensorStatus[e_Status.TempFlag] & e_Status.OT_Neck_Pitch) > 0){
-                status = e_rtn.OverTemperature_Neck_Pitch;
+                status = e_rtn.OT_Neck_Pitch;
             } else if((SensorStatus[e_Status.TempFlag] & e_Status.OT_Neck_Yaw) > 0){
-                status = e_rtn.OverTemperature_Neck_Yaw;
+                status = e_rtn.OT_Neck_Yaw;
             } else{
                 status = e_rtn.Pass;
             }
@@ -1985,17 +2067,17 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 } else if ( (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70)>0 ) {
                     status = e_rtn.FailDropIR_L70;
                 } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_R) > 0) {
-                    status = e_rtn.OverCurrent_Wheel_R;
+                    status = e_rtn.OC_Wheel_R;
                 } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_L) > 0) {
-                    status = e_rtn.OverCurrent_Wheel_L;
+                    status = e_rtn.OC_Wheel_L;
                 } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OL_Wheel_R) > 0){
-                    status = e_rtn.OverLoad_Wheel_R;
+                    status = e_rtn.OL_Wheel_R;
                 } else if((SensorStatus[e_Status.CurrentFlag] & e_Status.OL_Wheel_L) > 0){
-                    status = e_rtn.OverLoad_Wheel_L;
+                    status = e_rtn.OL_Wheel_L;
                 } else if((SensorStatus[e_Status.TempFlag] & e_Status.OT_Wheel_R) > 0) {
-                    status = e_rtn.OverTemperature_Wheel_R;
+                    status = e_rtn.OT_Wheel_R;
                 } else if((SensorStatus[e_Status.TempFlag] & e_Status.OT_Wheel_L) > 0) {
-                    status = e_rtn.OverTemperature_Wheel_L;
+                    status = e_rtn.OT_Wheel_L;
                 } else if(DataScienceDetectionStatus == e_BumpingStatus.Trapping){
                     status = e_rtn.Trapping;
                 } else if(DataScienceDetectionStatus == e_BumpingStatus.Bumping){
@@ -2389,7 +2471,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @param CmdPacket
      * @return e_rtn
      */
-    public int sendCommand(String CmdPacket) {
+    private int sendCommand(String CmdPacket) {
         String LengthByte = bytesToHex( (ByteBuffer.allocate(4).putInt(CmdPacket.length()/2).array()) ).substring(6, 8);    // Only take the last two byte, that is, 0xFFFFFFFF -> 0xFF
         String textCommandPacket = LengthByte + CmdPacket;
         String sendCommandPacket = "aa55" + textCommandPacket + bytesToHex( CheckSum(textCommandPacket) ).substring(6, 8);

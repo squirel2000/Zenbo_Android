@@ -1422,15 +1422,15 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 }
             }
             // reset acceleration to default
+            Log.i(TAG,String.format("Reset default acceleration of neck"));
             CmdData = new float[]{(float) Math.toRadians(250), (float) Math.toRadians(250)};
             sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckYaw, e_MCUPara.Acceleration, CmdData));
             CmdData = new float[]{(float) Math.toRadians(280), (float) Math.toRadians(280)};
             sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckPitch, e_MCUPara.Acceleration, CmdData));
-            Log.i(TAG,String.format("Reset default acceleration of neck"));
+            Log.i(TAG,String.format("Reset default acceleration of Base"));
             CmdData = new float[]{0.5f, 0.5f};
             sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_L, e_MCUPara.Acceleration, CmdData));
             sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_R, e_MCUPara.Acceleration, CmdData));
-            Log.i(TAG,String.format("Reset default acceleration of Base"));
             TempoGain = 1;
             Log.i(TAG, String.format("<<<<<<<<<<<<<<  Finish the Specific Action : %d >>>>>>>>>>>>>", ItemNo));
             return e_rtn.Pass;

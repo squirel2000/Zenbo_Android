@@ -271,10 +271,10 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetC
         jint *initPose = (jint *) env->GetIntArrayElements(init, 0);
         jint *targetPose = (jint *) env->GetIntArrayElements(target, 0);
         jintArray result = (env)->NewIntArray(3);
-        int *Dir = new int[(1 * 3)];
+        int *Dir = new int[(1 * 2)];
         Dir = getCorrectedDoorOrientation(initPose, targetPose);
         LOGI("Dir[0]: %d", Dir[0]);
-        (env)->SetIntArrayRegion(result, 0, 1 * 3, Dir);
+        (env)->SetIntArrayRegion(result, 0, 1 * 2, Dir);
         return result;
 }
 

@@ -398,7 +398,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 return RemoteSpecialCaseResult;
             } else if (( !RemoteControlFrontSafety || !RemoteControlRearSafety) && (dir == TurnLeft || dir == TurnRight)) {
                 vx = 0;
-            } else if ( (result <= e_rtn.OC_Wheel_R && result >= e_rtn.OL_Neck_Yaw) || (result == e_rtn.FailDropIR_Lifted)) {      // If OCP, OLP or OTP is triggered, the process should be terminated and stopped
+            } else if ( (result <= e_rtn.OT_Neck_Yaw && result >= e_rtn.OL_Wheel_R) || (result == e_rtn.FailDropIR_Lifted)) {      // If OCP, OLP or OTP is triggered, the process should be terminated and stopped
                 RemoteControlFrontSafety = false;
                 RemoteControlRearSafety = false;
                 StopBridge(e_MotorNo.All, 1.0f);
@@ -1239,7 +1239,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         // Note that this is a short-term solution because clearWheelProtectionFlag() and SensorStatus may cause race-condition.
         if ( (SensorStatus[e_Status.SonarFlag]>>e_Sonar.sonarfrontflag)>0 )
-            result = e_rtn.FailFollowUser_Obstacle;
+            result = e_rtn.WarnFollowUser_Obstacle;
 
         return result;
     }

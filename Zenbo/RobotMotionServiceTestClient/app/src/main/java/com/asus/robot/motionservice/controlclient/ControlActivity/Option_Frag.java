@@ -125,22 +125,33 @@ public class Option_Frag extends Fragment{
                     float startPose_X = Float.parseFloat(mEdtStart_X.getText().toString());   // Integer.parseInt
                     float startPose_Y = Float.parseFloat(mEdtStart_Y.getText().toString());
                     float startPose_Theta = Float.parseFloat(mEdtStart_Theta.getText().toString());
-                    Bitmap mBitmap = UriToBitmap(maps.get(submapID));
+                    mBitmap = UriToBitmap(maps.get(submapID));
                     int height = mBitmap.getHeight();
                     int pixel_X = Math.round(startPose_X*20); // convert meter to pixel
-                    int pixel_Y = height - Math.round( startPose_Y*20); // convert meter to pixel, and make origin in left-bottom
-//                    Bitmap mutableBitmap = mBitmap.copy(Bitmap.Config.ARGB_8888, true);
-//                    mutableBitmap.setPixel(pixel_X, pixel_Y, Color.BLUE);
-                    mImageViewMap.setImageBitmap(mBitmap);
+                    int pixel_Y = height - Math.round(startPose_Y*20); // convert meter to pixel, and make origin in left-bottom
+                    Log.i(TAG,String.format("(pixel_X, pixel_Y) = (%d, %d)", pixel_X, pixel_Y));
+                    mutableBitmap = mBitmap.copy(Bitmap.Config.ARGB_8888, true);
+                    mutableBitmap.setPixel(pixel_X, pixel_Y, Color.RED);
+                    Message msg = new Message();
+                    msg.what = 1;
+                    mHandler.sendMessage(msg);
+
                 }
             }).start();
         }
 
     };
 
+    Bitmap mBitmap;
+    Bitmap mutableBitmap;
     Handler mHandler = new Handler(){
         @Override public void handleMessage(Message msg) {
 
+            switch(msg.what){
+                case 1:
+                    mImageViewMap.setImageBitmap(mutableBitmap);
+                    break;
+            }
         }
     };
 

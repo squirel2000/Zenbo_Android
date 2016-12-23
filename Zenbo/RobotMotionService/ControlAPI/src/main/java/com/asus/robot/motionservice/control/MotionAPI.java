@@ -122,8 +122,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public BufferedWriter bufw_follow;
     private static final int FailMap = -4452, ResetStartPoint = 123456789, EndPointOutOfMap = 135792468, ResetEndPoint = -123456789, StartPointOutOfMap = -135792468;
 
-    // Sensors
-    Sensor mCap, mSonar, mDropIR, mOdometry, mNeckEncoder, mWheelEncoder, mAvoidTarget;
 
     /**
      * Parse data packet recevied from MCU. Note that "aa55"
@@ -224,8 +222,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 break;
             case e_MotorNo.All:     // For simplicity, switch the order of AllNeck and AllWheel, and take off the "break;". By doing this way, AllNeck case will be executed.
                 vx = wz = 0;        // The case of e_MotorNo.AllWheel
-                result = setTaskSpaceVel(0, 0, stopTime, 1);
-                mRobotStatus.setBaseJointSPD(new float[] {0, 0});
+                result = setTaskSpaceVel(0, 0, stopTime, 1);        // mRobotStatus.setBaseJointSPD(new float[] {0, 0});
             case e_MotorNo.AllNeck:
                 result = sendCommand(cmdBytesToHex(e_CmdID.NeckVelCtrl, new short[]{0, 0, (short) (stopTime * 1000), (short) (stopTime * 1000)} ));
                 VelYaw = VelPitch = 0;
@@ -241,8 +238,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 break;
             case e_MotorNo.AllWheel:
                 vx = wz = 0;
-                result = setTaskSpaceVel(0, 0, stopTime, 1);
-                mRobotStatus.setBaseJointSPD(new float[] {0, 0});
+                result = setTaskSpaceVel(0, 0, stopTime, 1);        // mRobotStatus.setBaseJointSPD(new float[] {0, 0});
                 break;
             default:
                 break;
@@ -403,7 +399,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 return RemoteSpecialCaseResult;
             } else if (( !RemoteControlFrontSafety || !RemoteControlRearSafety) && (dir == TurnLeft || dir == TurnRight)) {
                 vx = 0;
-            } else if ( (result <= e_rtn.OT_Neck_Yaw && result >= e_rtn.OL_Wheel_R) || (result == e_rtn.FailDropIR_Lifted)) {      // If OCP, OLP or OTP is triggered, the process should be terminated and stopped
+            } else if ( (result <= e_rtn.OT_Neck_Yaw && result >= e_rtn.OL_All) || (result == e_rtn.FailDropIR_Lifted)) {      // If OCP, OLP or OTP is triggered, the process should be terminated and stopped
                 RemoteControlFrontSafety = false;
                 RemoteControlRearSafety = false;
                 StopBridge(e_MotorNo.All, 1.0f);
@@ -1519,11 +1515,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
         setMotorVelocityBridge(e_MotorNo.Wheel_R, new float[]{0.2f, 0.2f});
         switch (Mode) {
             case e_Docking.Mode_Back:
-                Log.i(TAG, "Start the goBackToDockingStation()" );
+                Log.i(TAG, String.format("goBackToDockingStation @(%.3f, %.3f, %.3f) ", mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta]) );
                 result = goBackToDockingStation();
                 break;
             case e_Docking.Mode_Away:
-                Log.i(TAG, "Start the goAwayDockingStation()" );
+                Log.i(TAG, String.format("goAwayDockingStation()@(%.3f, %.3f, %.3f) ", mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta]) );
                 result = goAwayDockingStation();
                 break;
             case e_Docking.Mode_Stop:
@@ -1562,7 +1558,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             } else if ( sendCommand(cmdBytesToHex(e_CmdID.goToAwayDockingStation, new short[]{backforth, dir})) > e_rtn.Initial ) {
                 result = checkDockingStatus();
                 if ( result==e_Docking.moveForwardSearchAgain ) {       // moveForwardSearchAgain = 2
-                    Log.i(TAG, String.format("moveForwardSearchAgain with count = %d, result = %d", count, result));
+                    Log.i(TAG, String.format("moveForwardSearchAgain with count = %d, result = %d @(%.3f, %.3f, %.3f)", count, result, mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta]));
                     dist = 1.0f;                                        // Assume the receiving range can be extended to 1.0 meter
                     relMoveToBridge(dist, 0, 0, gAvoidanceMode);        // Move forward and search again
                     dir = -1;
@@ -1571,7 +1567,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     mSonar_Rear = SensorData[e_Sensor.Sonar_Rear];
                     dist = mMotionUtil.Bound(GoOutDist - mSonar_Rear, 0.05f, GoOutDist);    // Prevent from the robot moving backward, in case the sonar reading from Android is smaller than that from MCU.
                     result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);                   // Move forward a little bit
-                    Log.i(TAG, String.format("moveForwardALittleBit with Sonar_Rear = %.3f(m) and move forward dist. = %.3f(m), count = %d, result = %d", mSonar_Rear, dist, count, result));
+                    Log.i(TAG, String.format("moveForwardALittleBit with Sonar_Rear = %.3f(m) and move forward dist. = %.3f(m), count = %d, result = %d @(%.3f, %.3f, %.3f)", mSonar_Rear, dist, count, result));
                     if ( (SensorStatus[e_Status.DockingStatus] & e_Docking.SearchDir)>0 ) {   // Trigger the goBackDockingStation again, but the direction will be changed
                         dir = 1;        // CCW
                     } else {
@@ -1794,6 +1790,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         short CmdID = e_CmdID.TaskSpaceVelCtrl;
         short[] targetPose = new short[]{(short) (Vel*1000), (short) (Math.toDegrees(Omega)*10), (short) (time*1000), (short) AvoidMode};
         Log.i(TAG,String.format("setTaskSpaceVel (Vel, Omega, Time) = (%.3f(m/s), %.3f(deg/s), %.3f(s)), AvoidMode = %d", Vel, (Math.toDegrees(Omega)), time, AvoidMode));
+        mRobotStatus.setBaseJointSPD(new float[] {0, 0});
         return sendCommand(cmdBytesToHex(CmdID, targetPose));
     }
 
@@ -2588,11 +2585,17 @@ public class MotionAPI extends Thread implements SensorEventListener {
         if (event.sensor.getType() == e_SensorManager.TYPE_CAPACITY) {
 //            Log.i(TAG, String.format("Cap touch: %d", (int)event.values[0]));
         } else if (event.sensor.getType() == e_SensorManager.TYPE_DROP_LASER) {
-            SensorData[e_Sensor.DropIR_Dist_B60] = event.values[0];    // The original unit is meter.
+            SensorData[e_Sensor.TimeStamp] = (float) event.timestamp*0.001f;      // The type of event.timestamp is long
+            SensorData[e_Sensor.DropIR_Dist_B60] = event.values[0];    // Distance of the drop IR
             SensorData[e_Sensor.DropIR_Dist_R70] = event.values[1];
             SensorData[e_Sensor.DropIR_Dist_R45] = event.values[2];
             SensorData[e_Sensor.DropIR_Dist_L70] = event.values[3];
             SensorData[e_Sensor.DropIR_Dist_L45] = event.values[4];
+            SensorData[e_Sensor.DropIR_Rate_B60] = event.values[5];     // Reflection rate of the drop IR (mcps)
+            SensorData[e_Sensor.DropIR_Rate_R70] = event.values[6];
+            SensorData[e_Sensor.DropIR_Rate_R45] = event.values[7];
+            SensorData[e_Sensor.DropIR_Rate_L70] = event.values[8];
+            SensorData[e_Sensor.DropIR_Rate_L45] = event.values[9];
 
             mSensorInfo = mSensorInfo.updateSensorInfo(SensorData, SensorStatus, FirmwareInfo, DataScienceDetectionStatus);
         } else if (event.sensor.getType() == e_SensorManager.TYPE_SONAR) {
@@ -2605,16 +2608,46 @@ public class MotionAPI extends Thread implements SensorEventListener {
         } else if (event.sensor.getType() == e_SensorManager.TYPE_WHEEL_ENCODER) {
             SensorData[e_Sensor.LeftWheelEnc] = event.values[0];
             SensorData[e_Sensor.RightWheelEnc] = event.values[1];
-        } else if (event.sensor.getType() == e_SensorManager.TYPE_NECK_ENCODER) {
+        } else if (event.sensor.getType() == e_SensorManager.TYPE_WHEEL_ENCODER) {  // Wheel position in degree
+            SensorData[e_Sensor.LeftWheelEnc] = event.values[0];
+            SensorData[e_Sensor.RightWheelEnc] = event.values[1];
+        } else if (event.sensor.getType() == e_SensorManager.TYPE_NECK_ENCODER) {   // Neck position in degree
             SensorData[e_Sensor.NeckYawEnc] = event.values[0];
             SensorData[e_Sensor.NeckPitchEnc] = event.values[1];
         } else if (event.sensor.getType() == e_SensorManager.TYPE_ODOMETRY) {
             SensorData[e_Sensor.Odometry_X] = event.values[0];
             SensorData[e_Sensor.Odometry_Y] = event.values[1];
-            SensorData[e_Sensor.Odometry_Theta] = event.values[2];
+            SensorData[e_Sensor.Odometry_Theta] = event.values[2];  // radians
         } else if (event.sensor.getType() == e_SensorManager.TYPE_AVOID_TARGET) {
             SensorData[e_Sensor.AvoidTarget_X] = event.values[0];
             SensorData[e_Sensor.AvoidTarget_Y] = event.values[1];
+        } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_BODY_ACCELEROMETER_RAW) {
+            SensorData[e_Sensor.AccelBody_X] = event.values[0];                     // Accelerometer in m/s^2
+            SensorData[e_Sensor.AccelBody_Y] = event.values[1];
+            SensorData[e_Sensor.AccelBody_Z] = event.values[2];
+        } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_BODY_GYROSCOPE_RAW) {
+            SensorData[e_Sensor.GyroBody_X] = event.values[0];                      // Gyroscope in rad/s
+            SensorData[e_Sensor.GyroBody_Y] = event.values[1];
+            SensorData[e_Sensor.GyroBody_Z] = event.values[2];
+        } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_MOTOR) {
+            SensorData[e_Sensor.MotorCurrent_Yaw] = event.values[0];
+            SensorData[e_Sensor.MotorCurrent_Pitch] = event.values[1];
+            SensorData[e_Sensor.MotorCurrent_LeftWheel] = event.values[2];
+            SensorData[e_Sensor.MotorCurrent_RightWheel] = event.values[3];
+            SensorData[e_Sensor.MotorPWM_Yaw] = event.values[4];
+            SensorData[e_Sensor.MotorPWM_Pitch] = event.values[5];
+            SensorData[e_Sensor.MotorPWM_LeftWheel] = event.values[6];
+            SensorData[e_Sensor.MotorPWM_RightWheel] = event.values[7];
+        } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_DOCK_IR) {
+            SensorData[e_Sensor.DockIR_Right] = event.values[0];
+            SensorData[e_Sensor.DockIR_Center] = event.values[1];
+            SensorData[e_Sensor.DockIR_Left] = event.values[2];
+        } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_NECK_TRAJECTORY) {   // Ref. trajectory of yaw and pitch in rad
+            SensorData[e_Sensor.RefTraj_Yaw] = event.values[0];
+            SensorData[e_Sensor.RefTraj_Pitch] = event.values[1];
+        } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_WHEEL_TRAJECTORY) {
+            SensorData[e_Sensor.RefSpeed_LeftWheel] = event.values[0];              // Ref. speed of wheels in m/s
+            SensorData[e_Sensor.RefSpeed_RightWheel] = event.values[1];
         }
         // Justin debug
         if (LogOdometryOn) {
@@ -2630,6 +2663,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     // Initialize Sensor Manager
+    // Sensors
+    Sensor mCap, mSonar, mDropIR, mOdometry, mNeckEncoder, mWheelEncoder, mAvoidTarget;
+    Sensor mAccelerometerRaw, mGyroscopeRaw, mMotor, mDockIR, mNeckTrajectory, mWheelTrajectory;
     public void initSensorManager() {
 
         mCap = motionAPISensorManager.getDefaultSensor(e_SensorManager.TYPE_CAPACITY);
@@ -2639,6 +2675,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
         mNeckEncoder = motionAPISensorManager.getDefaultSensor(e_SensorManager.TYPE_NECK_ENCODER);
         mWheelEncoder = motionAPISensorManager.getDefaultSensor(e_SensorManager.TYPE_WHEEL_ENCODER);
         mAvoidTarget = motionAPISensorManager.getDefaultSensor(e_SensorManager.TYPE_AVOID_TARGET);
+        mAccelerometerRaw = motionAPISensorManager.getDefaultSensor(Sensor.TYPE_ROBOT_BODY_ACCELEROMETER_RAW);
+        mGyroscopeRaw = motionAPISensorManager.getDefaultSensor(Sensor.TYPE_ROBOT_BODY_GYROSCOPE_RAW);
+        mMotor = motionAPISensorManager.getDefaultSensor(Sensor.TYPE_ROBOT_MOTOR);
+        mDockIR = motionAPISensorManager.getDefaultSensor(Sensor.TYPE_ROBOT_DOCK_IR);
+        mNeckTrajectory = motionAPISensorManager.getDefaultSensor(Sensor.TYPE_ROBOT_NECK_TRAJECTORY);
+        mWheelTrajectory = motionAPISensorManager.getDefaultSensor(Sensor.TYPE_ROBOT_WHEEL_TRAJECTORY);
     }
 
     // Register Sensor Manager
@@ -2651,6 +2693,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
         motionAPISensorManager.registerListener(this, mNeckEncoder, SensorManager.SENSOR_DELAY_FASTEST);
         motionAPISensorManager.registerListener(this, mWheelEncoder, SensorManager.SENSOR_DELAY_FASTEST);
         motionAPISensorManager.registerListener(this, mAvoidTarget, SensorManager.SENSOR_DELAY_FASTEST);
+        motionAPISensorManager.registerListener(this, mAccelerometerRaw, SensorManager.SENSOR_DELAY_FASTEST);
+        motionAPISensorManager.registerListener(this, mGyroscopeRaw, SensorManager.SENSOR_DELAY_FASTEST);
+        motionAPISensorManager.registerListener(this, mMotor, SensorManager.SENSOR_DELAY_FASTEST);
+        motionAPISensorManager.registerListener(this, mDockIR, SensorManager.SENSOR_DELAY_FASTEST);
+        motionAPISensorManager.registerListener(this, mNeckTrajectory, SensorManager.SENSOR_DELAY_FASTEST);
+        motionAPISensorManager.registerListener(this, mWheelTrajectory, SensorManager.SENSOR_DELAY_FASTEST);
     }
 
     public int[] sensorParser(byte[] mBuffer) {

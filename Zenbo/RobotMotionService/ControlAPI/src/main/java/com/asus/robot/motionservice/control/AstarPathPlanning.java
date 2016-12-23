@@ -63,8 +63,6 @@ public class AstarPathPlanning {
     private SessionID SessionB;
     private List<Path2D> LocalSegPath = new ArrayList<>();
     private List<Path2D> RelSegPath = new ArrayList<>();
-    private static final int BMP_WIDTH_OF_TIMES = 4;
-    private static final int BYTE_PER_PIXEL = 3;
     private ArrayList<Uri> UriList = new ArrayList<>();
 
     public Context getContext() {
@@ -186,11 +184,23 @@ public class AstarPathPlanning {
 
     private List<Section> getCorrectedDoorOrientation(List<Section> mArrSection){
         int result[] = null;
-        String FilePath;
         int[] Start, Target;
+        boolean ReviseDoorOrientation = false;
+        Pose2D subStartPosInner = new Pose2D();
         for(int i = 0; i < mArrSection.size(); i++){
             // maybe check points in here
-            Start = new int[]{ Math.round(mArrSection.get(i).start.x / gridWidth), Math.round(mArrSection.get(i).start.y / gridWidth), Math.round(mArrSection.get(i).start.theta*1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
+            if(i == 0){
+                Start = new int[]{ Math.round(mArrSection.get(i).start.x / gridWidth), Math.round(mArrSection.get(i).start.y / gridWidth), Math.round(mArrSection.get(i).start.theta*1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
+            }else{
+                // check previous orientation of connected door is revised or not.
+                // find the start point inside the sub-map
+                if(ReviseDoorOrientation){
+                    subStartPosInner.shiftDoor(mArrSection.get(i).start, -AwayDoorDistance, 1);
+                }else{
+                    subStartPosInner.shiftDoor(mArrSection.get(i).start, AwayDoorDistance, 1);
+                }
+                Start = new int[]{ Math.round(subStartPosInner.x / gridWidth), Math.round(subStartPosInner.y / gridWidth), Math.round(subStartPosInner.theta*1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
+            }
             Target = new int[]{Math.round(mArrSection.get(i).target.x / gridWidth), Math.round(mArrSection.get(i).target.y / gridWidth), Math.round(mArrSection.get(i).target.theta*1000)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
             Log.i(TAG,String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", i, Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
             result = NativeGetCorrectedDoorOrientation(Start, Target, UriToMapTable(UriList, mArrSection.get(i).session, mArrSection.get(i).submap));
@@ -198,19 +208,22 @@ public class AstarPathPlanning {
                 Log.i(TAG,String.format("Error happened: %d",result[0]));
                 break;
             }else{
-                if(result[1] != 1 && i > 0){
+                if(!ReviseDoorOrientation && i > 0){
                     mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta + Math.PI);
                     if(mArrSection.get(i).start.theta > 2*Math.PI){
                         mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta - 2*Math.PI);
                     }
                     Log.i(TAG,String.format("Submap_%d_%d: StartPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).start.theta));
                 }
-                if(result[2] != 1 && i < mArrSection.size()-1){
+                if(result[1] != 1 && i < mArrSection.size()-1){
                     mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta + Math.PI);
                     if(mArrSection.get(i).target.theta > 2*Math.PI){
                         mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta - 2*Math.PI);
                     }
+                    ReviseDoorOrientation = true;
                     Log.i(TAG,String.format("Submap_%d_%d: TargetPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).target.theta));
+                }else{
+                    ReviseDoorOrientation = false;
                 }
             }
         }
@@ -248,7 +261,7 @@ public class AstarPathPlanning {
                 AlignedAngle = alignTwoDoors(mSection.get(index-1).target.theta, mSection.get(index).start.theta);
                 float temp = BasePose.theta;
                 BasePose.setPose2D(RelSegPath.get(RelSegPath.size()-1).x, RelSegPath.get(RelSegPath.size()-1).y, (BasePose.theta + AlignedAngle));
-                // Log.i(TAG, String.format("(%d) BasePose(%.3f, %.3f, %.3f) (BasePose.theta + AlignedAngle) = (%.3f + %.3f)", index, BasePose.x, BasePose.y, Math.toDegrees(BasePose.theta), Math.toDegrees(temp), Math.toDegrees(AlignedAngle)));
+//                Log.i(TAG, String.format("(%d) BasePose(%.3f, %.3f, %.3f) (BasePose.theta + AlignedAngle) = (%.3f + %.3f)", index, BasePose.x, BasePose.y, Math.toDegrees(BasePose.theta), Math.toDegrees(temp), Math.toDegrees(AlignedAngle)));
                 subStartPosInner.shiftDoor(mSection.get(index).start, -AwayDoorDistance, -1);    //
             }
 

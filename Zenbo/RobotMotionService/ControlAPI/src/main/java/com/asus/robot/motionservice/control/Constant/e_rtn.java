@@ -58,11 +58,9 @@ public class e_rtn {
     public static final int TempoBound = -61;
     public static final int SpecificAction_OutOfDefinition = -62;
 
-
-
     /**
-     * Safety Manager
-     */
+         * Safety Manager
+         */
     // Over Temperature (OT)
     public static final int OT_Neck_Yaw = -501;
     public static final int OT_Neck_Pitch = -502;
@@ -81,7 +79,6 @@ public class e_rtn {
     public static final int OL_Wheel_L = -524;
     public static final int OL_Wheel_R = -528;
 
-
     // Bumping
     public static final int Trapping = -81;
     public static final int Bumping = -82;
@@ -98,7 +95,6 @@ public class e_rtn {
     // Follow User
     public static final int WarnFollowUser_Obstacle = -201; // It's only a warning hint instead of a fail.
     public static final int FailFollowUser_Safety = -202;
-
 
     // Android internal error code
     public static final int RemoteException = -900;

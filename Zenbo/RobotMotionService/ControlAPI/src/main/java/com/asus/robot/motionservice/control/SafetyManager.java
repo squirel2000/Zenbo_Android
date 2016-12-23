@@ -1,15 +1,15 @@
 package com.asus.robot.motionservice.control;
 
-
 import android.os.RemoteException;
 import android.util.Log;
 
 import com.asus.robot.motionservice.control.Class.SensorInfo;
+import com.asus.robot.motionservice.control.Constant.e_Base;
 import com.asus.robot.motionservice.control.Constant.e_BumpingStatus;
-import com.asus.robot.motionservice.control.Constant.e_CmdID;
 import com.asus.robot.motionservice.control.Constant.e_Sensor;
 import com.asus.robot.motionservice.control.Constant.e_Status;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
+import com.asus.robot.motionservice.control.Constant.e_SafetyManager;
 
 /**
  * Created by TingYing_Wu on 2016/12/11.
@@ -17,16 +17,43 @@ import com.asus.robot.motionservice.control.Constant.e_rtn;
 
 public class SafetyManager {
     private final String TAG = this.getClass().getSimpleName();
-
-
     private SensorInfo mSensorInfo;
 
 
     /**
-     * Detect OCP, OLP, bumping, drop IR, obstacle-avoidance status
-     * @param mSensorInfo
-     * @return
-     */
+        * check for RemoteCtrl
+        * Detect OCP, OLP, bumping, drop IR, obstacle-avoidance status
+        * @param mSensorInfo
+        * @return
+        */
+    public int checkRemoteControlSafety(SensorInfo mSensorInfo) {
+
+        // Check the OTP, OLP or OCP protections
+        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag]);
+        if ( result < e_rtn.Initial )   return result;
+
+        // Check the Bumping detection
+        result = checkBumping(mSensorInfo.BumpingStatus);
+        if ( result < e_rtn.Initial )   return result;
+
+        // Check the DropIR status
+        result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag]);
+        if ( result < e_rtn.Initial )   return result;
+
+        // Check the obstacle-avoidance status. Note this return value is only for warning the coordinator instead of stopping
+        result = checkObstacleAvoidance(mSensorInfo, e_SafetyManager.REMOTE_CTRL_BASE);
+        if (result < e_rtn.Initial )    return result;
+
+        return result;  // Since the default value of the "result" is "e_rtn.Pass" in
+    }
+
+
+    /**
+         * check for FollowUser
+         * Detect OCP, OLP, bumping, drop IR, obstacle-avoidance status
+         * @param mSensorInfo
+         * @return
+         */
     public int checkFollowUserSafety(SensorInfo mSensorInfo) {
 
         // Check the OTP, OLP or OCP protections
@@ -42,7 +69,7 @@ public class SafetyManager {
         if ( result < e_rtn.Initial )   return result;
 
         // Check the obstacle-avoidance status. Note this return value is only for warning the coordinator instead of stopping
-        result = checkObstacleAvoidance(mSensorInfo);
+        result = checkObstacleAvoidance(mSensorInfo, e_SafetyManager.FOLLOW_USER);
         if (result < e_rtn.Initial )    return result;
 
         return result;  // Since the default value of the "result" is "e_rtn.Pass" in
@@ -86,24 +113,24 @@ public class SafetyManager {
 
 
     /**
-     * Detect the drop IR sensors
-     * @param DropIRStatus
-     * @return
-     */
+        * Detect the drop IR sensors
+        * @param DropIRStatus
+        * @return
+        */
     public int checkDropIR(int DropIRStatus) {      // DropIRStatus = mSensorInfo.SensorStatus[e_Status.DropIRFlag]
         int result = e_rtn.Pass;
 
-        if ( (DropIRStatus & (e_Status.DropIR_Flag_B60 | e_Status.DropIR_Flag_R70 | e_Status.DropIR_Flag_L70)) > 0 )
+        if ( (DropIRStatus & (e_Status.DropIR_Flag_B60 | e_Status.DropIR_Flag_R70 | e_Status.DropIR_Flag_L70)) > 0 ) {
             result = e_rtn.FailDropIR_Lifted;           // All Drop_B60, Drop_L70 and Drop_R70 are detected.
-        else if ( (DropIRStatus & (e_Status.DropIR_Flag_R70 | e_Status.DropIR_Flag_L70)) > 0 )
+        } else if ( (DropIRStatus & (e_Status.DropIR_Flag_R70 | e_Status.DropIR_Flag_L70)) > 0 ) {
             result = e_rtn.FailDropIR_LR70;             // Both Drop_L70 and Drop_R70 are detected.
-        else if ( (DropIRStatus & e_Status.DropIR_Flag_B60) > 0 )
-            result = e_rtn.FailDropIR_B60;              // Needed to prevent from moving backward and rotation
-        else if ( (DropIRStatus & e_Status.DropIR_Flag_R70) > 0 )
+//            } else if ( (DropIRStatus & e_Status.DropIR_Flag_B60)>0 ) {
+//                result = e_rtn.FailDropIR_B60;
+        } else if ( (DropIRStatus & e_Status.DropIR_Flag_R70) > 0 ) {
             result = e_rtn.FailDropIR_R70;
-        else if ( (DropIRStatus & e_Status.DropIR_Flag_L70) > 0 )
+        } else if ( (DropIRStatus & e_Status.DropIR_Flag_L70) > 0 ) {
             result = e_rtn.FailDropIR_L70;
-        else if ( (DropIRStatus & e_Status.DropIR_Flag_RegionB) > 0 ) {
+        } else if ( (DropIRStatus & e_Status.DropIR_Flag_RegionB) > 0 ) {
             if ( (DropIRStatus & (e_Status.DropIR_Flag_R45 | e_Status.DropIR_Flag_L45)) > 0 )
                 result = e_rtn.FailDropIR_LR45;         // Both Drop_L45 and Drop_R45 are detected.
             else if ( (DropIRStatus & e_Status.DropIR_Flag_R45)>0 )
@@ -127,24 +154,32 @@ public class SafetyManager {
         return result;
     }
 
-
-
     // TODO Note that these values should be synchronized with UpperBound in TrackFollowUser.java
     private final static float[] SonarUpperBound = {0.45f, 0.45f, 0.45f, 0.25f, 0.25f};
+
     /**
-     * Check if the robot is in obstacle-avoidance mode and let the coordinator do something, such as starting a counter or checking if the robot is trapped in a region.
-     * @param mSensorInfo
-     * @return
-     */
-    public int checkObstacleAvoidance(SensorInfo mSensorInfo) {
+        * Check if the robot is in obstacle-avoidance mode and let the coordinator do something, such as starting a counter or checking if the robot is trapped in a region.
+        * @param mSensorInfo
+        * @return
+        */
+    public int checkObstacleAvoidance(SensorInfo mSensorInfo, int MotionType) {
         float[] SonarReading = {mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right]};
 
-        for (int i = 0; i < SonarReading.length; i++) {
-            if ( SonarReading[i] < SonarUpperBound[i] )
-                return e_rtn.WarnFollowUser_Obstacle;
+        switch (MotionType){
+            case e_SafetyManager.REMOTE_CTRL_BASE:
+                if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0)
+                    return e_rtn.Avoidance;
+                break;
+            case e_SafetyManager.FOLLOW_USER:
+                for (int i = 0; i < SonarReading.length; i++) {
+                    if ( SonarReading[i] < SonarUpperBound[i] )
+                        return e_rtn.WarnFollowUser_Obstacle;
+                }
+                break;
+            default:
+                break;
         }
+
         return e_rtn.Pass;
     }
-
-
 }

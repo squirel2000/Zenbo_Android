@@ -1,6 +1,5 @@
 package com.asus.robot.motionservice.control;
 
-import android.os.RemoteException;
 import android.util.Log;
 
 import com.asus.robot.motionservice.control.Class.RobotSpec;
@@ -19,20 +18,22 @@ import static com.asus.robot.motionservice.control.MotionUtil.Bound;
  */
 
 public class TrackFollowUser {
-    private final String TAG = "TrackFollowUser";
+    private final String TAG = this.getClass().getSimpleName();
 
     //
+    private float cvSampleTime = 0.05f;     // The sampling time from cv is roughly about 0.05 ms (20Hz).
     private float minVelPitch_followUser = 5, maxVelPitch_followUser = 45;  // unit : deg/s
-    private float[] GainOfTrackFollowUser = {0.5f, 0.25f, 0.3f, 0.5f};   // Yaw, Pitch, translational/rotational velocities
-    private float[] ToleranceOfTrackFollowUser = {(float) Math.toRadians(2), (float) Math.toRadians(2), 0.05f, (float) Math.toRadians(3)};  // cvYaw, cvPitch, cvRadius, cvYaw
+    private float[] Gain = {0.5f, 0.25f, 0.3f, 0.5f};   // Yaw, Pitch, translational/rotational velocities
+    private float[] Tolerance = {(float) Math.toRadians(2), (float) Math.toRadians(2), 0.05f, (float) Math.toRadians(3)};  // cvYaw, cvPitch, cvRadius, cvYaw
 
     // public final static int Sonar_FL = 14, Sonar_FC = 15, Sonar_FR = 16, Sonar_Left = 17, Sonar_Right = 18;
     private final static float[] UpperBound = {0.45f, 0.45f, 0.45f, 0.25f, 0.25f};
     private final static float[] LowerBound = {0.15f, 0.15f, 0.15f, 0.10f, 0.10f};
     private final static float[] VectorAngle = {0.34906585f, 0, -0.34906585f, 1.2217f,  -1.2217f};   // Heading directions of sonars (20, 0, -20, 70, -70) deg = (0.3491, 0, -0.3491, 1.2217, -1.2217) rad
+    private final static int e_Yaw = 0, e_Pitch = 1, e_Wheel_L = 2, e_Wheel_R = 3, e_Task_Vel = 0, e_Task_Omega = 1;
 
 
-    RobotSpec mRobotSpec = new RobotSpec();
+    //
     RobotStatus mRobotStatus = new RobotStatus();
     MotionUtil mMotionUtil = new MotionUtil();
 
@@ -40,23 +41,25 @@ public class TrackFollowUser {
     private SensorInfo mSensorInfo;
     private float Vmax; // Note that the Vmax / Amax may be changed during the following process, and the parameters are independent of RobotSpec.Vmax/Amax
     private float Amax;
+    private float[] maxTaskSPD, maxTaskAcc;
 
 
-    public TrackFollowUser(float Vmax, float Amax) {
-        this.Vmax = Vmax;
-        this.Amax = Amax;
+    public TrackFollowUser() {
+        this.Vmax = RobotSpec.Vmax;
+        this.Amax = RobotSpec.Amax;
     }
 
     public void setGain(float minVelPitch, float maxVelPitch, float[] Gain) {
         this.minVelPitch_followUser = minVelPitch;
         this.maxVelPitch_followUser = maxVelPitch;
-        this.GainOfTrackFollowUser = Gain;
+        this.Gain = Gain;
     }
 
     public void setVmaxAmax(float Vmax, float Amax) {
         this.Vmax = Vmax;
         this.Amax = Amax;
     }
+
 
     /**
      * Track the user by rotating head/base without locomotion. The location of the user is calculated by computer vision team
@@ -123,21 +126,21 @@ public class TrackFollowUser {
 //        float diffYaw = (cvYawAngle-SensorData[e_Sensor.NeckYawEnc]);
         cvYawAngle = mMotionUtil.Bound(cvYawAngle, (float) Math.toRadians(-45), (float) Math.toRadians(45));
         float diffYaw = (float) ( 1.0 * Math.tanh(3 * (cvYawAngle - mSensorInfo.SensorData[e_Sensor.NeckYawEnc]) / 0.735898) );    // Change the gain from 0.735898 to 1.0 on 2016/12/09 for increasing the neck response
-        if (Math.abs(diffYaw) > ToleranceOfTrackFollowUser[0])
-            NeckJointSPD[0] = Bound(GainOfTrackFollowUser[0] * diffYaw, -maxVel_followUser[0], maxVel_followUser[0]);
-        if (Math.abs(cvPitchAngle) > ToleranceOfTrackFollowUser[1])
-            NeckJointSPD[1] = Bound(GainOfTrackFollowUser[1] * cvPitchAngle, -maxVel_followUser[1], maxVel_followUser[1]);
+        if (Math.abs(diffYaw) > Tolerance[0])
+            NeckJointSPD[0] = Bound(Gain[0] * diffYaw, -maxVel_followUser[0], maxVel_followUser[0]);
+        if (Math.abs(cvPitchAngle) > Tolerance[1])
+            NeckJointSPD[1] = Bound(Gain[1] * cvPitchAngle, -maxVel_followUser[1], maxVel_followUser[1]);
 
         // Calculate the linear and rotational speeds
         if ( !ChargingFlag ) {
-            if ( Math.abs(cvRadius) <= ToleranceOfTrackFollowUser[2] ) {
+            if ( Math.abs(cvRadius) <= Tolerance[2] ) {
                 // Vel[0] = 0; default value
-                if ( Math.abs(cvYawAngle) > ToleranceOfTrackFollowUser[3] )
-                    BaseTaskSPD[1] = Bound((float) (GainOfTrackFollowUser[3] * 0.3927 * 0.1 * Math.sinh(4 * cvYawAngle / 0.3927)), -Task_Omegamax, Task_Omegamax);   // 3/180*pi = 0.052 (rad)
+                if ( Math.abs(cvYawAngle) > Tolerance[3] )
+                    BaseTaskSPD[1] = Bound((float) (Gain[3] * 0.3927 * 0.1 * Math.sinh(4 * cvYawAngle / 0.3927)), -Task_Omegamax, Task_Omegamax);   // 3/180*pi = 0.052 (rad)
             } else {
-                BaseTaskSPD[0] = Bound((float) (GainOfTrackFollowUser[2] * 2 * Task_Velmax * Math.sinh(3 * cvRadius / 3)), -Task_Velmax, Task_Velmax);    // Vel
-                if (Math.abs(cvYawAngle) > ToleranceOfTrackFollowUser[3])
-                    BaseTaskSPD[1] = Bound((float) (GainOfTrackFollowUser[3] * 0.3927 * 0.1 * Math.sinh(4 * cvYawAngle / 0.3927)), -Task_Omegamax, Task_Omegamax);   // 3/180*pi = 0.052 (rad)
+                BaseTaskSPD[0] = Bound((float) (Gain[2] * 2 * Task_Velmax * Math.sinh(3 * cvRadius / 3)), -Task_Velmax, Task_Velmax);    // Vel
+                if (Math.abs(cvYawAngle) > Tolerance[3])
+                    BaseTaskSPD[1] = Bound((float) (Gain[3] * 0.3927 * 0.1 * Math.sinh(4 * cvYawAngle / 0.3927)), -Task_Omegamax, Task_Omegamax);   // 3/180*pi = 0.052 (rad)
 
                 boolean NearFieldFlag = false;
                 for ( int i = 0; i<5; i++) {
@@ -146,14 +149,14 @@ public class TrackFollowUser {
                         break;
                     }
                 }
-                if ( NearFieldFlag ) {    // Math.abs(cvRadius) > ToleranceOfTrackFollowUser[2].  In case, the distance of sonar less than 60 should be vel=0.
-                    BaseTaskSPD = calcuatePotentialField(cvRadius, cvYawAngle, (oldBaseJointSPD[1] + oldBaseJointSPD[0])*0.5f, (oldBaseJointSPD[1] - oldBaseJointSPD[0])/mRobotSpec.WHEELBASE_m);
+                if ( NearFieldFlag ) {    // Math.abs(cvRadius) > Tolerance[2].  In case, the distance of sonar less than 60 should be vel=0.
+                    BaseTaskSPD = calcuatePotentialField(cvRadius, cvYawAngle, (oldBaseJointSPD[1] + oldBaseJointSPD[0])*0.5f, (oldBaseJointSPD[1] - oldBaseJointSPD[0])/RobotSpec.WHEELBASE_m);
                 }
             }
 
             // Calculate the right and left wheel speed, since the limitation is defined in joint space
-            BaseJointSPD[0] = Bound(Bound((BaseTaskSPD[0] - BaseTaskSPD[1] * mRobotSpec.WHEELBASEBy2_m), -Vmax, Vmax), oldBaseJointSPD[0] - mRobotSpec.Amax * 0.05f, oldBaseJointSPD[0] + mRobotSpec.Amax * 0.05f);      // maxVX = 500 mm/s, which should be modified
-            BaseJointSPD[1] = Bound(Bound((BaseTaskSPD[0] + BaseTaskSPD[1] * mRobotSpec.WHEELBASEBy2_m), -Vmax, Vmax), oldBaseJointSPD[1] - mRobotSpec.Amax * 0.05f, oldBaseJointSPD[1] + mRobotSpec.Amax * 0.05f);      //
+            BaseJointSPD[0] = Bound(Bound((BaseTaskSPD[0] - BaseTaskSPD[1] * RobotSpec.WHEELBASEBy2_m), -Vmax, Vmax), oldBaseJointSPD[0] - RobotSpec.Amax * 0.05f, oldBaseJointSPD[0] + RobotSpec.Amax * 0.05f);      // maxVX = 500 mm/s, which should be modified
+            BaseJointSPD[1] = Bound(Bound((BaseTaskSPD[0] + BaseTaskSPD[1] * RobotSpec.WHEELBASEBy2_m), -Vmax, Vmax), oldBaseJointSPD[1] - RobotSpec.Amax * 0.05f, oldBaseJointSPD[1] + RobotSpec.Amax * 0.05f);      //
             // convert to task space
             BaseTaskSPD = mRobotStatus.convertBase_Joint2Task(BaseJointSPD);
         } // else (ChargingFlag)    BaseJointSPD = BaseTaskSPD = {0, 0};
@@ -181,62 +184,6 @@ public class TrackFollowUser {
         }
 
     }
-
-
-    /**
-     *
-     * Note that the rotational speed should be slower than the neck response to prevent from the lost of visual image
-     * @param mVel
-     * @param oldVel
-     * @param oldOmega
-     * @return
-     */
-    private float[] APFObstacleAvoid(float[] mVel, float oldVel, float oldOmega){
-
-        // public final static int Sonar_FL = 14, Sonar_FC = 15, Sonar_FR = 16, Sonar_Left = 17, Sonar_Right = 18;
-        float[] Vel = {0, 0};
-
-        // Check if the robot is too close to the obstacle, that is, SensorData[e_Sensor.Sonar_FL+i]<=LowerBound[i]
-        Boolean DangerZone = false;
-        for (int i = 0; i<5; i++) {
-            if ( mSensorInfo.SensorData[e_Sensor.Sonar_FL+i]<=LowerBound[i] ) {
-                DangerZone = true;
-                break;
-            }
-        }
-
-        if ( DangerZone ) {
-            Vel[0] = 0;
-            if ( mSensorInfo.SensorData[e_Sensor.Sonar_FL]<LowerBound[0] || mSensorInfo.SensorData[e_Sensor.Sonar_Left]<LowerBound[3] )
-                Vel[1] = -4.6577f * 0.15f;
-            else if ( mSensorInfo.SensorData[e_Sensor.Sonar_FR]<LowerBound[2] || mSensorInfo.SensorData[e_Sensor.Sonar_Right]<LowerBound[4] )
-                Vel[1] =  4.6577f * 0.15f;
-            else
-                Vel[1] = -Math.signum(mVel[1])*(4.6577f * 0.3f);  // Opposite to the heading direction
-        } else {
-            Vel[0] = 0.20f;
-            if ( mSensorInfo.SensorData[e_Sensor.Sonar_Left]<UpperBound[3] || mSensorInfo.SensorData[e_Sensor.Sonar_Right]<UpperBound[4])
-                if ( mSensorInfo.SensorData[e_Sensor.Sonar_Left]<mSensorInfo.SensorData[e_Sensor.Sonar_Right] )
-                    Vel[1] = -4.6577f * 0.1f;
-                else
-                    Vel[1] =  4.6577f * 0.1f;
-            else if ( mSensorInfo.SensorData[e_Sensor.Sonar_FL]<UpperBound[0] || mSensorInfo.SensorData[e_Sensor.Sonar_FR]<UpperBound[2])
-                if ( mSensorInfo.SensorData[e_Sensor.Sonar_FL]<mSensorInfo.SensorData[e_Sensor.Sonar_FR] )
-                    Vel[1] = -4.6577f * 0.05f;
-                else
-                    Vel[1] =  4.6577f * 0.05f;
-            else
-                Vel[1] = -Math.signum(mVel[1])*(4.6577f * 0.05f);  // Opposite to the heading direction
-        }
-
-
-        // Hysteresis curve for
-        Vel = new float[]{  Bound( Vel[0], oldVel - Amax * 0.05f, oldVel + Amax * 0.02f),
-                            Bound( Vel[1], oldOmega - 4.6577f * 0.025f, oldOmega + 4.6577f * 0.025f) };         // (Amax-(-Amax)) / 0.2147 (m) =  4.6577 (rad/s^2) and 0.025 is used to limit the response of the wheels
-
-        return Vel;
-    }
-
 
 
     /**
@@ -289,8 +236,9 @@ public class TrackFollowUser {
         return Vel;
     }
 
+
     private void recordCmdToFile() {
-        /*
+        /* Created by Justin for debug
         try {
 //            File dir = Environment.getExternalStorageDirectory();
 //            File mapFile = new File(dir, "followUser.txt");

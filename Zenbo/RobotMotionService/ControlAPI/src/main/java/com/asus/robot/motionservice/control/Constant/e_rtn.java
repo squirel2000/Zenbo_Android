@@ -58,6 +58,33 @@ public class e_rtn {
     public static final int TempoBound = -61;
     public static final int SpecificAction_OutOfDefinition = -62;
 
+    /**
+         * Safety Manager
+         */
+    // Over Temperature (OT)
+    public static final int OT_Neck_Yaw = -501;
+    public static final int OT_Neck_Pitch = -502;
+    public static final int OT_Wheel_L = -504;
+    public static final int OT_Wheel_R = -508;
+
+    // Over Current (OC)
+    public static final int OC_Neck_Yaw = -511;
+    public static final int OC_Neck_Pitch = -512;
+    public static final int OC_Wheel_L = -514;
+    public static final int OC_Wheel_R = -518;
+
+    // Over Load (OL)
+    public static final int OL_Neck_Yaw = -521;
+    public static final int OL_Neck_Pitch = -522;
+    public static final int OL_Wheel_L = -524;
+    public static final int OL_Wheel_R = -528;
+
+    // Bumping
+    public static final int Trapping = -81;
+    public static final int Bumping = -82;
+    public static final int Nothing = -83;  // This is not an error, so -83 should not be defined here.
+    public static final int Bumping_RecoverFail = -84;
+
     // Docking error code
     public static final int FailDocking_3Times = -150;
     public static final int FailDocking_Timeout = -151;
@@ -66,31 +93,8 @@ public class e_rtn {
     public static final int FailDocking_Terminate = -154;   // Terminated by pressing the STOP button
 
     // Follow User
-    public static final int FailFollowUser_Obstacle = -201; // Detect an obstacle before executing the following user command
-
-    // Over Current
-    public static final int OverCurrent_Wheel_R = -66;
-    public static final int OverCurrent_Wheel_L = -67;
-    public static final int OverCurrent_Neck_Pitch = -68;
-    public static final int OverCurrent_Neck_Yaw = -69;
-
-    // Over Temperature
-    public static final int OverTemperature_Wheel_R = -71;
-    public static final int OverTemperature_Wheel_L = -72;
-    public static final int OverTemperature_Neck_Pitch = -73;
-    public static final int OverTemperature_Neck_Yaw = -74;
-
-    // Over Load
-    public static final int OverLoad_Wheel_R = -75;
-    public static final int OverLoad_Wheel_L = -76;
-    public static final int OverLoad_Neck_Pitch = -77;
-    public static final int OverLoad_Neck_Yaw = -78;
-	
-    // Bumping
-    public static final int Trapping = -81;
-    public static final int Bumping = -82;
-    public static final int Nothing = -83;
-    public static final int Bumping_RecoverFail = -84;
+    public static final int WarnFollowUser_Obstacle = -201; // It's only a warning hint instead of a fail.
+    public static final int FailFollowUser_Safety = -202;
 
     // Android internal error code
     public static final int RemoteException = -900;

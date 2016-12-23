@@ -5,7 +5,6 @@ package com.asus.robot.motionservice.control.Class;
  */
 
 public class RobotStatus {
-    RobotSpec mRobotSpec = new RobotSpec();
 
     // Neck joint positions and speeds
     private float[] NeckJointPose = {0, 0};      // Yaw and pitch joint angles in rad
@@ -60,6 +59,6 @@ public class RobotStatus {
 
     public float[] convertBase_Joint2Task(float[] mBaseJointSPD) {
         return new float[] { (mBaseJointSPD[0] + mBaseJointSPD[1])*0.5f,
-                             (mBaseJointSPD[1] - mBaseJointSPD[0])/mRobotSpec.WHEELBASE_m };
+                             (mBaseJointSPD[1] - mBaseJointSPD[0])/RobotSpec.WHEELBASE_m };
     }
 }

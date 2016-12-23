@@ -119,6 +119,7 @@
     <orderEntry type="module" module-name="transformation-release" exported="" />
     <orderEntry type="module" module-name="ControlAPI" exported="" />
     <orderEntry type="module" module-name="RobotAPI" exported="" />
+    <orderEntry type="library" exported="" name="android-android-23" level="project" />
     <orderEntry type="library" exported="" name="transformation-release-unspecified" level="project" />
   </component>
 </module>

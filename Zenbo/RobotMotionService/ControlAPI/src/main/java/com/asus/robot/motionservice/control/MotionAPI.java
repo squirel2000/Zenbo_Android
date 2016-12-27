@@ -1596,11 +1596,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         // Theoretically, the position should be (ixB-ixA)*Math.cos(ithetaB)
         ctrlNeckJointBridge(0, 2, 0, 2);
-        int result = basePosCtrlBridge(1.0f, 0, 0, 10, e_AvoidMode.Normal);  // Make sure the robot moves forward about 1 m straightly and will stop if any obstacle is detected.
+        int result = basePosCtrlBridge(0.3f, 0, 0, 4, e_AvoidMode.Normal);  // Make sure the robot moves forward about 1 m straightly and will stop if any obstacle is detected.
 
-        if ( result > e_rtn.Initial) {
-            ctrlNeckJointBridge(0, 2, (float) Math.toRadians(50), 2);
-        }
+//        if ( result > e_rtn.Initial) {
+//            ctrlNeckJointBridge(0, 2, (float) Math.toRadians(50), 2);
+//        }
 
         return result;
     }

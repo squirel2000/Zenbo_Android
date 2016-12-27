@@ -13,9 +13,10 @@ public class RobotSpec {
     public final static float WHEELBASEBy2_m = 0.10735f;       // WHEELBASEBy2_m = 0.10735 (m) = 0.2147/2 m
     public final static float WHEELDIAMETER = 0.24417f; // Diameter of the wheel in meter
 
-    //
-    public static float Vmax = (float) (4.18f/(2*Math.PI)*Math.PI*WHEELDIAMETER);      // 4 (rad/s) / 360*2*PI*radius : (m/sec)
-    public static float Amax = (float) (4.18f/(2*Math.PI)*Math.PI*WHEELDIAMETER);      // 4 (rad/s) / 360*2*PI*radius : (m/sec^2)
+    // Modified on 2016/12/15
+    public static float Vmax = 0.5f;      // 4 (rad/s) / 360*2*PI*radius : (m/sec)
+    public static float Amax = 0.5f;      // 4 (rad/s) / 360*2*PI*radius : (m/sec^2)
+    public static float[] maxTaskSPD = {Vmax, Vmax/WHEELBASEBy2_m};                     // in m/sec and rad/sec
 
 
     public void setVmax(float Vmax) {

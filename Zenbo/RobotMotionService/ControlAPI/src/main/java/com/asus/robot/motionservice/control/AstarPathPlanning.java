@@ -261,7 +261,7 @@ public class AstarPathPlanning {
                 AlignedAngle = alignTwoDoors(mSection.get(index-1).target.theta, mSection.get(index).start.theta);
                 float temp = BasePose.theta;
                 BasePose.setPose2D(RelSegPath.get(RelSegPath.size()-1).x, RelSegPath.get(RelSegPath.size()-1).y, (BasePose.theta + AlignedAngle));
-//                Log.i(TAG, String.format("(%d) BasePose(%.3f, %.3f, %.3f) (BasePose.theta + AlignedAngle) = (%.3f + %.3f)", index, BasePose.x, BasePose.y, Math.toDegrees(BasePose.theta), Math.toDegrees(temp), Math.toDegrees(AlignedAngle)));
+                // Log.i(TAG, String.format("(%d) BasePose(%.3f, %.3f, %.3f) (BasePose.theta + AlignedAngle) = (%.3f + %.3f)", index, BasePose.x, BasePose.y, Math.toDegrees(BasePose.theta), Math.toDegrees(temp), Math.toDegrees(AlignedAngle)));
                 subStartPosInner.shiftDoor(mSection.get(index).start, -AwayDoorDistance, -1);    //
             }
 

@@ -136,6 +136,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
     // Mobile base remote control
     public static float VelYaw = 0, VelPitch = 0, vx = 0, wz = 0;
     public final static int Release = -1, Stop = 0, Forward = 1, Backward = 2, TurnLeft = 3, TurnRight = 4;
+    private static boolean RemoteControlFrontSafety = true;
+    private static boolean RemoteControlRearSafety = true;
+    private static boolean RecoverBumpingFinish = true;
+    private static int RemoteSpecialCaseResult = e_rtn.Pass;
 
     // Request feedback sensor RAW data type
     static final int receivedSensorDataSize = 50;
@@ -224,11 +228,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 result = sendCommand(cmdBytesToHex(e_CmdID.Vendor, new short[]{ 9<<8 | 1}));    // Release base joints : 0x25, 1, 9
                 mRobotStatus.setBaseJointSPD(new float[] {0, 0});
                 break;
-            case e_MotorNo.AllWheel:
-                vx = wz = 0;
-                result = setTaskSpaceVel(0, 0, stopTime, 1);
-                mRobotStatus.setBaseJointSPD(new float[] {0, 0});
-                break;
+            case e_MotorNo.All:     // For simplicity, switch the order of AllNeck and AllWheel, and take off the "break;". By doing this way, AllNeck case will be executed.
+                vx = wz = 0;        // The case of e_MotorNo.AllWheel
+                result = setTaskSpaceVel(0, 0, stopTime, 1);        // mRobotStatus.setBaseJointSPD(new float[] {0, 0});
             case e_MotorNo.AllNeck:
                 result = sendCommand(cmdBytesToHex(e_CmdID.NeckVelCtrl, new short[]{0, 0, (short) (stopTime * 1000), (short) (stopTime * 1000)} ));
                 VelYaw = VelPitch = 0;
@@ -242,7 +244,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     e.printStackTrace();
                 }
                 break;
-            case e_MotorNo.All:
+            case e_MotorNo.AllWheel:
+                vx = wz = 0;
+                result = setTaskSpaceVel(0, 0, stopTime, 1);        // mRobotStatus.setBaseJointSPD(new float[] {0, 0});
                 break;
             default:
                 break;
@@ -1382,11 +1386,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
         setMotorVelocityBridge(e_MotorNo.Wheel_R, new float[]{0.2f, 0.2f});
         switch (Mode) {
             case e_Docking.Mode_Back:
-                Log.i(TAG, "Start the goBackToDockingStation()" );
+                Log.i(TAG, String.format("goBackToDockingStation @(%.3f, %.3f, %.3f) ", mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta]) );
                 result = goBackToDockingStation();
                 break;
             case e_Docking.Mode_Away:
-                Log.i(TAG, "Start the goAwayDockingStation()" );
+                Log.i(TAG, String.format("goAwayDockingStation()@(%.3f, %.3f, %.3f) ", mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta]) );
                 result = goAwayDockingStation();
                 break;
             case e_Docking.Mode_Stop:
@@ -1425,7 +1429,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             } else if ( sendCommand(cmdBytesToHex(e_CmdID.goToAwayDockingStation, new short[]{backforth, dir})) > e_rtn.Initial ) {
                 result = checkDockingStatus();
                 if ( result==e_Docking.moveForwardSearchAgain ) {       // moveForwardSearchAgain = 2
-                    Log.i(TAG, String.format("moveForwardSearchAgain with count = %d, result = %d", count, result));
+                    Log.i(TAG, String.format("moveForwardSearchAgain with count = %d, result = %d @(%.3f, %.3f, %.3f)", count, result, mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta]));
                     dist = 1.0f;                                        // Assume the receiving range can be extended to 1.0 meter
                     relMoveToBridge(dist, 0, 0, gAvoidanceMode);        // Move forward and search again
                     dir = -1;
@@ -1463,11 +1467,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         // Theoretically, the position should be (ixB-ixA)*Math.cos(ithetaB)
         ctrlNeckJointBridge(0, 2, 0, 2);
-        int result = basePosCtrlBridge(1.0f, 0, 0, 10, e_AvoidMode.Normal);  // Make sure the robot moves forward about 1 m straightly and will stop if any obstacle is detected.
+        int result = basePosCtrlBridge(0.3f, 0, 0, 4, e_AvoidMode.Normal);  // Make sure the robot moves forward about 1 m straightly and will stop if any obstacle is detected.
 
-        if ( result > e_rtn.Initial) {
-            ctrlNeckJointBridge(0, 2, (float) Math.toRadians(50), 2);
-        }
+//        if ( result > e_rtn.Initial) {
+//            ctrlNeckJointBridge(0, 2, (float) Math.toRadians(50), 2);
+//        }
 
         return result;
     }
@@ -1639,12 +1643,13 @@ public class MotionAPI extends Thread implements SensorEventListener {
         gAvoidanceMode = (short) AvoidanceMode;
         short[] CmdData = {01, (short) AvoidanceMode};   // AvoidanceMode = 0x01, 0x02
         //short[] CmdData = { (short) ( AvoidanceMode <<8 | 0x10) };   // AvoidanceMode = 0x01, 0x02
+        Log.i(TAG, String.format("setAvoidanceMode(%d)", AvoidanceMode));
         return sendCommand(cmdBytesToHex(e_CmdID.AvoidanceMode, CmdData));
     }
 
 
     public int setTaskSpaceVelBridge(float Vel, float Omega, float time){
-        int AvoidMode = 1;
+        int AvoidMode = e_AvoidMode.Normal;
         return setTaskSpaceVel(Vel, Omega, time, AvoidMode);
     }
 
@@ -1656,6 +1661,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         short CmdID = e_CmdID.TaskSpaceVelCtrl;
         short[] targetPose = new short[]{(short) (Vel*1000), (short) (Math.toDegrees(Omega)*10), (short) (time*1000), (short) AvoidMode};
         Log.i(TAG,String.format("setTaskSpaceVel (Vel, Omega, Time) = (%.3f(m/s), %.3f(deg/s), %.3f(s)), AvoidMode = %d", Vel, (Math.toDegrees(Omega)), time, AvoidMode));
+        mRobotStatus.setBaseJointSPD(new float[] {Vel, Omega});
         return sendCommand(cmdBytesToHex(CmdID, targetPose));
     }
 
@@ -1701,8 +1707,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
             if (ACFlag) voltage = 19000; //adapter
             if (Math.abs(voltage - preVoltage) >= BatteryThreshold){ //Thershold = 100mV
                 preVoltage = voltage;
-                Log.i(TAG, String.format("Battery status: %b", ACFlag));
-                Log.i(TAG, String.format("Battery voltage = %d mV", voltage));
+
+                Log.i(TAG, String.format("Battery ACFlag: %b, Battery voltage = %d mV", ACFlag, voltage));
 
                 byte ac_flag;
                 if(ACFlag) ac_flag = 0x01; else ac_flag = 0x00;
@@ -1802,7 +1808,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
             Log.i(TAG,String.format("Time out BaseStatus: %d, OverCurrent: %d, PathPlanningStatus: %d", SensorStatus[e_Status.BaseStatus], SensorStatus[e_Status.CurrentFlag], SensorStatus[e_Status.PathPlanningStatus]));
             status = e_rtn.FailTimeout;
         }
-
         Log.i(TAG, String.format("checkLocoMotionStatus : BaseStatus = %d ; return = %d", SensorStatus[e_Status.BaseStatus], status));
         return status;
     }
@@ -2243,10 +2248,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 	
     private int recoverFromBumping(int status) throws RemoteException {
+        RecoverBumpingFinish = false;
 
         Log.i(TAG, String.format("I hit something!"));
         short Volume = 1, Index = 0;
-        float[] CmdData = {0.2f, 0.2f};
+        float[] CmdData = {0.2f, 0.2f};     // Limit the backward speed as 0.2 m/s
         float[] targetPose = new float[]{-BackwardDist, 0, 0};
         Stop(e_MotorNo.AllWheel, 0.1f);
         setMotorVelocityBridge(e_MotorNo.Wheel_L, CmdData);

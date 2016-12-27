@@ -98,4 +98,20 @@ public class MotionUtil {
         }
     }
 
+    /**
+     * Generate a nonlinear output like the backlash behavior, in which y = 0 if min<x<max. (Gain = 1)
+     * @param x input
+     * @param Min
+     * @param Max
+     * @return y
+     */
+    public float Backlash(float x, float Min, float Max) {
+        if ( x > Max )
+            return x-Max;
+        else if ( x < Min)
+            return x-Min;
+        else
+            return 0;
+    }
+
 }

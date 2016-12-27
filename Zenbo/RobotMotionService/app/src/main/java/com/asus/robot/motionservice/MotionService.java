@@ -95,7 +95,8 @@ public class MotionService extends Service implements SensorEventListener {
     RobotAvoidanceManager mRobotAvoidanceManager;
     Timer timerRobotAvoidanceManager = new Timer(true);
     private boolean RobotAvoidanceManagerStart = false;
-    private boolean RobotAvoidanceManagerStop = true;
+    private int samplingRateRobotAvoidanceManager = 200;
+    private long samplingRateTimer = 100;
 
     // Robot speed level control
     public static float CONST_DEGREE_TO_RADIAN = (float) (Math.PI / 180);
@@ -1723,6 +1724,7 @@ public class MotionService extends Service implements SensorEventListener {
         this.sensorManagerRegister();
         // init robot avoidance manager
         initRobotAvoidanceManager();
+        timerRobotAvoidanceManager.schedule(new RobotAvoidanceManagerTimerTask(), 0, samplingRateTimer);
     }
 
     private BroadcastReceiver batteryInfoReceiver = new BroadcastReceiver(){
@@ -1770,6 +1772,15 @@ public class MotionService extends Service implements SensorEventListener {
         getContentResolver().unregisterContentObserver(motionContentObserver);
         unbindDataScienceService();
         super.onDestroy();
+        // kill timerRobotAvoidanceManager and release mRobotAvoidanceManager
+        if (timerRobotAvoidanceManager != null) {
+            timerRobotAvoidanceManager.cancel();
+            timerRobotAvoidanceManager = null;
+        }
+        if (mRobotAvoidanceManager != null) {
+            mRobotAvoidanceManager.release();
+            mRobotAvoidanceManager = null;
+        }
     }
 
     @Override
@@ -2044,7 +2055,7 @@ public class MotionService extends Service implements SensorEventListener {
     }
 
     private void initRobotAvoidanceManager() {
-        mRobotAvoidanceManager = new RobotAvoidanceManager.Builder().setDebugWindow(true).setTimeInterval(200).build(getApplicationContext());
+        mRobotAvoidanceManager = new RobotAvoidanceManager.Builder().setDebugWindow(true).setTimeInterval(samplingRateRobotAvoidanceManager).build(getApplicationContext());
         mRobotAvoidanceManager.setCallback(new RobotAvoidanceCallback() {
             @Override
             public void onError(RobotAvoidanceError robotAvoidanceError) {
@@ -2058,7 +2069,6 @@ public class MotionService extends Service implements SensorEventListener {
         });
         if (mRobotAvoidanceManager != null) {
             RobotAvoidanceManagerStart = false;
-            timerRobotAvoidanceManager.schedule(new RobotAvoidanceManagerTimerTask(), 0, 100);
             Log.d(TAG_CV, "Init RobotAvoidanceManager success");
         }else {
             Log.d(TAG_CV, "Init RobotAvoidanceManager failed");
@@ -2070,23 +2080,26 @@ public class MotionService extends Service implements SensorEventListener {
             new Thread(new Runnable() {
                 @Override
                 public void run() {
-                    if (mRobotAvoidanceManager != null) {
-                        if (mMotionAPI.cvRequest == true) {
-                            if (RobotAvoidanceManagerStart == false) {
-                                mRobotAvoidanceManager.start();
-                                RobotAvoidanceManagerStart = true;
-                                Log.d(TAG_CV, "Start RobotAvoidanceManager");
-                            }
-                        }else {
-                            if (RobotAvoidanceManagerStart == true) {
-                                mRobotAvoidanceManager.stop();
-                                RobotAvoidanceManagerStart = false;
-                                Log.d(TAG_CV, "Stop RobotAvoidanceManager");
-                            }
+                if (mRobotAvoidanceManager != null) {
+                    if (mMotionAPI.cvRequest == true) {
+                        if (RobotAvoidanceManagerStart == false) {
+                            mRobotAvoidanceManager.start();
+                            RobotAvoidanceManagerStart = true;
+                            Log.d(TAG_CV, "Start RobotAvoidanceManager");
                         }
                     }else {
-
+                        if (RobotAvoidanceManagerStart == true) {
+                            mRobotAvoidanceManager.stop();
+                            RobotAvoidanceManagerStart = false;
+                            Log.d(TAG_CV, "Stop RobotAvoidanceManager");
+                        }
                     }
+                }else {
+                    if (mMotionAPI.cvRequest == true) {
+                        initRobotAvoidanceManager();
+                        Log.d(TAG_CV, "Attempt to init RobotAvoidanceManager success again");
+                    }
+                }
                 }
             }).start();
         }

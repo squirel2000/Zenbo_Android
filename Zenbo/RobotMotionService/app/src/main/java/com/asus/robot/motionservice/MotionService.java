@@ -1,58 +1,54 @@
 package com.asus.robot.motionservice;
 
+import android.Manifest;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.ServiceConnection;
+import android.content.pm.PackageManager;
+import android.database.ContentObserver;
+import android.database.Cursor;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.net.Uri;
+import android.os.BatteryManager;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Message;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
-import android.util.Log;
-import android.Manifest;
-import android.os.Bundle;
-import android.content.pm.PackageManager;
 import android.support.v4.content.ContextCompat;
+import android.util.Log;
 
 import com.asus.android.robot.RobotControlCallback;
 import com.asus.android.robot.RobotControlManager;
-import com.asus.robot.motionservice.control.Constant.e_AvoidMode;
-import com.asus.robot.motionservice.control.Constant.e_MotorNo;
-import com.asus.robot.motionservice.control.Constant.e_Sensor;
-import com.asus.robot.motionservice.control.Constant.e_rtn;
-import com.asus.robot.motionservice.control.Constant.e_BumpingStatus;
-import com.asus.robot.motionservice.control.Constant.e_Status;
-import com.asus.robot.motionservice.control.MotionAPI;
-import com.asus.robot.motionservice.control.AstarPathPlanning;
+import com.asus.robot.datascience.aidl.IRobotDataScienceServiceCallBack;
+import com.asus.robot.datascience.aidl.IRobotDataScienceServiceInterface;
 import com.asus.robot.motionservice.aidl.ICallBack;
 import com.asus.robot.motionservice.aidl.MotionControl;
 import com.asus.robot.motionservice.aidl.MotionInterface;
+import com.asus.robot.motionservice.control.Constant.e_AvoidMode;
+import com.asus.robot.motionservice.control.Constant.e_BumpingStatus;
+import com.asus.robot.motionservice.control.Constant.e_MotorNo;
+import com.asus.robot.motionservice.control.Constant.e_Sensor;
+import com.asus.robot.motionservice.control.Constant.e_Status;
+import com.asus.robot.motionservice.control.Constant.e_rtn;
+import com.asus.robot.motionservice.control.MotionAPI;
+import com.asus.robotvisionmanager.RobotAvoidanceCallback;
+import com.asus.robotvisionmanager.RobotAvoidanceManager;
+import com.asus.robotvisionmanager.response.RobotAvoidanceError;
 
-import android.os.BatteryManager;
-import android.content.BroadcastReceiver;
-import android.content.IntentFilter;
-
-import com.asus.robot.datascience.aidl.IRobotDataScienceServiceCallBack;
-import com.asus.robot.datascience.aidl.IRobotDataScienceServiceInterface;
-
-import android.net.Uri;
-import android.database.ContentObserver;
- 
-import android.content.ContentResolver;
-import android.database.Cursor;
-import android.content.ContentValues;
-
-import java.io.File;
-import java.io.FileDescriptor;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Timer;
+import java.util.TimerTask;
 
 
 /**
@@ -69,6 +65,7 @@ import java.util.ArrayList;
 public class MotionService extends Service implements SensorEventListener {
 
     private final static String TAG = "MotionService";
+    private final static String TAG_CV = "MotionService_CV";
     private static Uri motionUri;
     private static final String MOTION_CONTENT_URI = "content://com.asus.robot.motionservice/motionbasewheelstatus";
     private static Context applicationContext;
@@ -93,6 +90,13 @@ public class MotionService extends Service implements SensorEventListener {
     // Mobile neck remote control
     public static float yawVel = 0, pitchVel = 0;
     public final static int UP = 1, DOWN = 2, LEFT = 3, RIGHT = 4;
+
+    // RobotAvoidanceManager
+    RobotAvoidanceManager mRobotAvoidanceManager;
+    Timer timerRobotAvoidanceManager = new Timer(true);
+    private boolean RobotAvoidanceManagerStart = false;
+    private int samplingRateRobotAvoidanceManager = 200;
+    private long samplingRateTimer = 100;
 
     // Robot speed level control
     public static float CONST_DEGREE_TO_RADIAN = (float) (Math.PI / 180);
@@ -1626,8 +1630,8 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             @Override
-            public int setBaseTurningCoeff(float velocity, float omega) throws RemoteException {
-                return mMotionAPI.setBaseTurningCoeffBridge(velocity, omega);
+            public int setBaseTurningCoeff(float size, float velocity, float omega) throws RemoteException {
+                return mMotionAPI.setBaseTurningCoeffBridge(size, velocity, omega);
             }
 
             @Override
@@ -1744,6 +1748,9 @@ public class MotionService extends Service implements SensorEventListener {
         // Register Sensor Manager
         mMotionAPI.sensorManagerRegister();
         this.sensorManagerRegister();
+        // init robot avoidance manager
+        initRobotAvoidanceManager();
+        timerRobotAvoidanceManager.schedule(new RobotAvoidanceManagerTimerTask(), 0, samplingRateTimer);
     }
 
     private BroadcastReceiver batteryInfoReceiver = new BroadcastReceiver(){
@@ -1791,6 +1798,15 @@ public class MotionService extends Service implements SensorEventListener {
         getContentResolver().unregisterContentObserver(motionContentObserver);
         unbindDataScienceService();
         super.onDestroy();
+        // kill timerRobotAvoidanceManager and release mRobotAvoidanceManager
+        if (timerRobotAvoidanceManager != null) {
+            timerRobotAvoidanceManager.cancel();
+            timerRobotAvoidanceManager = null;
+        }
+        if (mRobotAvoidanceManager != null) {
+            mRobotAvoidanceManager.release();
+            mRobotAvoidanceManager = null;
+        }
     }
 
     @Override
@@ -2021,7 +2037,7 @@ public class MotionService extends Service implements SensorEventListener {
             Log.d(TAG, "dbUnlockBaseWheel()");
 
     }
-
+	 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
 
@@ -2062,5 +2078,56 @@ public class MotionService extends Service implements SensorEventListener {
         ArrayList<Uri> maps = intent.getParcelableArrayListExtra("Maps");
         Log.i(TAG,String.format("maps: %s", maps.get(0)));
         mMotionAPI.sendMapToAstarPathPlanning(maps);
+    }
+
+    private void initRobotAvoidanceManager() {
+        mRobotAvoidanceManager = new RobotAvoidanceManager.Builder().setDebugWindow(true).setTimeInterval(samplingRateRobotAvoidanceManager).build(getApplicationContext());
+        mRobotAvoidanceManager.setCallback(new RobotAvoidanceCallback() {
+            @Override
+            public void onError(RobotAvoidanceError robotAvoidanceError) {
+                Log.d(TAG_CV, "onError: " + robotAvoidanceError.toString());
+            }
+            @Override
+            public void onVisualObstacleDetect(float[] floats, long timestamp) {
+                mMotionAPI.setObstacle(floats);
+                Log.d(TAG_CV, "onVisualObstacleDetect : " + Arrays.toString(floats));
+            }
+        });
+        if (mRobotAvoidanceManager != null) {
+            RobotAvoidanceManagerStart = false;
+            Log.d(TAG_CV, "Init RobotAvoidanceManager success");
+        }else {
+            Log.d(TAG_CV, "Init RobotAvoidanceManager failed");
+        }
+    }
+
+    private class RobotAvoidanceManagerTimerTask extends TimerTask {
+        public void run() {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                if (mRobotAvoidanceManager != null) {
+                    if (mMotionAPI.cvRequest == true) {
+                        if (RobotAvoidanceManagerStart == false) {
+                            mRobotAvoidanceManager.start();
+                            RobotAvoidanceManagerStart = true;
+                            Log.d(TAG_CV, "Start RobotAvoidanceManager");
+                        }
+                    }else {
+                        if (RobotAvoidanceManagerStart == true) {
+                            mRobotAvoidanceManager.stop();
+                            RobotAvoidanceManagerStart = false;
+                            Log.d(TAG_CV, "Stop RobotAvoidanceManager");
+                        }
+                    }
+                }else {
+                    if (mMotionAPI.cvRequest == true) {
+                        initRobotAvoidanceManager();
+                        Log.d(TAG_CV, "Attempt to init RobotAvoidanceManager success again");
+                    }
+                }
+                }
+            }).start();
+        }
     }
 }

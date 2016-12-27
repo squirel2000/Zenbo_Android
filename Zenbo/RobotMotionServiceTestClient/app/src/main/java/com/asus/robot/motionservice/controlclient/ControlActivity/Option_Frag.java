@@ -7,6 +7,8 @@ import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Message;
 import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
 import android.support.v4.app.Fragment;
@@ -45,7 +47,7 @@ public class Option_Frag extends Fragment{
                              Bundle savedInstanceState) {
         mOptionView = inflater.inflate(R.layout.option_frag, container, false);
         mControlInterface = ((ControlActivity) getActivity()).getControlInterface();
-        requestMapPermission();
+//        requestMapPermission();
         findViews();
         setButtonOnClick();
         return mOptionView;
@@ -77,13 +79,14 @@ public class Option_Frag extends Fragment{
 
     private void requestMapPermission(){
         Log.i(TAG,String.format("requestMapPermission !"));
+        Log.i(TAG, String.format("Package Name: %s, Class Name: %s", getActivity().getPackageName(), getActivity().getLocalClassName()));
         Intent requestFileIntent = new Intent();
         requestFileIntent.setComponent(new ComponentName("com.asus.robotframework.sampling",
                 "com.asus.robotframework.sampling.sampling"));
         requestFileIntent.setAction("REQUEST_MAP");
         Bundle bundle = new Bundle();
         bundle.putString("PACKAGENAME", "com.asus.robot.motionservice.controlclient");
-        bundle.putString("CLASSNAME", "com.asus.robot.motionservice.controlclient.ControlActivity.Option_Frag");
+        bundle.putString("CLASSNAME", "com.asus.robot.motionservice.controlclient.ControlActivity.ControlActivity");
         bundle.putString("TYPE","Activity");
         requestFileIntent.putExtras(bundle);
         getActivity().startService(requestFileIntent);
@@ -105,6 +108,19 @@ public class Option_Frag extends Fragment{
             new Thread(new Runnable() {
                 @Override
                 public void run() {
+                requestMapPermission();
+                }
+            }).start();
+        }
+
+    };
+
+    private View.OnClickListener btnShowMapOnClick = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
                     int submapID = Integer.parseInt(mEdtSubmapID.getText().toString());   // Integer.parseInt
                     float startPose_X = Float.parseFloat(mEdtStart_X.getText().toString());   // Integer.parseInt
                     float startPose_Y = Float.parseFloat(mEdtStart_Y.getText().toString());
@@ -112,8 +128,9 @@ public class Option_Frag extends Fragment{
                     Bitmap mBitmap = UriToBitmap(maps.get(submapID));
                     int height = mBitmap.getHeight();
                     int pixel_X = Math.round(startPose_X*20); // convert meter to pixel
-                    int pixel_Y = Math.round(height - startPose_Y*20); // convert meter to pixel, and make origin in left-bottom
-                    mBitmap.setPixel(pixel_X, pixel_Y, Color.BLUE);
+                    int pixel_Y = height - Math.round( startPose_Y*20); // convert meter to pixel, and make origin in left-bottom
+//                    Bitmap mutableBitmap = mBitmap.copy(Bitmap.Config.ARGB_8888, true);
+//                    mutableBitmap.setPixel(pixel_X, pixel_Y, Color.BLUE);
                     mImageViewMap.setImageBitmap(mBitmap);
                 }
             }).start();
@@ -121,13 +138,20 @@ public class Option_Frag extends Fragment{
 
     };
 
-    private Button mBtnLoadMap;
+    Handler mHandler = new Handler(){
+        @Override public void handleMessage(Message msg) {
+
+        }
+    };
+
+    private Button mBtnShowMap, mBtnLoadMap;
     private ImageView mImageViewMap;
     private EditText  mEdtSubmapID, mEdtStart_X, mEdtStart_Y, mEdtStart_Theta;
 
     private void findViews() {
 
         mBtnLoadMap = (Button) mOptionView.findViewById(R.id.btnLoadMap);
+        mBtnShowMap = (Button) mOptionView.findViewById(R.id.btnShowMap);
         mEdtSubmapID = (EditText) mOptionView.findViewById(R.id.edtMapNo);
         mEdtStart_X = (EditText) mOptionView.findViewById(R.id.edtStart_X);
         mEdtStart_Y = (EditText) mOptionView.findViewById(R.id.edtStart_Y);
@@ -137,10 +161,12 @@ public class Option_Frag extends Fragment{
 
     private void setButtonOnClick() {
 
+        mBtnShowMap.setOnClickListener(btnShowMapOnClick);
         mBtnLoadMap.setOnClickListener(btnLoadMapOnClick);
     }
 
     private Bitmap UriToBitmap(Uri uri){
+        Log.i(TAG,String.format("UriToBitmap"));
         ParcelFileDescriptor mFileDescriptor = null;
         try {
             mFileDescriptor = getActivity().getContentResolver().openFileDescriptor(uri, "r");

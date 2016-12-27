@@ -80,7 +80,7 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
     char c;
     int gridPath[512], gridPoint = 0;
     int ResetStartPoint = -20, EndPointOutOfMap = -22, ResetEndPoint = -19, StartPointOutOfMap = -23;
-    static int result[3] = {0, 0, 0};
+    static int result[2] = {0, 0};
     pqi = 0;
 
     std::vector <int> Tmp_x;
@@ -203,13 +203,18 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
                 Route.relPathPt[0][seg - 1] = xFinish - xStart; // distance relative to start point
                 Route.relPathPt[1][seg - 1] = yFinish - yStart;
                 Route.sizeSeg = seg;
+                LOGI("NativeGoFromAToB: seg: %d",seg);
                 // calculate startPose.theta
+                for(int i = 0; i < seg; i++){
+                    LOGI("Route.relPathPtX: %d, Route.relPathPtY: %d", Route.relPathPt[0][i], Route.relPathPt[1][i]);
+                }
+                /*
                 int delta_x_start = (Route.relPathPt[0][0] + xStart) - xStart;
                 int delta_y_start = (Route.relPathPt[1][0] + yStart) - yStart;
                 float angle_start = atan2(delta_y_start, delta_x_start);
                 //if(thetaStart < 0) thetaStart = thetaStart + 2*M_PI;
-                //LOGI("angle_start: %3.3f, thetaStart: %3.3f", angle_start, (float)thetaStart);
-                //LOGI("abs(angle_start - thetaStart): %3.3f", (float)(fabs(angle_start - thetaStart)));
+                LOGI("angle_start: %3.3f, thetaStart: %3.3f", angle_start, (float)thetaStart);
+                LOGI("abs(angle_start - thetaStart): %3.3f", (float)(fabs(angle_start - thetaStart)));
                 if (cos(thetaStart) == 0){
                     if(delta_y_start == 0){ // slope = 0
                         delta_x_start = (Route.relPathPt[0][1] + xStart) - xStart;
@@ -231,11 +236,14 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
                 //if(abs(abs(angle_start - thetaStart) - M_PI_2) < 5*M_PI/180) result[1] = 1;
                 if(fabs(angle_start - thetaStart) > M_PI_2) result[1] = 1;
                 else result[1] = -1;
+                */
                 // calculate targetPose.theta
                 int delta_x_target = xFinish - (Route.relPathPt[0][seg - 2] + xStart);
                 int delta_y_target = yFinish - (Route.relPathPt[1][seg - 2] + yStart);
                 float angle_target = atan2(delta_y_target, delta_x_target);
                 //if(thetaFinish < 0) thetaFinish = thetaFinish + 2*M_PI;
+                LOGI("angle_target: %3.3f, thetaFinish: %3.3f", angle_target, (float)thetaFinish);
+                LOGI("abs(angle_target - thetaFinish): %3.3f", (float)(fabs(angle_target - thetaFinish)));
                 if (cos(thetaFinish) == 0){
                     if(delta_y_target == 0){
                         delta_x_target = xFinish - (Route.relPathPt[0][seg - 3] + xStart);
@@ -255,8 +263,8 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
                 //if(angle_target >= 2*M_PI) angle_target = angle_target - 2*M_PI;
                 LOGI("x: %d, y: %d, angle_target: %3.3f", delta_x_target, delta_y_target,angle_target);
                 //if(abs(abs(angle_target - thetaFinish) - M_PI_2) < 5*M_PI/180) result[2] = 1;
-                if(fabs(angle_target - thetaFinish) < M_PI_2) result[2] = 1;
-                else result[2] = -1;
+                if(fabs(angle_target - thetaFinish) < M_PI_2) result[1] = 1;
+                else result[1] = -1;
                 // garbage collection
                 delete n0;
                 // empty the leftover nodes

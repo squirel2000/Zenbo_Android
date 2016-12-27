@@ -372,7 +372,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                             if (flag_TmpX == 1) {
                                 // If start and target point are in corridor, no way-point! Let mode of next point is corridor
                                 if (flag_StartCor == 1 && flag_EndCor == 1){
-                                    Tmp_x[index_Tmp + count_Insert] = Route.Tmp[0][index_Tmp + 1] + (count_R - count_L) / 2;
+                                    Tmp_x[index_Tmp + count_Insert] = Route.Tmp[0][index_Tmp + 1] + (count_R_min - count_L_min) / 2;
                                     Tmp_mode[index_Tmp + count_Insert + 1] = 3;
                                 }
                                 // If the start point is far from corridor less than 10cm, no way-point in front of corridor!
@@ -404,7 +404,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                             if (flag_TmpY == 1) {
                                 /// If start and target point are in corridor, no way-point! Let mode of next point is corridor
                                 if (flag_StartCor == 1 && flag_EndCor == 1){
-                                    Tmp_y[index_Tmp + count_Insert] = Route.Tmp[1][index_Tmp + 1] + (count_Up - count_Down) / 2;
+                                    Tmp_y[index_Tmp + count_Insert] = Route.Tmp[1][index_Tmp + 1] + (count_Up_min - count_Down_min) / 2;
                                     Tmp_mode[index_Tmp + count_Insert + 1] = 3;
                                 }
                                 // If the start point is far from corridor less than 10cm, no way-point in front of corridor!
@@ -469,8 +469,35 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                                 y = Route.shortCut[1][j_shortcut] + Sign(delta_temp_shortcut)*slope_shortcut*k;
                                 if (map[x + xStart][y + yStart] == 1) obstacle_shortcut = 1;
                             }
-                            if (obstacle_shortcut == 0 && Route.Tmp[2][index_shortcut + i_shortcut] == 1 && Route.Tmp[2][index_shortcut + i_shortcut + 1] != 3) {
-                                i_shortcut++;
+                            if (obstacle_shortcut == 0) {
+                                if (Route.Tmp[2][index_shortcut + i_shortcut] == 1){
+                                    if (Route.Tmp[2][index_shortcut + i_shortcut + 1] == 3){
+                                        // do not do shortcut
+                                        index_shortcut = index_shortcut + i_shortcut;
+                                        Route.shortCut[0][j_shortcut + 1] = Route.Tmp[0][index_shortcut];
+                                        Route.shortCut[1][j_shortcut + 1] = Route.Tmp[1][index_shortcut];
+                                        Route.shortCut[2][j_shortcut + 1] = Route.Tmp[2][index_shortcut];
+                                        index_shortcut = index_shortcut + i_shortcut + 1;
+                                        Route.shortCut[0][j_shortcut + 2] = Route.Tmp[0][index_shortcut];
+                                        Route.shortCut[1][j_shortcut + 2] = Route.Tmp[1][index_shortcut];
+                                        Route.shortCut[2][j_shortcut + 2] = Route.Tmp[2][index_shortcut];
+                                        j_shortcut = j_shortcut + 1;
+                                        i_shortcut = 1;
+                                        flag_shortcut = 1;
+                                    }
+                                    else{
+                                        i_shortcut++;
+                                    }
+                                }
+                                else{
+                                    // because of mode 3, do not do shortcut
+                                    index_shortcut = index_shortcut + i_shortcut;
+                                    Route.shortCut[0][j_shortcut + 1] = Route.Tmp[0][index_shortcut];
+                                    Route.shortCut[1][j_shortcut + 1] = Route.Tmp[1][index_shortcut];
+                                    Route.shortCut[2][j_shortcut + 1] = Route.Tmp[2][index_shortcut];
+                                    i_shortcut = 1;
+                                    flag_shortcut = 1;
+                                }
                                 if (index_shortcut + i_shortcut > Route.TmpSize - 1) {
                                     Route.shortCut[0][j_shortcut + 1] = Route.Tmp[0][Route.TmpSize - 1];
                                     Route.shortCut[1][j_shortcut + 1] = Route.Tmp[1][Route.TmpSize - 1];
@@ -478,26 +505,16 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                                     stop_shortcut = 1;
                                 }
                             }
-                            else if (obstacle_shortcut == 0 && Route.Tmp[2][index_shortcut + i_shortcut] == 4){
-                                index_shortcut = index_shortcut + i_shortcut;
-                                Route.shortCut[0][j_shortcut + 1] = Route.Tmp[0][index_shortcut];
-                                Route.shortCut[1][j_shortcut + 1] = Route.Tmp[1][index_shortcut];
-                                //Route.shortCut[2][j_shortcut + 1] = Route.Tmp[2][index_shortcut];
-                                Route.shortCut[2][j_shortcut + 1] = 1;
-                                Route.shortCut[3][j_shortcut + 1] = Route.Tmp[3][index_shortcut];
-                                i_shortcut = 1;
-                                flag_shortcut = 1;
-                            }
                             else {
-                                index_shortcut = index_shortcut + i_shortcut;
+                                // go back to previous point
+                                index_shortcut = index_shortcut + i_shortcut - 1;
                                 Route.shortCut[0][j_shortcut + 1] = Route.Tmp[0][index_shortcut];
                                 Route.shortCut[1][j_shortcut + 1] = Route.Tmp[1][index_shortcut];
                                 Route.shortCut[2][j_shortcut + 1] = Route.Tmp[2][index_shortcut];
                                 Route.shortCut[3][j_shortcut + 1] = Route.Tmp[3][index_shortcut];
-                                if (Route.shortCut[0][j_shortcut + 1] == Route.shortCut[0][j_shortcut] && Route.shortCut[1][j_shortcut + 1] == Route.shortCut[1][j_shortcut]){
+                                /*if (Route.shortCut[0][j_shortcut + 1] == Route.shortCut[0][j_shortcut] && Route.shortCut[1][j_shortcut + 1] == Route.shortCut[1][j_shortcut]){
                                     j_shortcut = j_shortcut - 1;
-                                }
-                                //cout << "j_shortcut " << j_shortcut << " i_shortcut " << i_shortcut << endl;
+                                }*/
                                 i_shortcut = 1;
                                 flag_shortcut = 1;
                             }

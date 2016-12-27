@@ -160,10 +160,10 @@ public class TrackFollowUser {
 
 
         // Two kinds of logs for collection and debug
-        Log.i(TAG, String.format("followUser: %.3f; %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f",
+        Log.i(TAG, String.format("followUser: %.3f; %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f",
                 mSensorInfo.SensorStatus[e_Status.TimeStamp] / 1000.0f,
                 cvYawAngle, cvPitchAngle, cvRadius, NeckJointSPD[0], NeckJointSPD[1], BaseTaskSPD[0], BaseTaskSPD[1],
-                mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right],
+                mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right], mSensorInfo.SensorData[e_Sensor.Sonar_Rear],
                 mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta]));
         // Log.i(TAG, String.format("%.3f (sec); cv = (%.3f, %.3f, %.3f); vel = (%.3f, %.3f, %.3f, %.3f); task = (%.3f, %.3f); Encoder = (%.3f, %.3f)", SensorStatus[e_Status.TimeStamp] / 1000.0f, cvYawAngle, cvPitchAngle, cvRadius, velYaw, velPitch, vl, vr, Vel[0], Vel[1], SensorData[e_Sensor.NeckYawEnc], SensorData[e_Sensor.NeckPitchEnc]));
 
@@ -277,13 +277,13 @@ public class TrackFollowUser {
         float[] Vel;
         float[] TempVel = new float[]{  Bound( U_res[0], oldVel - Amax * 0.05f, oldVel + Amax * 0.02f),
                                         Bound( U_res[1], oldOmega - 4.6577f * 0.025f, oldOmega + 4.6577f * 0.025f) };         // (Amax-(-Amax)) / 0.2147 (m) =  4.6577 (rad/s^2) and 0.025 is used to limit the response of the wheels
-        Vel = new float[]{ Bound(TempVel[0], -0.025f, Vmax), Bound(TempVel[1], -4.6577f, 4.6577f)};  // Note that the negative velocity (-0.025) is applied for slightly moving backward.
+        Vel = new float[]{ Bound(TempVel[0], 0.000f, Vmax), Bound(TempVel[1], -4.6577f, 4.6577f)};  // Note that the negative velocity (-0.025) is applied for slightly moving backward.
 
         Log.i(TAG, String.format("APF (%.3f, %.3f): %.3f, %.3f; %.3f, %.3f; %.3f, %.3f; " +
-                "%.3f, %.3f, %.3f, %.3f, %.3f" +
+                "%.3f, %.3f, %.3f, %.3f, %.3f, %.3f;" +
                 "(%.3f, %.3f) -> %.3f, %.3f",
                 cvRadius, cvYawAngle, U_att[0], U_att[1], U_rep[0], U_rep[1], U_res[0], U_res[1],
-                mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right],
+                mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right], mSensorInfo.SensorData[e_Sensor.Sonar_Rear],
                 TempVel[0], TempVel[1], Vel[0], Vel[1]));
 
         return Vel;

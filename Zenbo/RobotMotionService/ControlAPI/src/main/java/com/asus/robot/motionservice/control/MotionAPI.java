@@ -1847,6 +1847,14 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 }else{
                     status = e_rtn.Pass;
                 }
+                // RobotAvoidanceManager
+                if(cvRequest == true) {
+                    if (cvObstacle != null) {
+                        cvObstacle[0] = Math.min(cvObstacle[0], min_size_obstacle);
+                        setBaseTurningCoeff(cvObstacle[0] / min_size_obstacle, cvObstacle[1], cvObstacle[2]);
+                        Log.d(TAG_CV, Arrays.toString(cvObstacle));
+                    }
+                }
 
                 // To check if the Drop IR sensor triggered is false alarm.
                 if ( status == e_rtn.FailDropIR_Lifted || status== e_rtn.FailDropIR_LR70 || status == e_rtn.FailDropIR_R70 || status == e_rtn.FailDropIR_L70 || status == e_rtn.FailDropIR_L45 || status == e_rtn.FailDropIR_R45 || status == e_rtn.FailDropIR_LR45 ) {
@@ -1998,6 +2006,14 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     status = e_rtn.Bumping;
                 }else{
                     status = e_rtn.Pass;
+                }
+                // RobotAvoidanceManager
+                if(cvRequest == true) {
+                    if (cvObstacle != null) {
+                        cvObstacle[0] = Math.min(cvObstacle[0], min_size_obstacle);
+                        setBaseTurningCoeff(cvObstacle[0] / min_size_obstacle, cvObstacle[1], cvObstacle[2]);
+                        Log.d(TAG_CV, Arrays.toString(cvObstacle));
+                    }
                 }
                 Log.i(TAG, String.format("Loco. Status(Status, index) = (%d, %d)", SensorStatus[e_Status.BaseStatus], bufIndex));
             } while ((bufIndex > 5) && (status >= e_rtn.Initial) && (SensorStatus[e_Status.BaseStatus] & e_Base.Busy) > 0);

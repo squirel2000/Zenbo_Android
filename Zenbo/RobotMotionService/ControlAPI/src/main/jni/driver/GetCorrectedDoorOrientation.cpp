@@ -79,7 +79,6 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
     int i = 0, j = 0, x = 0, y = 0, xdx = 0, ydy = 0;
     char c;
     int gridPath[512], gridPoint = 0;
-    int ResetStartPoint = -20, EndPointOutOfMap = -22, ResetEndPoint = -19, StartPointOutOfMap = -23;
     static int result[2] = {0, 0};
     pqi = 0;
 
@@ -148,150 +147,136 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
         // mark it on the closed nodes map
         closed_nodes_map[x][y] = 1;
         // quit searching when the goal state is reached
-        //LOGI("NativeGoFromAToB: Check point");
-        if( xStart > n || yStart > m || xStart < 0 || yStart < 0){
-            result[0] = StartPointOutOfMap;
-            return result;
-        }else if( xFinish > n || yFinish > m || xFinish < 0 || yFinish < 0){
-            result[0] = EndPointOutOfMap;
-            return result;
-        }else if(map[xStart][yStart] == 1) {
-            result[0] = ResetStartPoint;
-            return result;
-        }else if(map[xFinish][yFinish] == 1){
-            result[0] = ResetEndPoint;
-            return result;
-        }else {
-            result[0] = 0;
-            result[1] = 0;
-            result[2] = 0;
-            if (x == xFinish && y == yFinish) {
-                // Extract the path from finish to start by following the directions
-                std::string path = "";
-                while (!(x == xStart && y == yStart)) {
-                    j = dir_map[x][y];
-                    c = '0' +
-                        (j + dir / 2) % dir;    // Change forward direction as backward direction
-                    path = c + path;
-                    x += dx[j];
-                    y += dy[j];
-                    gridPath[gridPoint] = (j + dir / 2) % dir;  // direction
-                    gridPoint++;
+        // reset result array here
+        result[0] = 0;
+        result[1] = 0;
+        if (x == xFinish && y == yFinish) {
+            // Extract the path from finish to start by following the directions
+            std::string path = "";
+            while (!(x == xStart && y == yStart)) {
+                j = dir_map[x][y];
+                c = '0' +
+                    (j + dir / 2) % dir;    // Change forward direction as backward direction
+                path = c + path;
+                x += dx[j];
+                y += dy[j];
+                gridPath[gridPoint] = (j + dir / 2) % dir;  // direction
+                gridPoint++;
+            }
+            LOGI("NativeGoFromAToB: start relPath");
+            // Route.size, Route.relPathPt
+            int grid = 1, seg = 1;    // How many grid in current segment
+            int *relPathPt = new int[2 * gridPoint];        // relative path in x- and y-axis (unit: grid point)
+            int *shortCut = new int[2 * gridPoint];
+            for (int i = (gridPoint - 2); i >= 0; i--) {
+                if (i == 0 || (gridPath[i] != gridPath[i + 1])) {  // ith and (i+1)th have their own directions.
+                    if (seg == 1) {
+                        Route.relPathPt[0][0] = grid * dx[gridPath[i + 1]];    // direction along x-axis direction
+                        Route.relPathPt[1][0] = grid * dy[gridPath[i + 1]];    // direction along y-axis direction
+                    }
+                    else {
+                        Route.relPathPt[0][seg - 1] = grid * dx[gridPath[i + 1]] + Route.relPathPt[0][seg - 2];
+                        Route.relPathPt[1][seg - 1] = grid * dy[gridPath[i + 1]] + Route.relPathPt[1][seg - 2];        // direction along x-axis direction
+                    }
+                    grid = 1;
+                    seg++;
                 }
-                LOGI("NativeGoFromAToB: start relPath");
-                // Route.size, Route.relPathPt
-                int grid = 1, seg = 1;    // How many grid in current segment
-                int *relPathPt = new int[2 * gridPoint];        // relative path in x- and y-axis (unit: grid point)
-                int *shortCut = new int[2 * gridPoint];
-                for (int i = (gridPoint - 2); i >= 0; i--) {
-                    if (i == 0 || (gridPath[i] != gridPath[i + 1])) {  // ith and (i+1)th have their own directions.
-                        if (seg == 1) {
-                            Route.relPathPt[0][0] = grid * dx[gridPath[i + 1]];    // direction along x-axis direction
-                            Route.relPathPt[1][0] = grid * dy[gridPath[i + 1]];    // direction along y-axis direction
-                        }
-                        else {
-                            Route.relPathPt[0][seg - 1] = grid * dx[gridPath[i + 1]] + Route.relPathPt[0][seg - 2];
-                            Route.relPathPt[1][seg - 1] = grid * dy[gridPath[i + 1]] + Route.relPathPt[1][seg - 2];        // direction along x-axis direction
-                        }
-                        grid = 1;
-                        seg++;
-                    }
-                    else {    // ( gridPath[i] == gridPath[i+1]	)
-                        grid++;
-                    }
+                else {    // ( gridPath[i] == gridPath[i+1]	)
+                    grid++;
                 }
-                Route.relPathPt[0][seg - 1] = xFinish - xStart; // distance relative to start point
-                Route.relPathPt[1][seg - 1] = yFinish - yStart;
-                Route.sizeSeg = seg;
-                LOGI("NativeGoFromAToB: seg: %d",seg);
-                // calculate startPose.theta
-                for(int i = 0; i < seg; i++){
-                    LOGI("Route.relPathPtX: %d, Route.relPathPtY: %d", Route.relPathPt[0][i], Route.relPathPt[1][i]);
-                }
-                /*
-                int delta_x_start = (Route.relPathPt[0][0] + xStart) - xStart;
-                int delta_y_start = (Route.relPathPt[1][0] + yStart) - yStart;
-                float angle_start = atan2(delta_y_start, delta_x_start);
-                //if(thetaStart < 0) thetaStart = thetaStart + 2*M_PI;
-                LOGI("angle_start: %3.3f, thetaStart: %3.3f", angle_start, (float)thetaStart);
-                LOGI("abs(angle_start - thetaStart): %3.3f", (float)(fabs(angle_start - thetaStart)));
-                if (cos(thetaStart) == 0){
-                    if(delta_y_start == 0){ // slope = 0
-                        delta_x_start = (Route.relPathPt[0][1] + xStart) - xStart;
-                        delta_y_start = (Route.relPathPt[1][1] + yStart) - yStart;
-                    }
-                }else if(cos(thetaStart) == 1 || cos(thetaStart) == -1){
-                    if(delta_x_start == 0){
-                        delta_x_start = (Route.relPathPt[0][1] + xStart) - xStart;
-                        delta_y_start = (Route.relPathPt[1][1] + yStart) - yStart;
-                    }
-                }else if(fabs(angle_start - thetaStart) <= 1.1*M_PI_2){
+            }
+            Route.relPathPt[0][seg - 1] = xFinish - xStart; // distance relative to start point
+            Route.relPathPt[1][seg - 1] = yFinish - yStart;
+            Route.sizeSeg = seg;
+            LOGI("NativeGoFromAToB: seg: %d",seg);
+            // calculate startPose.theta
+            for(int i = 0; i < seg; i++){
+                LOGI("Route.relPathPtX: %d, Route.relPathPtY: %d", Route.relPathPt[0][i], Route.relPathPt[1][i]);
+            }
+            /*
+            int delta_x_start = (Route.relPathPt[0][0] + xStart) - xStart;
+            int delta_y_start = (Route.relPathPt[1][0] + yStart) - yStart;
+            float angle_start = atan2(delta_y_start, delta_x_start);
+            //if(thetaStart < 0) thetaStart = thetaStart + 2*M_PI;
+            LOGI("angle_start: %3.3f, thetaStart: %3.3f", angle_start, (float)thetaStart);
+            LOGI("abs(angle_start - thetaStart): %3.3f", (float)(fabs(angle_start - thetaStart)));
+            if (cos(thetaStart) == 0){
+                if(delta_y_start == 0){ // slope = 0
                     delta_x_start = (Route.relPathPt[0][1] + xStart) - xStart;
                     delta_y_start = (Route.relPathPt[1][1] + yStart) - yStart;
                 }
-                angle_start = atan2(delta_y_start, delta_x_start);
-                //if(angle_start < 0) angle_start = angle_start + 2*M_PI;
-                //if(angle_start >= 2*M_PI) angle_start = angle_start - 2*M_PI;
-                LOGI("x: %d, y: %d, angle_start: %3.3f", delta_x_start, delta_y_start, angle_start);
-                //if(abs(abs(angle_start - thetaStart) - M_PI_2) < 5*M_PI/180) result[1] = 1;
-                if(fabs(angle_start - thetaStart) > M_PI_2) result[1] = 1;
-                else result[1] = -1;
-                */
-                // calculate targetPose.theta
-                int delta_x_target = xFinish - (Route.relPathPt[0][seg - 2] + xStart);
-                int delta_y_target = yFinish - (Route.relPathPt[1][seg - 2] + yStart);
-                float angle_target = atan2(delta_y_target, delta_x_target);
-                //if(thetaFinish < 0) thetaFinish = thetaFinish + 2*M_PI;
-                LOGI("angle_target: %3.3f, thetaFinish: %3.3f", angle_target, (float)thetaFinish);
-                LOGI("abs(angle_target - thetaFinish): %3.3f", (float)(fabs(angle_target - thetaFinish)));
-                if (cos(thetaFinish) == 0){
-                    if(delta_y_target == 0){
-                        delta_x_target = xFinish - (Route.relPathPt[0][seg - 3] + xStart);
-                        delta_y_target = yFinish - (Route.relPathPt[1][seg - 3] + yStart);
-                    }
-                }else if(cos(thetaFinish) == 1 || cos(thetaFinish) == -1){
-                    if(delta_x_target == 0){
-                        delta_x_target = xFinish - (Route.relPathPt[0][seg - 3] + xStart);
-                        delta_y_target = yFinish - (Route.relPathPt[1][seg - 3] + yStart);
-                    }
-                }else if(fabs(angle_target - thetaFinish) >= 1.1*M_PI_2){
+            }else if(cos(thetaStart) == 1 || cos(thetaStart) == -1){
+                if(delta_x_start == 0){
+                    delta_x_start = (Route.relPathPt[0][1] + xStart) - xStart;
+                    delta_y_start = (Route.relPathPt[1][1] + yStart) - yStart;
+                }
+            }else if(fabs(angle_start - thetaStart) <= 1.1*M_PI_2){
+                delta_x_start = (Route.relPathPt[0][1] + xStart) - xStart;
+                delta_y_start = (Route.relPathPt[1][1] + yStart) - yStart;
+            }
+            angle_start = atan2(delta_y_start, delta_x_start);
+            //if(angle_start < 0) angle_start = angle_start + 2*M_PI;
+            //if(angle_start >= 2*M_PI) angle_start = angle_start - 2*M_PI;
+            LOGI("x: %d, y: %d, angle_start: %3.3f", delta_x_start, delta_y_start, angle_start);
+            //if(abs(abs(angle_start - thetaStart) - M_PI_2) < 5*M_PI/180) result[1] = 1;
+            if(fabs(angle_start - thetaStart) > M_PI_2) result[1] = 1;
+            else result[1] = -1;
+            */
+            // calculate targetPose.theta
+            int delta_x_target = xFinish - (Route.relPathPt[0][seg - 2] + xStart);
+            int delta_y_target = yFinish - (Route.relPathPt[1][seg - 2] + yStart);
+            float angle_target = atan2(delta_y_target, delta_x_target);
+            //if(thetaFinish < 0) thetaFinish = thetaFinish + 2*M_PI;
+            LOGI("angle_target: %3.3f, thetaFinish: %3.3f", angle_target, (float)thetaFinish);
+            LOGI("abs(angle_target - thetaFinish): %3.3f", (float)(fabs(angle_target - thetaFinish)));
+            if (cos(thetaFinish) == 0){
+                if(delta_y_target == 0){
                     delta_x_target = xFinish - (Route.relPathPt[0][seg - 3] + xStart);
                     delta_y_target = yFinish - (Route.relPathPt[1][seg - 3] + yStart);
                 }
-                angle_target = atan2(delta_y_target, delta_x_target);
-                //if(angle_target < 0) angle_target = angle_target + 2*M_PI;
-                //if(angle_target >= 2*M_PI) angle_target = angle_target - 2*M_PI;
-                LOGI("x: %d, y: %d, angle_target: %3.3f", delta_x_target, delta_y_target,angle_target);
-                //if(abs(abs(angle_target - thetaFinish) - M_PI_2) < 5*M_PI/180) result[2] = 1;
-                if(fabs(angle_target - thetaFinish) < M_PI_2) result[1] = 1;
-                else result[1] = -1;
-                // garbage collection
-                delete n0;
-                // empty the leftover nodes
-                while (!pq[pqi].empty()) pq[pqi].pop();
-#ifdef DebugMode
-                std::ofstream LogFile;
-                LogFile.open( _LogFile, std::ios::out | std::ios::app); //write and append the data
-                if (LogFile.is_open())
-                {
-                    LogFile << path.data() << "\n";
-                    LogFile.close();
+            }else if(cos(thetaFinish) == 1 || cos(thetaFinish) == -1){
+                if(delta_x_target == 0){
+                    delta_x_target = xFinish - (Route.relPathPt[0][seg - 3] + xStart);
+                    delta_y_target = yFinish - (Route.relPathPt[1][seg - 3] + yStart);
                 }
-
-                std::ofstream LogPath;
-                LogPath.open( _LogPath );
-                if (LogPath.is_open())
-                {
-                    for (int i = 0; i < (Route.sizeSeg); i++) {
-                        LogPath << Route.relPathPt[0][i] << " ";
-                        LogPath << Route.relPathPt[1][i] << "\n";
-                    }
-                    LogPath.close();
-                }
-#endif
-                return result; // return (path.c_str());
+            }else if(fabs(angle_target - thetaFinish) >= 1.1*M_PI_2){
+                delta_x_target = xFinish - (Route.relPathPt[0][seg - 3] + xStart);
+                delta_y_target = yFinish - (Route.relPathPt[1][seg - 3] + yStart);
             }
+            angle_target = atan2(delta_y_target, delta_x_target);
+            //if(angle_target < 0) angle_target = angle_target + 2*M_PI;
+            //if(angle_target >= 2*M_PI) angle_target = angle_target - 2*M_PI;
+            LOGI("x: %d, y: %d, angle_target: %3.3f", delta_x_target, delta_y_target,angle_target);
+            //if(abs(abs(angle_target - thetaFinish) - M_PI_2) < 5*M_PI/180) result[2] = 1;
+            if(fabs(angle_target - thetaFinish) < M_PI_2) result[1] = 1;
+            else result[1] = -1;
+            // garbage collection
+            delete n0;
+            // empty the leftover nodes
+            while (!pq[pqi].empty()) pq[pqi].pop();
+#ifdef DebugMode
+            std::ofstream LogFile;
+            LogFile.open( _LogFile, std::ios::out | std::ios::app); //write and append the data
+            if (LogFile.is_open())
+            {
+                LogFile << path.data() << "\n";
+                LogFile.close();
+            }
+
+            std::ofstream LogPath;
+            LogPath.open( _LogPath );
+            if (LogPath.is_open())
+            {
+                for (int i = 0; i < (Route.sizeSeg); i++) {
+                    LogPath << Route.relPathPt[0][i] << " ";
+                    LogPath << Route.relPathPt[1][i] << "\n";
+                }
+                LogPath.close();
+            }
+#endif
+            return result; // return (path.c_str());
         }
+
         // generate moves (child nodes) in all possible directions
 
         for( i=0; i<dir; i++ ){

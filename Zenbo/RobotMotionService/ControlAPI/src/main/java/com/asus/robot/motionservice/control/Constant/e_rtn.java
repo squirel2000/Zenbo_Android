@@ -63,21 +63,24 @@ public class e_rtn {
          */
     // Over Temperature (OT)
     public static final int OT_Neck_Yaw = -501;
-    public static final int OT_Neck_Pitch = -502;
+    public static final int OT_Neck_Pitch = -502;   // OT_Neck_Yaw + OT_Neck_Pitch = -503
     public static final int OT_Wheel_L = -504;
     public static final int OT_Wheel_R = -508;
+    public static final int OT_All = -515;          // OT_Neck_Yaw + OT_Neck_Pitch + OT_Wheel_L + OT_Wheel_R = -515
 
     // Over Current (OC)
-    public static final int OC_Neck_Yaw = -511;
-    public static final int OC_Neck_Pitch = -512;
-    public static final int OC_Wheel_L = -514;
-    public static final int OC_Wheel_R = -518;
+    public static final int OC_Neck_Yaw = -521;
+    public static final int OC_Neck_Pitch = -522;
+    public static final int OC_Wheel_L = -524;
+    public static final int OC_Wheel_R = -528;
+    public static final int OC_All = -535;
 
     // Over Load (OL)
-    public static final int OL_Neck_Yaw = -521;
-    public static final int OL_Neck_Pitch = -522;
-    public static final int OL_Wheel_L = -524;
-    public static final int OL_Wheel_R = -528;
+    public static final int OL_Neck_Yaw = -541;
+    public static final int OL_Neck_Pitch = -542;
+    public static final int OL_Wheel_L = -544;
+    public static final int OL_Wheel_R = -548;
+    public static final int OL_All = -555;
 
     // Bumping
     public static final int Trapping = -81;
@@ -93,7 +96,7 @@ public class e_rtn {
     public static final int FailDocking_Terminate = -154;   // Terminated by pressing the STOP button
 
     // Follow User
-    public static final int WarnFollowUser_Obstacle = -201; // It's only a warning hint instead of a fail.
+    public static final int WarnFollowUser_Obstacle = -201; // It's only a warning hint instead of a fail case.
     public static final int FailFollowUser_Safety = -202;
 
     // Android internal error code

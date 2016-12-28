@@ -11,18 +11,6 @@ extern "C" {
 #define com_asus_robot_motionservice_control_AstarPathPlanning_AwayDoorDistance 0.4f
 #undef com_asus_robot_motionservice_control_AstarPathPlanning_gridWidth
 #define com_asus_robot_motionservice_control_AstarPathPlanning_gridWidth 0.05f
-#undef com_asus_robot_motionservice_control_AstarPathPlanning_BMP_WIDTH_OF_TIMES
-#define com_asus_robot_motionservice_control_AstarPathPlanning_BMP_WIDTH_OF_TIMES 4L
-#undef com_asus_robot_motionservice_control_AstarPathPlanning_BYTE_PER_PIXEL
-#define com_asus_robot_motionservice_control_AstarPathPlanning_BYTE_PER_PIXEL 3L
-/*
- * Class:     com_asus_robot_motionservice_control_AstarPathPlanning
- * Method:    NativeGoFromAToB2
- * Signature: ([I[ILjava/lang/String;)[I
- */
-JNIEXPORT jintArray JNICALL Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFromAToB2
-  (JNIEnv *, jobject, jintArray, jintArray, jstring);
-
 /*
  * Class:     com_asus_robot_motionservice_control_AstarPathPlanning
  * Method:    NativeGetCorrectedDoorOrientation

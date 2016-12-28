@@ -169,390 +169,390 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
             Route.sizeNewSeg = ResetEndPoint;
             return Route;
         }else {
-                if (x == xFinish && y == yFinish) {
-                    // Extract the path from finish to start by following the directions
-                    std::string path = "";
-                    while (!(x == xStart && y == yStart)) {
-                        j = dir_map[x][y];
-                        c = '0' +
-                            (j + dir / 2) % dir;    // Change forward direction as backward direction
-                        path = c + path;
-                        x += dx[j];
-                        y += dy[j];
-                        gridPath[gridPoint] = (j + dir / 2) % dir;  // direction
-                        gridPoint++;
+            if (x == xFinish && y == yFinish) {
+                // Extract the path from finish to start by following the directions
+                std::string path = "";
+                while (!(x == xStart && y == yStart)) {
+                    j = dir_map[x][y];
+                    c = '0' +
+                        (j + dir / 2) % dir;    // Change forward direction as backward direction
+                    path = c + path;
+                    x += dx[j];
+                    y += dy[j];
+                    gridPath[gridPoint] = (j + dir / 2) % dir;  // direction
+                    gridPoint++;
+                }
+                LOGI("NativeGoFromAToB: start relPath");
+                // Route.size, Route.relPathPt
+                int grid = 1, seg = 1;    // How many grid in current segment
+                int *relPathPt = new int[2 * gridPoint];        // relative path in x- and y-axis (unit: grid point)
+                int *shortCut = new int[2 * gridPoint];
+                for (int i = (gridPoint - 2); i >= 0; i--) {
+                    if (i == 0 || (gridPath[i] != gridPath[i + 1])) {  // ith and (i+1)th have their own directions.
+                        if (seg == 1) {
+                            Route.relPathPt[0][0] = grid * dx[gridPath[i + 1]];    // direction along x-axis direction
+                            Route.relPathPt[1][0] = grid * dy[gridPath[i + 1]];    // direction along y-axis direction
+                        }
+                        else {
+                            Route.relPathPt[0][seg - 1] = grid * dx[gridPath[i + 1]] + Route.relPathPt[0][seg - 2];
+                            Route.relPathPt[1][seg - 1] = grid * dy[gridPath[i + 1]] + Route.relPathPt[1][seg - 2];        // direction along x-axis direction
+                        }
+                        grid = 1;
+                        seg++;
                     }
-                    LOGI("NativeGoFromAToB: start relPath");
-                    // Route.size, Route.relPathPt
-                    int grid = 1, seg = 1;    // How many grid in current segment
-                    int *relPathPt = new int[2 * gridPoint];        // relative path in x- and y-axis (unit: grid point)
-                    int *shortCut = new int[2 * gridPoint];
-                    for (int i = (gridPoint - 2); i >= 0; i--) {
-                        if (i == 0 || (gridPath[i] != gridPath[i + 1])) {  // ith and (i+1)th have their own directions.
-                            if (seg == 1) {
-                                Route.relPathPt[0][0] = grid * dx[gridPath[i + 1]];    // direction along x-axis direction
-                                Route.relPathPt[1][0] = grid * dy[gridPath[i + 1]];    // direction along y-axis direction
-                            }
-                            else {
-                                Route.relPathPt[0][seg - 1] = grid * dx[gridPath[i + 1]] + Route.relPathPt[0][seg - 2];
-                                Route.relPathPt[1][seg - 1] = grid * dy[gridPath[i + 1]] + Route.relPathPt[1][seg - 2];        // direction along x-axis direction
-                            }
-                            grid = 1;
-                            seg++;
-                        }
-                        else {    // ( gridPath[i] == gridPath[i+1]	)
-                            grid++;
+                    else {    // ( gridPath[i] == gridPath[i+1]	)
+                        grid++;
+                    }
+                }
+                Route.relPathPt[0][seg - 1] = xFinish - xStart; // distance relative to start point
+                Route.relPathPt[1][seg - 1] = yFinish - yStart;
+                Route.sizeSeg = seg;
+                LOGI("NativeGoFromAToB: seg: %d",seg);
+                // Detect the corner
+                for (int i = 0; i < Route.sizeSeg - 1; i++){
+                /*
+                    int count_corner = 0;
+                    for (int k = 0; k < 2 * dir; k++){
+                        if (map[Route.relPathPt[0][i] + xStart + di[k]][Route.relPathPt[1][i] + yStart + dj[k]] == 1){
+                            count_corner++;
                         }
                     }
-                    Route.relPathPt[0][seg - 1] = xFinish - xStart; // distance relative to start point
-                    Route.relPathPt[1][seg - 1] = yFinish - yStart;
-                    Route.sizeSeg = seg;
-                    LOGI("NativeGoFromAToB: seg: %d",seg);
-                    // Detect the corner
-                    for (int i = 0; i < Route.sizeSeg - 1; i++){
-                    /*
-                        int count_corner = 0;
-                        for (int k = 0; k < 2 * dir; k++){
-                            if (map[Route.relPathPt[0][i] + xStart + di[k]][Route.relPathPt[1][i] + yStart + dj[k]] == 1){
-                                count_corner++;
-                            }
-                        }
-                        if (count_corner > 0 && count_corner < 6) {
-                            Route.relPathPt[2][i] = 4;
-                            Route.relPathPt[3][i] = 1;
-                            Route.relPathPt[2][i + 1] = 4;
-                            Route.relPathPt[3][i + 1] = 2;
-                            i = i + 1;
-                        }
-                        else{
-                            Route.relPathPt[2][i] = 1;
-                        }
-                        */
+                    if (count_corner > 0 && count_corner < 6) {
+                        Route.relPathPt[2][i] = 4;
+                        Route.relPathPt[3][i] = 1;
+                        Route.relPathPt[2][i + 1] = 4;
+                        Route.relPathPt[3][i + 1] = 2;
+                        i = i + 1;
+                    }
+                    else{
                         Route.relPathPt[2][i] = 1;
                     }
-                    // Shift the points from the obstacles and determine the mode
-                    for (int i = 0; i < seg; i++) {
-                        int x_abs = Route.relPathPt[0][i] + xStart;
-                        int y_abs = Route.relPathPt[1][i] + yStart;
-                        Route.relPathPt[2][seg - 1] = 1;
-                        int temp_x = 0, temp_y = 0, unit_pixel = 1;
-                        while (unit_pixel < 5 && i < seg - 1){
-                            if (x_abs + unit_pixel < n){
-                                if (map[x_abs + unit_pixel][y_abs] == 0){
-                                    temp_x++;
-                                }
+                    */
+                    Route.relPathPt[2][i] = 1;
+                }
+                // Shift the points from the obstacles and determine the mode
+                for (int i = 0; i < seg; i++) {
+                    int x_abs = Route.relPathPt[0][i] + xStart;
+                    int y_abs = Route.relPathPt[1][i] + yStart;
+                    Route.relPathPt[2][seg - 1] = 1;
+                    int temp_x = 0, temp_y = 0, unit_pixel = 1;
+                    while (unit_pixel < 5 && i < seg - 1){
+                        if (x_abs + unit_pixel < n){
+                            if (map[x_abs + unit_pixel][y_abs] == 0){
+                                temp_x++;
                             }
-                            if (x_abs - unit_pixel > 0){
-                                if (map[x_abs - unit_pixel][y_abs] == 0){
-                                    temp_x--;
-                                }
-                            }
-                            if (y_abs + unit_pixel < m){
-                                if (map[x_abs][y_abs + unit_pixel] == 0){
-                                    temp_y++;
-                                }
-                            }
-                            if (y_abs - unit_pixel > 0){
-                                if (map[x_abs][y_abs - unit_pixel] == 0){
-                                    temp_y--;
-                                }
-                            }
-                            unit_pixel++;
                         }
-                        Route.Tmp[0][i+1] = Route.relPathPt[0][i] + temp_x;
-                        Route.Tmp[1][i+1] = Route.relPathPt[1][i] + temp_y;
-                        Route.Tmp[2][i+1] = Route.relPathPt[2][i];
-                        //Route.Tmp[2][i + 1] = 1;
-                        Route.Tmp[3][i+1] = Route.relPathPt[3][i];
-                        Tmp_x.push_back(Route.Tmp[0][i + 1]);
-                        Tmp_y.push_back(Route.Tmp[1][i + 1]);
-                        Tmp_mode.push_back(Route.Tmp[2][i + 1]);
+                        if (x_abs - unit_pixel > 0){
+                            if (map[x_abs - unit_pixel][y_abs] == 0){
+                                temp_x--;
+                            }
+                        }
+                        if (y_abs + unit_pixel < m){
+                            if (map[x_abs][y_abs + unit_pixel] == 0){
+                                temp_y++;
+                            }
+                        }
+                        if (y_abs - unit_pixel > 0){
+                            if (map[x_abs][y_abs - unit_pixel] == 0){
+                                temp_y--;
+                            }
+                        }
+                        unit_pixel++;
                     }
-                    Tmp_x.insert(Tmp_x.begin(), 1, 0);
-                    Tmp_y.insert(Tmp_y.begin(), 1, 0);
-                    Tmp_mode.insert(Tmp_mode.begin(), 1, 0);
-                    Route.TmpSize = seg + 1;
+                    Route.Tmp[0][i+1] = Route.relPathPt[0][i] + temp_x;
+                    Route.Tmp[1][i+1] = Route.relPathPt[1][i] + temp_y;
+                    Route.Tmp[2][i+1] = Route.relPathPt[2][i];
+                    //Route.Tmp[2][i + 1] = 1;
+                    Route.Tmp[3][i+1] = Route.relPathPt[3][i];
+                    Tmp_x.push_back(Route.Tmp[0][i + 1]);
+                    Tmp_y.push_back(Route.Tmp[1][i + 1]);
+                    Tmp_mode.push_back(Route.Tmp[2][i + 1]);
+                }
+                Tmp_x.insert(Tmp_x.begin(), 1, 0);
+                Tmp_y.insert(Tmp_y.begin(), 1, 0);
+                Tmp_mode.insert(Tmp_mode.begin(), 1, 0);
+                Route.TmpSize = seg + 1;
 
-                    // Determine the mode (normal or corridor)
-                    int index_Tmp = 0, flag_TmpX, flag_TmpY, flag_Start, k_Start, k_End, flag_EndCor, flag_StartCor;
-                    float slope_Tmp;
-                    int count_Insert = 0;
-                    while (index_Tmp < Route.TmpSize - 1) {
-                        int delta_x_Tmp = Route.Tmp[0][index_Tmp + 1] - Route.Tmp[0][index_Tmp];
-                        int delta_y_Tmp = Route.Tmp[1][index_Tmp + 1] - Route.Tmp[1][index_Tmp];
-                        int x_Tmp = 0, y_Tmp = 0, Mode_Tmp = 0, pixel_Tmp, count_L, count_R, count_Up, count_Down;
-                        int count_L_min = 0, count_R_min = 0, count_Up_min = 0, count_Down_min = 0;
-                        int flag_TmpL = 0, flag_TmpR = 0, flag_TmpUp = 0, flag_TmpDown = 0;
-                        int count_R_flag, count_L_flag, count_Up_flag, count_Down_flag;
-                        int corner_shift_x = 2, corner_shift_y = 2;
-                        int delta_temp = 0;
-                        k_Start = 0, k_End = 0, flag_Start = 0, flag_EndCor = 0, flag_StartCor = 0, flag_TmpX = 0, flag_TmpY = 0;
+                // Determine the mode (normal or corridor)
+                int index_Tmp = 0, flag_TmpX, flag_TmpY, flag_Start, k_Start, k_End, flag_EndCor, flag_StartCor;
+                float slope_Tmp;
+                int count_Insert = 0;
+                while (index_Tmp < Route.TmpSize - 1) {
+                    int delta_x_Tmp = Route.Tmp[0][index_Tmp + 1] - Route.Tmp[0][index_Tmp];
+                    int delta_y_Tmp = Route.Tmp[1][index_Tmp + 1] - Route.Tmp[1][index_Tmp];
+                    int x_Tmp = 0, y_Tmp = 0, Mode_Tmp = 0, pixel_Tmp, count_L, count_R, count_Up, count_Down;
+                    int count_L_min = 0, count_R_min = 0, count_Up_min = 0, count_Down_min = 0;
+                    int flag_TmpL = 0, flag_TmpR = 0, flag_TmpUp = 0, flag_TmpDown = 0;
+                    int count_R_flag, count_L_flag, count_Up_flag, count_Down_flag;
+                    int corner_shift_x = 2, corner_shift_y = 2;
+                    int delta_temp = 0;
+                    k_Start = 0, k_End = 0, flag_Start = 0, flag_EndCor = 0, flag_StartCor = 0, flag_TmpX = 0, flag_TmpY = 0;
+                    if (delta_x_Tmp != 0){
+                        slope_Tmp = ((float)delta_y_Tmp / delta_x_Tmp);
+                        delta_temp = delta_x_Tmp;
+                    }
+                    else{
+                        slope_Tmp = 1;
+                        delta_temp = delta_y_Tmp;
+                    }
+                    for (int k = 0; k < abs(delta_temp) + 1; k++){
                         if (delta_x_Tmp != 0){
-                            slope_Tmp = ((float)delta_y_Tmp / delta_x_Tmp);
-                            delta_temp = delta_x_Tmp;
+                            x_Tmp = Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k;
                         }
                         else{
-                            slope_Tmp = 1;
-                            delta_temp = delta_y_Tmp;
+                            x_Tmp = Route.Tmp[0][index_Tmp];
                         }
-                        for (int k = 0; k < abs(delta_temp) + 1; k++){
-                            if (delta_x_Tmp != 0){
-                                x_Tmp = Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k;
+                        y_Tmp = Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k;
+                        count_L = 0, count_R = 0, count_Up = 0, count_Down = 0, pixel_Tmp = 1;
+                        count_R_flag = 0, count_L_flag = 0, count_Up_flag = 0, count_Down_flag = 0;
+                        while (pixel_Tmp < 20) {
+                            if (x_Tmp + xStart + pixel_Tmp < n) {
+                                if (map[x_Tmp + xStart + pixel_Tmp][y_Tmp + yStart] == 0 && count_R_flag == 0) {
+                                    count_R++;
+                                }
+                                else{
+                                    count_R_flag = 1;
+                                }
+                            }
+                            if (x_Tmp + xStart - pixel_Tmp > 0) {
+                                if (map[x_Tmp + xStart - pixel_Tmp][y_Tmp + yStart] == 0 && count_L_flag == 0) {
+                                    count_L++;
+                                }
+                                else{
+                                    count_L_flag = 1;
+                                }
+                            }
+                            if (y_Tmp + yStart + pixel_Tmp < m) {
+                                if (map[x_Tmp + xStart][y_Tmp + yStart + pixel_Tmp] == 0 && count_Up_flag == 0) {
+                                    count_Up++;
+                                }
+                                else{
+                                    count_Up_flag = 1;
+                                }
+                            }
+                            if (y_Tmp + yStart - pixel_Tmp > 0) {
+                                if (map[x_Tmp + xStart][y_Tmp + yStart - pixel_Tmp] == 0 && count_Down_flag == 0) {
+                                    count_Down++;
+                                }
+                                else{
+                                    count_Down_flag = 1;
+                                }
+                            }
+                            pixel_Tmp++;
+                        }
+                        if ((((count_L + count_R) < 16) || ((count_Up + count_Down) < 16))) {
+                            if (count_L + count_R < 16) flag_TmpX = 1;
+                            if (count_Up + count_Down < 16) flag_TmpY = 1;
+                            if (flag_Start == 0){
+                                k_Start = 0.75*k;
+                                if (k_Start < 2) flag_StartCor = 1;
+                                flag_Start = 1;
+                                count_L_min = count_L;
+                                count_R_min = count_R;
+                                count_Up_min = count_Up;
+                                count_Down_min = count_Down;
+                                Mode_Tmp = 1;
+                            }
+                            k_End = 1.25*k;
+                            if (k_End >= abs(delta_temp)){
+                                k_End = k;
+                                flag_EndCor = 1;
+                            }
+                            if (count_L_min > count_L) count_L_min = count_L;
+                            if (count_R_min > count_R) count_R_min = count_R;
+                            if (count_Up_min > count_Up) count_Up_min = count_Up;
+                            if (count_Down_min > count_Down) count_Down_min = count_Down;
+                            //break;
+                        }
+                        else {
+                            if (flag_Start == 0) Mode_Tmp = 0;
+                        }
+                    }
+                    if (Mode_Tmp > 0) {
+                        if (flag_TmpX == 1) {
+                            // If start and target point are in corridor, no way-point! Let mode of next point is corridor
+                            if (flag_StartCor == 1 && flag_EndCor == 1){
+                                Tmp_x[index_Tmp + count_Insert] = Route.Tmp[0][index_Tmp + 1] + (count_R_min - count_L_min) / 2;
+                                Tmp_mode[index_Tmp + count_Insert + 1] = 3;
+                            }
+                            // If the start point is far from corridor less than 10cm, no way-point in front of corridor!
+                            else if (flag_StartCor == 1){
+                                Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + (count_R_min - count_L_min) / 2);
+                                Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_End);
+                                Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 3);
+                                count_Insert = count_Insert + 1;
+                            }
+                            // If target point is still in corridor, no way-point in corridor
+                            else if (flag_EndCor == 1){
+                                Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp + 1] + (count_R_min - count_L_min) / 2);
+                                Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_Start);
+                                Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 1);
+                                Tmp_mode[index_Tmp + count_Insert + 2] = 3;
+                                count_Insert = count_Insert + 1;
                             }
                             else{
-                                x_Tmp = Route.Tmp[0][index_Tmp];
+                                Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + (count_R_min - count_L_min) / 2);
+                                Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_Start);
+                                Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[0][index_Tmp + 1] + (count_R_min - count_L_min) / 2);
+                                Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_End);
+                                Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 1);
+                                Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 2, 3);
+                                count_Insert = count_Insert + 2;
                             }
-                            y_Tmp = Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k;
-                            count_L = 0, count_R = 0, count_Up = 0, count_Down = 0, pixel_Tmp = 1;
-                            count_R_flag = 0, count_L_flag = 0, count_Up_flag = 0, count_Down_flag = 0;
-                            while (pixel_Tmp < 20) {
-                                if (x_Tmp + xStart + pixel_Tmp < n) {
-                                    if (map[x_Tmp + xStart + pixel_Tmp][y_Tmp + yStart] == 0 && count_R_flag == 0) {
-                                        count_R++;
-                                    }
-                                    else{
-                                        count_R_flag = 1;
-                                    }
-                                }
-                                if (x_Tmp + xStart - pixel_Tmp > 0) {
-                                    if (map[x_Tmp + xStart - pixel_Tmp][y_Tmp + yStart] == 0 && count_L_flag == 0) {
-                                        count_L++;
-                                    }
-                                    else{
-                                        count_L_flag = 1;
-                                    }
-                                }
-                                if (y_Tmp + yStart + pixel_Tmp < m) {
-                                    if (map[x_Tmp + xStart][y_Tmp + yStart + pixel_Tmp] == 0 && count_Up_flag == 0) {
-                                        count_Up++;
-                                    }
-                                    else{
-                                        count_Up_flag = 1;
-                                    }
-                                }
-                                if (y_Tmp + yStart - pixel_Tmp > 0) {
-                                    if (map[x_Tmp + xStart][y_Tmp + yStart - pixel_Tmp] == 0 && count_Down_flag == 0) {
-                                        count_Down++;
-                                    }
-                                    else{
-                                        count_Down_flag = 1;
-                                    }
-                                }
-                                pixel_Tmp++;
+                            //Route.Tmp[3][index_Tmp] = 1;
+                        }
+                        if (flag_TmpY == 1) {
+                            /// If start and target point are in corridor, no way-point! Let mode of next point is corridor
+                            if (flag_StartCor == 1 && flag_EndCor == 1){
+                                Tmp_y[index_Tmp + count_Insert] = Route.Tmp[1][index_Tmp + 1] + (count_Up_min - count_Down_min) / 2;
+                                Tmp_mode[index_Tmp + count_Insert + 1] = 3;
                             }
-                            if ((((count_L + count_R) < 16) || ((count_Up + count_Down) < 16))) {
-                                if (count_L + count_R < 16) flag_TmpX = 1;
-                                if (count_Up + count_Down < 16) flag_TmpY = 1;
-                                if (flag_Start == 0){
-                                    k_Start = 0.75*k;
-                                    if (k_Start < 2) flag_StartCor = 1;
-                                    flag_Start = 1;
-                                    count_L_min = count_L;
-                                    count_R_min = count_R;
-                                    count_Up_min = count_Up;
-                                    count_Down_min = count_Down;
-                                    Mode_Tmp = 1;
-                                }
-                                k_End = 1.25*k;
-                                if (k_End >= abs(delta_temp)){
-                                    k_End = k;
-                                    flag_EndCor = 1;
-                                }
-                                if (count_L_min > count_L) count_L_min = count_L;
-                                if (count_R_min > count_R) count_R_min = count_R;
-                                if (count_Up_min > count_Up) count_Up_min = count_Up;
-                                if (count_Down_min > count_Down) count_Down_min = count_Down;
-                                //break;
+                            // If the start point is far from corridor less than 10cm, no way-point in front of corridor!
+                            else if (flag_StartCor == 1){
+                                Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k_End);
+                                Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + (count_Up_min - count_Down_min) / 2);
+                                Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 3);
+                                count_Insert = count_Insert + 1;
                             }
-                            else {
-                                if (flag_Start == 0) Mode_Tmp = 0;
+                            // If target point is still in corridor, no way-point in corridor
+                            else if (flag_EndCor == 1){
+                                Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k_Start);
+                                Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp + 1] + (count_Up_min - count_Down_min) / 2);
+                                Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 1);
+                                Tmp_mode[index_Tmp + count_Insert + 2] = 3;
+                                count_Insert = count_Insert + 1;
+                            }
+                            else{
+                                Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k_Start);
+                                Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + (count_Up_min - count_Down_min) / 2);
+                                Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k_End);
+                                Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[1][index_Tmp + 1] + (count_Up_min - count_Down_min) / 2);
+                                Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 1);
+                                Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 2, 3);
+                                count_Insert = count_Insert + 2;
                             }
                         }
-                        if (Mode_Tmp > 0) {
-                            if (flag_TmpX == 1) {
-                                // If start and target point are in corridor, no way-point! Let mode of next point is corridor
-                                if (flag_StartCor == 1 && flag_EndCor == 1){
-                                    Tmp_x[index_Tmp + count_Insert] = Route.Tmp[0][index_Tmp + 1] + (count_R_min - count_L_min) / 2;
-                                    Tmp_mode[index_Tmp + count_Insert + 1] = 3;
-                                }
-                                // If the start point is far from corridor less than 10cm, no way-point in front of corridor!
-                                else if (flag_StartCor == 1){
-                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + (count_R_min - count_L_min) / 2);
-                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_End);
-                                    Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 3);
-                                    count_Insert = count_Insert + 1;
-                                }
-                                // If target point is still in corridor, no way-point in corridor
-                                else if (flag_EndCor == 1){
-                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp + 1] + (count_R_min - count_L_min) / 2);
-                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_Start);
-                                    Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 1);
-                                    Tmp_mode[index_Tmp + count_Insert + 2] = 3;
-                                    count_Insert = count_Insert + 1;
-                                }
-                                else{
-                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + (count_R_min - count_L_min) / 2);
-                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_Start);
-                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[0][index_Tmp + 1] + (count_R_min - count_L_min) / 2);
-                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_End);
-                                    Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 1);
-                                    Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 2, 3);
-                                    count_Insert = count_Insert + 2;
-                                }
-                                //Route.Tmp[3][index_Tmp] = 1;
-                            }
-                            if (flag_TmpY == 1) {
-                                /// If start and target point are in corridor, no way-point! Let mode of next point is corridor
-                                if (flag_StartCor == 1 && flag_EndCor == 1){
-                                    Tmp_y[index_Tmp + count_Insert] = Route.Tmp[1][index_Tmp + 1] + (count_Up_min - count_Down_min) / 2;
-                                    Tmp_mode[index_Tmp + count_Insert + 1] = 3;
-                                }
-                                // If the start point is far from corridor less than 10cm, no way-point in front of corridor!
-                                else if (flag_StartCor == 1){
-                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k_End);
-                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + (count_Up_min - count_Down_min) / 2);
-                                    Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 3);
-                                    count_Insert = count_Insert + 1;
-                                }
-                                // If target point is still in corridor, no way-point in corridor
-                                else if (flag_EndCor == 1){
-                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k_Start);
-                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp + 1] + (count_Up_min - count_Down_min) / 2);
-                                    Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 1);
-                                    Tmp_mode[index_Tmp + count_Insert + 2] = 3;
-                                    count_Insert = count_Insert + 1;
-                                }
-                                else{
-                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k_Start);
-                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + (count_Up_min - count_Down_min) / 2);
-                                    Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k_End);
-                                    Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 2, 1, Route.Tmp[1][index_Tmp + 1] + (count_Up_min - count_Down_min) / 2);
-                                    Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 1);
-                                    Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 2, 3);
-                                    count_Insert = count_Insert + 2;
-                                }
-                            }
-                        }
-                        index_Tmp++;
                     }
+                    index_Tmp++;
+                }
 
-                    for (int i = 0; i < Tmp_x.size(); i++){
-                        Route.Tmp[0][i] = Tmp_x[i];
-                        Route.Tmp[1][i] = Tmp_y[i];
-                        Route.Tmp[2][i] = Tmp_mode[i];
-                    }
-                    Route.TmpSize = Tmp_x.size();
-                    // Calculate the shortcut
-                    int i_shortcut = 1, stop_shortcut = 0, j_shortcut = 0, obstacle_shortcut = 0, temp_shortcut = 0, index_shortcut = 0, flag_shortcut = 0;
-                    int x, y, delta_temp_shortcut;
-                    float slope_shortcut;
-                    while (index_shortcut < Route.TmpSize - 1 && stop_shortcut == 0) {
-                        while (stop_shortcut == 0 && flag_shortcut == 0) {
-                            int delta_x_shortcut = Route.Tmp[0][index_shortcut + i_shortcut] - Route.shortCut[0][j_shortcut];
-                            int delta_y_shortcut = Route.Tmp[1][index_shortcut + i_shortcut] - Route.shortCut[1][j_shortcut];
-                            int C_L_shortcut, C_R_shortcut, C_Up_shortcut, C_Down_shortcut, pixel_shortcut;
+                for (int i = 0; i < Tmp_x.size(); i++){
+                    Route.Tmp[0][i] = Tmp_x[i];
+                    Route.Tmp[1][i] = Tmp_y[i];
+                    Route.Tmp[2][i] = Tmp_mode[i];
+                }
+                Route.TmpSize = Tmp_x.size();
+                // Calculate the shortcut
+                int i_shortcut = 1, stop_shortcut = 0, j_shortcut = 0, obstacle_shortcut = 0, temp_shortcut = 0, index_shortcut = 0, flag_shortcut = 0;
+                int x, y, delta_temp_shortcut;
+                float slope_shortcut;
+                while (index_shortcut < Route.TmpSize - 1 && stop_shortcut == 0) {
+                    while (stop_shortcut == 0 && flag_shortcut == 0) {
+                        int delta_x_shortcut = Route.Tmp[0][index_shortcut + i_shortcut] - Route.shortCut[0][j_shortcut];
+                        int delta_y_shortcut = Route.Tmp[1][index_shortcut + i_shortcut] - Route.shortCut[1][j_shortcut];
+                        int C_L_shortcut, C_R_shortcut, C_Up_shortcut, C_Down_shortcut, pixel_shortcut;
+                        if (delta_x_shortcut != 0){
+                            slope_shortcut = (float)delta_y_shortcut / delta_x_shortcut;
+                            delta_temp_shortcut = delta_x_shortcut;
+                        }
+                        else{
+                            slope_shortcut = 1;
+                            delta_temp_shortcut = delta_y_shortcut;
+                        }
+                        for (int k = 0; k < abs(delta_temp_shortcut); k++){
                             if (delta_x_shortcut != 0){
-                                slope_shortcut = (float)delta_y_shortcut / delta_x_shortcut;
-                                delta_temp_shortcut = delta_x_shortcut;
+                                x = Route.shortCut[0][j_shortcut] + Sign(delta_temp_shortcut)*k;
                             }
                             else{
-                                slope_shortcut = 1;
-                                delta_temp_shortcut = delta_y_shortcut;
+                                x = Route.shortCut[0][j_shortcut];
                             }
-                            for (int k = 0; k < abs(delta_temp_shortcut); k++){
-                                if (delta_x_shortcut != 0){
-                                    x = Route.shortCut[0][j_shortcut] + Sign(delta_temp_shortcut)*k;
-                                }
-                                else{
-                                    x = Route.shortCut[0][j_shortcut];
-                                }
-                                y = Route.shortCut[1][j_shortcut] + Sign(delta_temp_shortcut)*slope_shortcut*k;
-                                if (map[x + xStart][y + yStart] == 1) obstacle_shortcut = 1;
-                            }
-                            if (obstacle_shortcut == 0) {
-                                if (Route.Tmp[2][index_shortcut + i_shortcut] == 1){
-                                    if (Route.Tmp[2][index_shortcut + i_shortcut + 1] == 3){
-                                        // do not do shortcut
-                                        index_shortcut = index_shortcut + i_shortcut;
-                                        Route.shortCut[0][j_shortcut + 1] = Route.Tmp[0][index_shortcut];
-                                        Route.shortCut[1][j_shortcut + 1] = Route.Tmp[1][index_shortcut];
-                                        Route.shortCut[2][j_shortcut + 1] = Route.Tmp[2][index_shortcut];
-                                        index_shortcut = index_shortcut + i_shortcut + 1;
-                                        Route.shortCut[0][j_shortcut + 2] = Route.Tmp[0][index_shortcut];
-                                        Route.shortCut[1][j_shortcut + 2] = Route.Tmp[1][index_shortcut];
-                                        Route.shortCut[2][j_shortcut + 2] = Route.Tmp[2][index_shortcut];
-                                        j_shortcut = j_shortcut + 1;
-                                        i_shortcut = 1;
-                                        flag_shortcut = 1;
-                                    }
-                                    else{
-                                        i_shortcut++;
-                                    }
-                                }
-                                else{
-                                    // because of mode 3, do not do shortcut
+                            y = Route.shortCut[1][j_shortcut] + Sign(delta_temp_shortcut)*slope_shortcut*k;
+                            if (map[x + xStart][y + yStart] == 1) obstacle_shortcut = 1;
+                        }
+                        if (obstacle_shortcut == 0) {
+                            if (Route.Tmp[2][index_shortcut + i_shortcut] == 1){
+                                if (Route.Tmp[2][index_shortcut + i_shortcut + 1] == 3){
+                                    // do not do shortcut
                                     index_shortcut = index_shortcut + i_shortcut;
                                     Route.shortCut[0][j_shortcut + 1] = Route.Tmp[0][index_shortcut];
                                     Route.shortCut[1][j_shortcut + 1] = Route.Tmp[1][index_shortcut];
                                     Route.shortCut[2][j_shortcut + 1] = Route.Tmp[2][index_shortcut];
+                                    index_shortcut = index_shortcut + i_shortcut + 1;
+                                    Route.shortCut[0][j_shortcut + 2] = Route.Tmp[0][index_shortcut];
+                                    Route.shortCut[1][j_shortcut + 2] = Route.Tmp[1][index_shortcut];
+                                    Route.shortCut[2][j_shortcut + 2] = Route.Tmp[2][index_shortcut];
+                                    j_shortcut = j_shortcut + 1;
                                     i_shortcut = 1;
                                     flag_shortcut = 1;
                                 }
-                                if (index_shortcut + i_shortcut > Route.TmpSize - 1) {
-                                    Route.shortCut[0][j_shortcut + 1] = Route.Tmp[0][Route.TmpSize - 1];
-                                    Route.shortCut[1][j_shortcut + 1] = Route.Tmp[1][Route.TmpSize - 1];
-                                    Route.shortCut[2][j_shortcut + 1] = Route.Tmp[2][Route.TmpSize - 1];
-                                    stop_shortcut = 1;
+                                else{
+                                    i_shortcut++;
                                 }
                             }
-                            else {
-                                // go back to previous point
-                                index_shortcut = index_shortcut + i_shortcut - 1;
+                            else{
+                                // because of mode 3, do not do shortcut
+                                index_shortcut = index_shortcut + i_shortcut;
                                 Route.shortCut[0][j_shortcut + 1] = Route.Tmp[0][index_shortcut];
                                 Route.shortCut[1][j_shortcut + 1] = Route.Tmp[1][index_shortcut];
                                 Route.shortCut[2][j_shortcut + 1] = Route.Tmp[2][index_shortcut];
-                                Route.shortCut[3][j_shortcut + 1] = Route.Tmp[3][index_shortcut];
-                                /*if (Route.shortCut[0][j_shortcut + 1] == Route.shortCut[0][j_shortcut] && Route.shortCut[1][j_shortcut + 1] == Route.shortCut[1][j_shortcut]){
-                                    j_shortcut = j_shortcut - 1;
-                                }*/
                                 i_shortcut = 1;
                                 flag_shortcut = 1;
                             }
+                            if (index_shortcut + i_shortcut > Route.TmpSize - 1) {
+                                Route.shortCut[0][j_shortcut + 1] = Route.Tmp[0][Route.TmpSize - 1];
+                                Route.shortCut[1][j_shortcut + 1] = Route.Tmp[1][Route.TmpSize - 1];
+                                Route.shortCut[2][j_shortcut + 1] = Route.Tmp[2][Route.TmpSize - 1];
+                                stop_shortcut = 1;
+                            }
                         }
-                        flag_shortcut = 0;
-                        obstacle_shortcut = 0;
-                        j_shortcut++;
+                        else {
+                            // go back to previous point
+                            index_shortcut = index_shortcut + i_shortcut - 1;
+                            Route.shortCut[0][j_shortcut + 1] = Route.Tmp[0][index_shortcut];
+                            Route.shortCut[1][j_shortcut + 1] = Route.Tmp[1][index_shortcut];
+                            Route.shortCut[2][j_shortcut + 1] = Route.Tmp[2][index_shortcut];
+                            Route.shortCut[3][j_shortcut + 1] = Route.Tmp[3][index_shortcut];
+                            /*if (Route.shortCut[0][j_shortcut + 1] == Route.shortCut[0][j_shortcut] && Route.shortCut[1][j_shortcut + 1] == Route.shortCut[1][j_shortcut]){
+                                j_shortcut = j_shortcut - 1;
+                            }*/
+                            i_shortcut = 1;
+                            flag_shortcut = 1;
+                        }
                     }
-                    Route.sizeNewSeg = j_shortcut;
-                    LOGI("NativeGoFromAToB:  j_shortcut = %d",j_shortcut);
-                    // garbage collection
-                    delete n0;
-                    // empty the leftover nodes
-                    while (!pq[pqi].empty()) pq[pqi].pop();
+                    flag_shortcut = 0;
+                    obstacle_shortcut = 0;
+                    j_shortcut++;
+                }
+                Route.sizeNewSeg = j_shortcut;
+                LOGI("NativeGoFromAToB:  j_shortcut = %d",j_shortcut);
+                // garbage collection
+                delete n0;
+                // empty the leftover nodes
+                while (!pq[pqi].empty()) pq[pqi].pop();
 
 #ifdef DebugMode
-                std::ofstream LogFile;
-                LogFile.open( _LogFile, std::ios::out | std::ios::app); //write and append the data
-                if (LogFile.is_open())
-                {
-                    LogFile << path.data() << "\n";
-                    LogFile.close();
-                }
-
-                std::ofstream LogPath;
-                LogPath.open( _LogPath );
-                if (LogPath.is_open())
-                {
-                    for (int i = 0; i < (Route.sizeNewSeg); i++) {
-                        LogPath << Route.shortCut[0][i] << " ";
-                        LogPath << Route.shortCut[1][i] << "\n";
-                    }
-                    LogPath.close();
-                }
-#endif
-                return Route; // return (path.c_str());
+            std::ofstream LogFile;
+            LogFile.open( _LogFile, std::ios::out | std::ios::app); //write and append the data
+            if (LogFile.is_open())
+            {
+                LogFile << path.data() << "\n";
+                LogFile.close();
             }
+
+            std::ofstream LogPath;
+            LogPath.open( _LogPath );
+            if (LogPath.is_open())
+            {
+                for (int i = 0; i < (Route.sizeNewSeg); i++) {
+                    LogPath << Route.shortCut[0][i] << " ";
+                    LogPath << Route.shortCut[1][i] << "\n";
+                }
+                LogPath.close();
+            }
+#endif
+            return Route; // return (path.c_str());
         }
+    }
         // generate moves (child nodes) in all possible directions
 
         for( i=0; i<dir; i++ ){

@@ -11,7 +11,6 @@ public class RobotSpec {
     public final static float maxPitchAngle = (float) Math.toRadians(55), minPitchAngle = (float) Math.toRadians(-15), maxPitchVel = (float) Math.toRadians(140);
     public final static float WHEELBASE_m = 0.2147f;       // WHEELBASE_m = 0.2147 m
     public final static float WHEELBASEBy2_m = 0.10735f;       // WHEELBASEBy2_m = 0.10735 (m) = 0.2147/2 m
-    public final static float WHEELDIAMETER = 0.24417f; // Diameter of the wheel in meter
 
     // Modified on 2016/12/15
     public static float Vmax = 0.5f;      // 4 (rad/s) / 360*2*PI*radius : (m/sec)

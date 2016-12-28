@@ -66,7 +66,7 @@ public class Option_Frag extends Fragment{
         if(intent.getBooleanExtra("Activity", false)){
             switch (intent.getAction()){
                 case "REPLY_MAP_PERMISSION" :
-                    getMapPermission(intent);
+//                    getMapPermission(intent);
                     break;
                 default:
                     break;

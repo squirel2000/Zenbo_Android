@@ -153,5 +153,7 @@ interface MotionInterface {
       */
      int absMoveToWithoutAvoidance(in float absX, in float absY, in float absTheta, in float Time);
 
+
+     int initFollowUser();
  }
 

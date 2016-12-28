@@ -477,7 +477,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         int result = e_rtn.Initial;
         short Volume = 1, Index = 0;
         // RobotAvoidanceManager, enable vision-based obstacle detection
-        cvRequest = true;
+//        cvRequest = true;
         // clear over current, temperature, and load flag
         clearWheelProtectionFlag();
         float[] targetPose = {relX, relY, relTheta};
@@ -500,8 +500,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
             result = e_rtn.FailSendCmdSize;
         }
         // RobotAvoidanceManager
-        cvRequest = false;
-        cvObstacle = null;
+//        cvRequest = false;
+//        cvObstacle = null;
         Log.i(TAG, String.format("relMoveToBridge Odometry after action(%.3f, %.3f, %.3f) and result: %d",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta]), result));
         return result;
     }
@@ -794,7 +794,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         int result = e_rtn.Initial;
         LogOdometryOn = true;
         // RobotAvoidanceManager, enable vision-based obstacle detection
-        cvRequest = true;
+//        cvRequest = true;
         while ( result == e_rtn.Initial || result == e_rtn.FailObstacle ) {
             result = mAstarPathPlanning.calculatePathFromAToB();
             if ( result>e_rtn.Initial ) {
@@ -852,8 +852,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }
         }
         // RobotAvoidanceManager
-        cvRequest = false;
-        cvObstacle = null;
+//        cvRequest = false;
+//        cvObstacle = null;
         Log.i(TAG, String.format("goFromAToBSubmap result: %d", result));
         Log.i(TAG, String.format("goFromAToBSubmap Odometry after action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
         LogOdometryOn = false;
@@ -2755,6 +2755,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     // RobotAvoidanceManager
     public void setObstacle(float[] inputs) {
-        cvObstacle = inputs;
+//        cvObstacle = inputs;
     }
 }

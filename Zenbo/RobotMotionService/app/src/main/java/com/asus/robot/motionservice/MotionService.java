@@ -1749,8 +1749,8 @@ public class MotionService extends Service implements SensorEventListener {
         mMotionAPI.sensorManagerRegister();
         this.sensorManagerRegister();
         // init robot avoidance manager
-        initRobotAvoidanceManager();
-        timerRobotAvoidanceManager.schedule(new RobotAvoidanceManagerTimerTask(), 0, samplingRateTimer);
+//        initRobotAvoidanceManager();
+//        timerRobotAvoidanceManager.schedule(new RobotAvoidanceManagerTimerTask(), 0, samplingRateTimer);
     }
 
     private BroadcastReceiver batteryInfoReceiver = new BroadcastReceiver(){
@@ -2080,6 +2080,7 @@ public class MotionService extends Service implements SensorEventListener {
         mMotionAPI.sendMapToAstarPathPlanning(maps);
     }
 
+    /*
     private void initRobotAvoidanceManager() {
         mRobotAvoidanceManager = new RobotAvoidanceManager.Builder().setDebugWindow(false).setTimeInterval(samplingRateRobotAvoidanceManager).build(getApplicationContext());
         mRobotAvoidanceManager.setCallback(new RobotAvoidanceCallback() {
@@ -2130,4 +2131,5 @@ public class MotionService extends Service implements SensorEventListener {
             }).start();
         }
     }
+    */
 }

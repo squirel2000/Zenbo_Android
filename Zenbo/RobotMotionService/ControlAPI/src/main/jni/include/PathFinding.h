@@ -54,6 +54,7 @@ public:
 // const char * pathFind( int xStart, int yStart, int xFinish, int yFinish );
 // _ROUTE pathFind( int init[], int target[] );
 _ROUTE pathFind( int init[], int target[] );
+_ROUTE pathFind2( int init[], int target[] );
 int* getCorrectedDoorOrientation(int init[], int target[]);
 bool operator<(const node & a, const node & b);
 

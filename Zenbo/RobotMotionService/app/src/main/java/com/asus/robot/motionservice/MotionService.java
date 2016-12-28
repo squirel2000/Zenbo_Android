@@ -2081,7 +2081,7 @@ public class MotionService extends Service implements SensorEventListener {
     }
 
     private void initRobotAvoidanceManager() {
-        mRobotAvoidanceManager = new RobotAvoidanceManager.Builder().setDebugWindow(true).setTimeInterval(samplingRateRobotAvoidanceManager).build(getApplicationContext());
+        mRobotAvoidanceManager = new RobotAvoidanceManager.Builder().setDebugWindow(false).setTimeInterval(samplingRateRobotAvoidanceManager).build(getApplicationContext());
         mRobotAvoidanceManager.setCallback(new RobotAvoidanceCallback() {
             @Override
             public void onError(RobotAvoidanceError robotAvoidanceError) {

@@ -267,100 +267,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return remoteCtrlBaseBridge(dir, gAvoidMode);
     }
     public int remoteCtrlBaseBridge(int dir, int AvoidMode) throws RemoteException {
-        return RemoteCtrlBase(dir, AvoidMode); //SafetyManager
+        return remoteCtrlBase(dir, AvoidMode); //SafetyManager
     }
 
-    public int remoteCtrlBase(int dir, int AvoidMode) {
-        float stepVX = 0.025f, stepWZ = 0.314f;
-        float maxWZ = RobotSpec.Vmax/RobotSpec.WHEELBASEBy2_m;   // maxWZ = maxVX/WHEELBASEBy2_m = 0.5/0.10735 = 4.65766185
-        float accTime = 0.2f;  // add the choice of the time, if want to use default, fill 200.
-
-        switch (dir) {
-            case Forward:       // Speed up
-                if (vx < RobotSpec.Vmax)    // max. velocity = 400 mm/sec
-                    vx += stepVX;
-                wz = 0;
-                break;
-            case Backward:     // Slow down
-                if (vx > -RobotSpec.Vmax)    // For SLAM application, this limitation will be more helpful for their application, but for computex, this limitation is removed for smooth operation.
-                    vx -= stepVX;
-                wz = 0;
-                break;
-            case TurnLeft:     // Turn left
-                if (wz < maxWZ)   // max. spin speed = 360 deg/sec
-                    wz += stepWZ;   //
-                break;
-            case TurnRight:     // Turn right
-                if (wz > -maxWZ)
-                    wz -= stepWZ;
-                break;
-            default:    // Stop
-                vx = 0;
-                wz = 0;
-
-                RemoteControlFrontSafety = true;
-                RemoteControlRearSafety = true;
-                break;
-        }
-
-        int result  = checkLocomotionStatus();
-        if (result < 0) RemoteSpecialCaseResult = result; //for Remote control safety special case
-        Log.i(TAG, String.format("dir = %d, vx = %f, FrontObFlag = %b, RearObstacleFlag = %b, result: %d, safety status: %d, obstacle_type = %d",
-                dir, vx, RemoteControlFrontSafety, RemoteControlRearSafety, result, RemoteSpecialCaseResult, SensorStatus[e_Status.SonarFlag]));
-
-        if (( !RemoteControlFrontSafety && dir == Forward ) || ( !RemoteControlRearSafety && dir == Backward )) { // Avoidance special case
-                Log.i(TAG, String.format("Remote control safety special case"));
-                try {
-                    Stop(e_MotorNo.AllWheel, 0.1f);
-                } catch (RemoteException e) {
-                    e.printStackTrace();
-                }
-                return RemoteSpecialCaseResult;
-        }
-        else if (( !RemoteControlFrontSafety || !RemoteControlRearSafety) && (dir == TurnLeft || dir == TurnRight))
-            vx = 0;
-        else if (result == e_rtn.Avoidance) {
-            Log.i(TAG, String.format("Remote control avoidance mode"));
-            if (vx > 0) RemoteControlFrontSafety = false;
-            else if (vx < 0) RemoteControlRearSafety = false;
-
-            if (dir == Forward || dir == Backward) return result;
-        } else if (result == e_rtn.AntiDrop && dir == Forward) {
-            Log.i(TAG, String.format("Remote control antiDrop Forward"));
-            RemoteControlFrontSafety = false;
-            return result;
-        } else if (result == e_rtn.AntiDrop && dir == Backward){
-            Log.i(TAG, String.format("Remote control antiDrop Backward"));
-            RemoteControlRearSafety = false;
-            return result;
-        } else if (result == e_rtn.Bumping){
-            Log.i(TAG, String.format("Remote control bumping"));
-            try {
-                if (RecoverBumpingFinish) {
-                    result = recoverFromBumping(result);
-                    if (result != e_rtn.Bumping_RecoverFail)
-                        RecoverBumpingFinish = true;
-                }
-            } catch (RemoteException e) {
-                e.printStackTrace();
-            }
-            if (vx > 0) RemoteControlFrontSafety = false;
-            else if (vx < 0) RemoteControlRearSafety = false;
-            return result;
-        } else{ //result = e_rtn.Pass
-            Log.i(TAG, String.format("Remote control pass"));
-            if (dir == Forward)
-                RemoteControlRearSafety = true;
-            else if (dir == Backward)
-                RemoteControlFrontSafety = true;
-        }
-
-        clearWheelProtectionFlag();
-        Log.i(TAG, String.format("remoteCtrlBase(%d, %d); (vx, wz) = (%.3f, %.3f)", dir, AvoidMode, vx, wz));
-        return setTaskSpaceVel(vx, wz, accTime, AvoidMode);
-    }
-
-    public int RemoteCtrlBase(int dir, int AvoidMode) { //Add SafetyManager for remoteControl
+    public int remoteCtrlBase(int dir, int AvoidMode) { //Add SafetyManager for remoteControl
         float stepVX = 0.025f, stepWZ = 0.314f;
         float maxWZ = RobotSpec.Vmax/RobotSpec.WHEELBASEBy2_m;   // maxWZ = maxVX/WHEELBASEBy2_m = 0.5/0.10735 = 4.65766185
         float accTime = 0.2f;  // add the choice of the time, if want to use default, fill 200.
@@ -1585,7 +1495,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     mSonar_Rear = SensorData[e_Sensor.Sonar_Rear];
                     dist = mMotionUtil.Bound(GoOutDist - mSonar_Rear, 0.05f, GoOutDist);    // Prevent from the robot moving backward, in case the sonar reading from Android is smaller than that from MCU.
                     result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);                   // Move forward a little bit
-                    Log.i(TAG, String.format("moveForwardALittleBit with Sonar_Rear = %.3f(m) and move forward dist. = %.3f(m), count = %d, result = %d @(%.3f, %.3f, %.3f)", mSonar_Rear, dist, count, result));
+                    Log.i(TAG, String.format("moveForwardALittleBit with Sonar_Rear = %.3f(m) and move forward dist. = %.3f(m), count = %d, result = %d @(%.3f, %.3f, %.3f)",
+                            mSonar_Rear, dist, count, result, mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta]));
                     if ( (SensorStatus[e_Status.DockingStatus] & e_Docking.SearchDir)>0 ) {   // Trigger the goBackDockingStation again, but the direction will be changed
                         dir = 1;        // CCW
                     } else {

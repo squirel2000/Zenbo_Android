@@ -162,7 +162,7 @@ public class AstarPathPlanning {
 
             if(result > e_rtn.Initial){
                 if ((Math.abs(target.x - start.x) < gridWidth) && (Math.abs(target.y - start.y) < gridWidth)) {
-                    RelSegPath.add(rotateAxes(new Path2D(target.x, target.y, target.theta, e_AvoidMode.Normal, SessionA.ID, SubmapA.ID), start));
+                RelSegPath.add( rotateAxes(new Path2D(target.x, target.y, target.theta, e_AvoidMode.Normal, SessionA.ID, SubmapA.ID), start) );
                     result = e_rtn.Pass;
                 } else {
                     result = executeAstarAlgorithm(start, target, SubmapA, SessionA);    // (mm, mm, 0.1 deg)
@@ -560,7 +560,7 @@ public class AstarPathPlanning {
         int StartXPixel = Math.round(start.x/gridWidth), StartYPixel = mBitmapA.getHeight() - Math.round(start.y/gridWidth);
         int TargetXPixel = Math.round(target.x/gridWidth), TargetYPixel = mBitmapB.getHeight() - Math.round(target.y/gridWidth);
         int colorA = 0, colorB = 0;
-        if (StartXPixel < 0 || StartYPixel < 0 || StartXPixel > mBitmapA.getWidth() || StartYPixel > mBitmapA.getHeight()){
+        if (StartXPixel < 0 || StartYPixel < 0 || StartXPixel >= mBitmapA.getWidth() || StartYPixel >= mBitmapA.getHeight()){
             result = e_rtn.StartPointOutOfMap;
         }
         else if (TargetXPixel < 0 || TargetYPixel < 0 || TargetXPixel >= mBitmapB.getWidth() || TargetYPixel >= mBitmapB.getHeight()){

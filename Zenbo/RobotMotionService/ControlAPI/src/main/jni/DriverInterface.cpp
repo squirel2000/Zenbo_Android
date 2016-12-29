@@ -104,7 +104,7 @@ jintArray Java_com_asus_robot_motionservice_control_MotionAPI_NativeGoFromAToB
             // Initial pose (xA, yA, thetaA) and target pose (xB, yB, thetaB)
             jint *initPose = (jint *) env->GetIntArrayElements(init, 0);
             jint *targetPose = (jint *) env->GetIntArrayElements(target, 0);
-            _ROUTE Route = pathFind(initPose, targetPose);
+            _ROUTE Route = pathFind2(initPose, targetPose);
             jintArray gridPath = (env)->NewIntArray(Route.sizeNewSeg * 3);
             int *Array = new int[(Route.sizeNewSeg * 3)];
             if (Route.sizeNewSeg > 0) {

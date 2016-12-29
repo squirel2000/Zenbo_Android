@@ -477,7 +477,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         int result = e_rtn.Initial;
         short Volume = 1, Index = 0;
         // RobotAvoidanceManager, enable vision-based obstacle detection
-        cvRequest = true;
+        if(AvoidMode > e_AvoidMode.ByPass)  cvRequest = true;
         // clear over current, temperature, and load flag
         clearWheelProtectionFlag();
         float[] targetPose = {relX, relY, relTheta};

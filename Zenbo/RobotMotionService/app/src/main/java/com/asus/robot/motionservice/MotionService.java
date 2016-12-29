@@ -384,7 +384,7 @@ public class MotionService extends Service implements SensorEventListener {
              * @return >0 Pass; <0 Fail
              */
             @Override
-            public int followUser(float cvYawAngle, float cvPitchAngle, float cvRadius) throws RemoteException {
+            public int followUser(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean PersonDetectFlag) throws RemoteException {
 
                 Log.i(TAG, String.format("Start -- followUser(float cvYawAngle, float cvPitchAngle, float cvRadius)"));
                 Log.i(TAG, String.format("cvYawAngle: %3.5f cvPitchAngle: %3.5f cvRadius: %3.5f ACFlag: %b", cvYawAngle, cvPitchAngle, cvRadius, ACFlag));
@@ -398,7 +398,7 @@ public class MotionService extends Service implements SensorEventListener {
                 Log.i(TAG, String.format("End -- followUser(float cvYawAngle, float cvPitchAngle, float cvRadius)"));
                 Log.i(TAG, String.format("cvYawAngle: %3.5f cvPitchAngle: %3.5f cvRadius: %3.5f ACFlag: %b", cvYawAngle, cvPitchAngle, cvRadius, ACFlag));
 
-                int returnValue = mMotionAPI.followUserBridge(cvYawAngle, cvPitchAngle, cvRadius);
+                int returnValue = mMotionAPI.followUserBridge(cvYawAngle, cvPitchAngle, cvRadius, PersonDetectFlag, ACFlag);
                 dbLockBaseWheel();
                 Log.i(TAG, "followUser - dbLockBaseWheel()");
                 return returnValue;
@@ -1457,8 +1457,8 @@ public class MotionService extends Service implements SensorEventListener {
              * @return >0 Pass; <0 Fail
              */
             @Override
-            public int followUser(float cvYawAngle, float cvPitchAngle, float cvRadius) throws RemoteException {
-                return mMotionAPI.followUserBridge(cvYawAngle, cvPitchAngle, cvRadius, ACFlag);
+            public int followUser(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean PersonDetectFlag) throws RemoteException {
+                return mMotionAPI.followUserBridge(cvYawAngle, cvPitchAngle, cvRadius, PersonDetectFlag, ACFlag); // return mMotionAPI.followUserBridge(cvYawAngle_raw, cvPitchAngle_raw, cvRadius_raw, cvYawAngle, cvPitchAngle, cvRadius, ACFlag);
             }
 
             /**

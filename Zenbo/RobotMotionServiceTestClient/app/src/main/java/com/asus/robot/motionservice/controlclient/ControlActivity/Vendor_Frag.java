@@ -420,7 +420,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                             mControlInterface.resetOdometry(targetPoseA[0], targetPoseA[1], targetPoseA[2]);
                             Log.i(TAG, String.format("5. targetPoseA(%.3f, %.3f, %.3f)", targetPoseA[0], targetPoseA[1], targetPoseA[2]));
                         } else if ( result == e_rtn.FailTimeout || result == e_rtn.ResetStartPoint ||
-                                result == e_rtn.OverCurrent_Wheel_L || result == e_rtn.OverCurrent_Wheel_R || result == e_rtn.OverLoad_Wheel_L || result == e_rtn.OverLoad_Wheel_R || result == e_rtn.OverTemperature_Wheel_L || result == e_rtn.OverTemperature_Wheel_R) {
+                                result == e_rtn.OC_Wheel_L || result == e_rtn.OC_Wheel_R || result == e_rtn.OL_Wheel_L || result == e_rtn.OL_Wheel_R || result == e_rtn.OT_Wheel_L || result == e_rtn.OT_Wheel_R) {
                             QTRCount--;
                             mControlInterface.setBaseVelocity(0.3f);
                             mControlInterface.relMoveTo(-0.1f, 0, (float) Math.toRadians(90), 0, AvoidMode);

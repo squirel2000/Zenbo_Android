@@ -812,7 +812,7 @@ public class ControlActivity3 extends Activity implements SensorEventListener {
                     final float cvRadius = Float.parseFloat(mEdtRadiusFlw.getText().toString());
 
                     try {
-                        mControlInterface.followUser(cvYawAngle, cvPitchAngle, cvRadius);
+                        mControlInterface.followUser(cvYawAngle, cvPitchAngle, cvRadius, true);
                         Log.i(TAG, String.format("btnFollowUserOnClick(cvYawAngle, cvPitchAngle, cvRadius) = %3.1f, %3.1f, %3.1f", Math.toDegrees(cvYawAngle), Math.toDegrees(cvPitchAngle), cvRadius));
                     } catch (RemoteException e) {
                         e.printStackTrace();

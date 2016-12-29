@@ -124,8 +124,8 @@ public class SafetyManager {
             result = e_rtn.FailDropIR_Lifted;           // All Drop_B60, Drop_L70 and Drop_R70 are detected.
         } else if ( (DropIRStatus & (e_Status.DropIR_Flag_R70 | e_Status.DropIR_Flag_L70)) > 0 ) {
             result = e_rtn.FailDropIR_LR70;             // Both Drop_L70 and Drop_R70 are detected.
-//            } else if ( (DropIRStatus & e_Status.DropIR_Flag_B60)>0 ) {
-//                result = e_rtn.FailDropIR_B60;
+        } else if ( (DropIRStatus & e_Status.DropIR_Flag_B60)>0 ) {
+            result = e_rtn.FailDropIR_B60;
         } else if ( (DropIRStatus & e_Status.DropIR_Flag_R70) > 0 ) {
             result = e_rtn.FailDropIR_R70;
         } else if ( (DropIRStatus & e_Status.DropIR_Flag_L70) > 0 ) {
@@ -154,8 +154,6 @@ public class SafetyManager {
         return result;
     }
 
-    // TODO Note that these values should be synchronized with UpperBound in TrackFollowUser.java
-    private final static float[] SonarUpperBound = {0.45f, 0.45f, 0.45f, 0.25f, 0.25f};
 
     /**
         * Check if the robot is in obstacle-avoidance mode and let the coordinator do something, such as starting a counter or checking if the robot is trapped in a region.
@@ -171,6 +169,7 @@ public class SafetyManager {
                     return e_rtn.Avoidance;
                 break;
             case e_SafetyManager.FOLLOW_USER:
+                float[] SonarUpperBound = TrackFollowUser.SonarUpperBound;
                 for (int i = 0; i < SonarReading.length; i++) {
                     if ( SonarReading[i] < SonarUpperBound[i] )
                         return e_rtn.WarnFollowUser_Obstacle;

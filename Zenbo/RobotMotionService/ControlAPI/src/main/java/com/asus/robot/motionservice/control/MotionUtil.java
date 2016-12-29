@@ -114,4 +114,22 @@ public class MotionUtil {
             return 0;
     }
 
+    /**
+     * Normalize the rotational angle in (base, base + 2*pi]
+     */
+    public float normAngle(float angle, float base) {
+
+        while ( angle >= base + 2*Math.PI ) angle -= 2 * Math.PI;
+        while ( angle <= base )             angle += 2 * Math.PI;
+
+        return angle;
+    }
+    public double normAngle(double angle, double base) {
+
+        while ( angle >= base + 2*Math.PI ) angle -= 2 * Math.PI;
+        while ( angle <= base )             angle += 2 * Math.PI;
+
+        return angle;
+    }
+
 }

@@ -557,13 +557,13 @@ public class AstarPathPlanning {
     private int checkStartAndTargetPoint(Bitmap mBitmapA, Pose2D start, Bitmap mBitmapB, Pose2D target){
         int result = e_rtn.Pass;
         //Bitmap.getPixel range 0 ~ width-1, 0 ~ height-1
-        int StartXPixel = Math.round(start.x/gridWidth), StartYPixel = mBitmapA.getHeight() - Math.round(start.y/gridWidth) - 1;
-        int TargetXPixel = Math.round(target.x/gridWidth), TargetYPixel = mBitmapB.getHeight() - Math.round(target.y/gridWidth) - 1;
+        int StartXPixel = Math.round(start.x/gridWidth), StartYPixel = mBitmapA.getHeight() - Math.round(start.y/gridWidth);
+        int TargetXPixel = Math.round(target.x/gridWidth), TargetYPixel = mBitmapB.getHeight() - Math.round(target.y/gridWidth);
         int colorA = 0, colorB = 0;
         if (StartXPixel < 0 || StartYPixel < 0 || StartXPixel > mBitmapA.getWidth() || StartYPixel > mBitmapA.getHeight()){
             result = e_rtn.StartPointOutOfMap;
         }
-        else if (TargetXPixel < 0 || TargetYPixel < 0 || TargetXPixel > mBitmapB.getWidth() || TargetYPixel > mBitmapB.getHeight()){
+        else if (TargetXPixel < 0 || TargetYPixel < 0 || TargetXPixel >= mBitmapB.getWidth() || TargetYPixel >= mBitmapB.getHeight()){
             result = e_rtn.EndPointOutOfMap;
         }
         else{

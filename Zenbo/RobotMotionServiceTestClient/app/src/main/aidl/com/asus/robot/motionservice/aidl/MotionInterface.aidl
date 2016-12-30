@@ -26,7 +26,7 @@ interface MotionInterface {
      int goFromAToB(in float ixA, in float iyA, in float ithetaA, in float ixB, in float iyB, in float ithetaB);
      int directSend(in int CmdID, in int CmdSize, in byte[] CmdData);
      int trackUser(in float cvYawAgle, in float cvPitchAngle);
-     int followUser(in float cvYawAngle, in float cvPitchAngle, in float cvRadius);
+     int followUser(in float cvYawAngle, in float cvPitchAngle, in float cvRadius, in boolean PersonDetectFlag);
      int controlSpecificAction(in int ItemNo);
      int controlSpecificActionStop(in boolean CanStop);
      int TrajectoryPlanning(in int Num);
@@ -61,4 +61,6 @@ interface MotionInterface {
       int setTaskSpaceVel(in float Vel, in float Omega, in float Time);
       int absMoveTo(in float absX, in float absY, in float absTheta, in float Time);
       int adjustTempo(in float tempo);
+
+      int initFollowUser();
  }

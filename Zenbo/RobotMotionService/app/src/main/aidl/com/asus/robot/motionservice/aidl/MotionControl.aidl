@@ -46,7 +46,7 @@ interface MotionControl {
       */
     int trackUser(in float cvYawAgle, in float cvPitchAngle);
     int initFollowUser();
-    int followUser(in float cvYawAngle, in float cvPitchAngle, in float cvRadius);
+    int followUser(in float cvYawAngle, in float cvPitchAngle, in float cvRadius, in boolean PersonDetectFlag);
     int adjustTempo(in float tempo);
     int controlSpecificAction(in int ItemNo, in boolean chargingStatus);
     int controlSpecificActionStop(in boolean CanStop);

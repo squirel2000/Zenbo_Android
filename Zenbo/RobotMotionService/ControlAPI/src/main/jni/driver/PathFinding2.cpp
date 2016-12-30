@@ -364,19 +364,19 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                         }
                         if (Mode_Tmp > 0) {
                             if (flag_TmpX == 1) {
-                                // 起�?點以?��??��??�在窄通�??��??��??�任何�?! 令�?一點�??�為窄通�?
+                                // If start and target point are in corridor, no way-point! Let mode of next point is corridor
                                 if (flag_StartCor == 1 && flag_EndCor == 1){
                                     Tmp_x[index_Tmp + count_Insert] = Route.Tmp[0][index_Tmp + 1] + (count_R - count_L) / 2;
                                     Tmp_mode[index_Tmp + count_Insert + 1] = 3;
                                 }
-                                // 起�?點離窄通�?少於10?��?，就不在窄通�??�方?��?�?
+                                /// If the start point is far from corridor less than 10cm, no way-point in front of corridor!
                                 else if (flag_StartCor == 1){
                                     Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + (count_R - count_L) / 2);
                                     Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_End);
                                     Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 3);
                                     count_Insert = count_Insert + 1;
                                 }
-                                // 結�?點�??��??��?，就不在窄通�?後擺一�?
+                                // If target point is still in corridor, no way-point in corridor
                                 else if (flag_EndCor == 1){
                                     Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp + 1] + (count_R - count_L) / 2);
                                     Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_Start);
@@ -396,19 +396,19 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                                 //Route.Tmp[3][index_Tmp] = 1;
                             }
                             if (flag_TmpY == 1) {
-                                // 起�?點以?��??��??�在窄通�??��??��??�任何�?! 令�?一點�??�為窄通�?
+                                // If start and target point are in corridor, no way-point! Let mode of next point is corridor
                                 if (flag_StartCor == 1 && flag_EndCor == 1){
                                     Tmp_y[index_Tmp + count_Insert] = Route.Tmp[1][index_Tmp + 1] + (count_Up - count_Down) / 2;
                                     Tmp_mode[index_Tmp + count_Insert + 1] = 3;
                                 }
-                                // 起�?點離窄通�?少於10?��?，就不在窄通�??�方?��?�?
+                                // If the start point is far from corridor less than 10cm, no way-point in front of corridor!
                                 else if (flag_StartCor == 1){
                                     Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k_End);
                                     Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + (count_Up - count_Down) / 2);
                                     Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, 3);
                                     count_Insert = count_Insert + 1;
                                 }
-                                // 結�?點�??��??��?，就不在窄通�?後擺一�?
+                                // If target point is still in corridor, no way-point in corridor
                                 else if (flag_EndCor == 1){
                                     Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + Sign(delta_temp)*k_Start);
                                     Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp + 1] + (count_Up - count_Down) / 2);

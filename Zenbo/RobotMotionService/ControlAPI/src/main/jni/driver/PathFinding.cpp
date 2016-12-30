@@ -388,7 +388,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                         //Route.Tmp[3][index_Tmp] = 1;
                     }
                     if (flag_TmpY == 1) {
-                        /// If start and target point are in corridor, no way-point! Let mode of next point is corridor
+                        // If start and target point are in corridor, no way-point! Let mode of next point is corridor
                         if (flag_StartCor == 1 && flag_EndCor == 1){
                             Tmp_y[index_Tmp + count_Insert] = Route.Tmp[1][index_Tmp + 1] + (count_Up_min - count_Down_min) / 2;
                             Tmp_mode[index_Tmp + count_Insert + 1] = 3;

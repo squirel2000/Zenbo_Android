@@ -326,11 +326,11 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                         }
                         pixel_Tmp++;
                     }
-                    if ((((count_L + count_R) < 16) || ((count_Up + count_Down) < 16))) {
-                        if (count_L + count_R < 16) flag_TmpX = 1;
-                        if (count_Up + count_Down < 16) flag_TmpY = 1;
+                    if ((((count_L + count_R) <= 12) || ((count_Up + count_Down) <= 12))) {
+                        if (count_L + count_R <= 12) flag_TmpX = 1;
+                        if (count_Up + count_Down <= 12) flag_TmpY = 1;
                         if (flag_Start == 0){
-                            k_Start = 0.75*k;
+                            k_Start = k;
                             if (k_Start < 2) flag_StartCor = 1;
                             flag_Start = 1;
                             count_L_min = count_L;
@@ -339,11 +339,8 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                             count_Down_min = count_Down;
                             Mode_Tmp = 1;
                         }
-                        k_End = 1.25*k;
-                        if (k_End >= abs(delta_temp)){
-                            k_End = k;
-                            flag_EndCor = 1;
-                        }
+                        k_End = k;
+                        if (k_End >= abs(delta_temp)) flag_EndCor = 1;
                         if (count_L_min > count_L) count_L_min = count_L;
                         if (count_R_min > count_R) count_R_min = count_R;
                         if (count_Up_min > count_Up) count_Up_min = count_Up;

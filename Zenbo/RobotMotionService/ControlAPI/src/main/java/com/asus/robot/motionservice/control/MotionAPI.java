@@ -190,8 +190,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     // RobotAvoidanceManager
     public boolean cvRequest = false;
-    private float[] cvObstacle = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
-    private float min_size_obstacle = 30.0f;
+    private float[] cvObstacle = {1.0f, 1.0f, 1.0f, 0.0f, 0.0f};
 
     /**
      *  Basic functions, including remoteCtrlNeck and remoteCtrlBase
@@ -1777,8 +1776,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 // RobotAvoidanceManager
                 if(cvRequest == true) {
                     if (cvObstacle != null) {
-                        cvObstacle[0] = Math.min(cvObstacle[0], min_size_obstacle);
-                        setBaseTurningCoeff(cvObstacle[0] / min_size_obstacle, cvObstacle[1], cvObstacle[2]);
+                        setBaseTurningCoeff(cvObstacle[0], cvObstacle[1], cvObstacle[2]);
                         Log.d(TAG_CV, Arrays.toString(cvObstacle));
                     }
                 }
@@ -1852,8 +1850,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 // RobotAvoidanceManager
                 if(cvRequest == true) {
                     if (cvObstacle != null) {
-                        cvObstacle[0] = Math.min(cvObstacle[0], min_size_obstacle);
-                        setBaseTurningCoeff(cvObstacle[0] / min_size_obstacle, cvObstacle[1], cvObstacle[2]);
+                        setBaseTurningCoeff(cvObstacle[0], cvObstacle[1], cvObstacle[2]);
                         Log.d(TAG_CV, Arrays.toString(cvObstacle));
                     }
                 }
@@ -2012,8 +2009,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 // RobotAvoidanceManager
                 if(cvRequest == true) {
                     if (cvObstacle != null) {
-                        cvObstacle[0] = Math.min(cvObstacle[0], min_size_obstacle);
-                        setBaseTurningCoeff(cvObstacle[0] / min_size_obstacle, cvObstacle[1], cvObstacle[2]);
+                        setBaseTurningCoeff(cvObstacle[0], cvObstacle[1], cvObstacle[2]);
                         Log.d(TAG_CV, Arrays.toString(cvObstacle));
                     }
                 }

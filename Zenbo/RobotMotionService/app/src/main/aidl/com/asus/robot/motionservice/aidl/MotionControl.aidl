@@ -45,7 +45,8 @@ interface MotionControl {
       * Advance functions, in which these funcitons integrate both the neck and base movement at the same time
       */
     int trackUser(in float cvYawAgle, in float cvPitchAngle);
-    int followUser(in float cvYawAngle, in float cvPitchAngle, in float cvRadius);
+    int initFollowUser();
+    int followUser(in float cvYawAngle, in float cvPitchAngle, in float cvRadius, in boolean PersonDetectFlag);
     int adjustTempo(in float tempo);
     int controlSpecificAction(in int ItemNo, in boolean chargingStatus);
     int controlSpecificActionStop(in boolean CanStop);

@@ -5,6 +5,7 @@ import android.content.Context;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Environment;
 import android.os.ParcelFileDescriptor;
@@ -48,7 +49,6 @@ public class AstarPathPlanning {
 
     // Motion control for the neck joint and the wheel base
     // private native int NativeReloadMapFile();                         // Initialization: Load the specific-action file
-    private native int[] NativeGoFromAToB2(int initPose[], int targetPose[], String FilePath);
     private native int[] NativeGetCorrectedDoorOrientation(int initPose[], int targetPose[], int table[][]);
     private native int[] NativeGoFromAToB3(int initPose[], int targetPose[], int table[][]);
 
@@ -122,19 +122,54 @@ public class AstarPathPlanning {
         int result = e_rtn.Initial;
         RelSegPath.clear();
         Log.i(TAG,String.format("calculatePathFromAToB"));
+        Bitmap mBitmapA = UriToBitmap(UriList, SessionA, SubmapA);
+        Bitmap mBitmapB = UriToBitmap(UriList, SessionB, SubmapB);
+        if ( SessionA.ID != SessionB.ID )      result = -200;      // Non-sense for path finding but not define yet.
+        else{
+            result = checkStartAndTargetPoint(mBitmapA, start, mBitmapB, target);
+            if(result > e_rtn.Initial){
+                if ( SubmapA.ID == SubmapB.ID ) {
+                    if ((Math.abs(target.x - start.x) < gridWidth) && (Math.abs(target.y - start.y) < gridWidth)) {
+                        RelSegPath.add(rotateAxes(new Path2D(target.x, target.y, target.theta, e_AvoidMode.Normal, SessionA.ID, SubmapA.ID), start));
+                        result = e_rtn.Pass;
+                    } else {
+                        result = executeAstarAlgorithm(start, target, SubmapA, SessionA);    // (mm, mm, 0.1 deg)
+                        if ( result>e_rtn.Initial ) {
+                            for (int i = 0; i<LocalSegPath.size(); i++)
+                                RelSegPath.add( rotateAxes(LocalSegPath.get(i), start) );
+                        }
+                    }
+                }else{
+                    RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
+                    mRobotMap.loadMapCreatedBySLAMService();
+                    List<Section> arrSection = PathSection2Section(mRobotMap.computePathSections(SessionA.ID, SubmapA.ID, Pose2D2Motion2DPose(start), SessionB.ID, SubmapB.ID, Pose2D2Motion2DPose(target)));
+                    for(int i = 0;i < arrSection.size(); i++){
+                        Log.i(TAG,String.format("CV DataStructure: StartPose: (%3.3f, %3.3f, %3.3f) and TargetPose: (%3.3f, %3.3f, %3.3f)", arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
+                                , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
+                    }
+                    //Modified arrSection here
+                    arrSection = getCorrectedDoorOrientation(arrSection);
+                    for(int i = 0;i < arrSection.size(); i++){
+                        Log.i(TAG,String.format("SubmapID: %d, StartPose: %3.3f, %3.3f, %3.3f and TargetPose: %3.3f, %3.3f, %3.3f", arrSection.get(i).submap.ID, arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
+                                , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
+                    }
+                    result = calculateRelSegPath(arrSection);
+                }
+            }
+        }
+        /*
+        else if ( SubmapA.ID == SubmapB.ID ) {
 
-        if (start.x < 0 || start.y < 0)             result = e_rtn.StartPointOutOfMap;
-        else if (target.x < 0 || target.y < 0)      result = e_rtn.EndPointOutOfMap;
-        else if ( SessionA.ID != SessionB.ID )      result = -200;      // Non-sense for path finding but not define yet.
-        else if ( SubmapA.ID==SubmapB.ID ) {
-            if ((Math.abs(target.x - start.x) < gridWidth) && (Math.abs(target.y - start.y) < gridWidth)) {
-                RelSegPath.add( rotateAxes(new Path2D(target.x, target.y, target.theta, e_AvoidMode.Normal, SessionA.ID, SubmapA.ID), start) );
-                result = e_rtn.Pass;
-            } else {
-                result = executeAstarAlgorithm(start, target, SubmapA, SessionA);    // (mm, mm, 0.1 deg)
-                if ( result>e_rtn.Initial ) {
-                    for (int i = 0; i<LocalSegPath.size(); i++)
-                        RelSegPath.add( rotateAxes(LocalSegPath.get(i), start) );
+            if(result > e_rtn.Initial){
+                if ((Math.abs(target.x - start.x) < gridWidth) && (Math.abs(target.y - start.y) < gridWidth)) {
+                    RelSegPath.add(rotateAxes(new Path2D(target.x, target.y, target.theta, e_AvoidMode.Normal, SessionA.ID, SubmapA.ID), start));
+                    result = e_rtn.Pass;
+                } else {
+                    result = executeAstarAlgorithm(start, target, SubmapA, SessionA);    // (mm, mm, 0.1 deg)
+                    if ( result>e_rtn.Initial ) {
+                        for (int i = 0; i<LocalSegPath.size(); i++)
+                            RelSegPath.add( rotateAxes(LocalSegPath.get(i), start) );
+                    }
                 }
             }
         } else {    // Pass through more than 2 sub-maps
@@ -158,7 +193,7 @@ public class AstarPathPlanning {
                 result = calculateRelSegPath(arrSection);
             }
         }
-
+        */
         return result;
     }
 
@@ -203,35 +238,27 @@ public class AstarPathPlanning {
             }
             Target = new int[]{Math.round(mArrSection.get(i).target.x / gridWidth), Math.round(mArrSection.get(i).target.y / gridWidth), Math.round(mArrSection.get(i).target.theta*1000)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
             Log.i(TAG,String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", i, Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
-            result = NativeGetCorrectedDoorOrientation(Start, Target, UriToMapTable(UriList, mArrSection.get(i).session, mArrSection.get(i).submap));
-            if(result[0] < e_rtn.Initial){
-                Log.i(TAG,String.format("Error happened: %d",result[0]));
-                break;
+//            result = NativeGetCorrectedDoorOrientation(Start, Target, UriToMapTable(UriList, mArrSection.get(i).session, mArrSection.get(i).submap));
+            result = NativeGetCorrectedDoorOrientation(Start, Target, BitmapToArray(UriToBitmap(UriList, mArrSection.get(i).session, mArrSection.get(i).submap)));
+            if(!ReviseDoorOrientation && i > 0){
+                mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta + Math.PI);
+                if(mArrSection.get(i).start.theta > 2*Math.PI){
+                    mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta - 2*Math.PI);
+                }
+                Log.i(TAG,String.format("Submap_%d_%d: StartPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).start.theta));
+            }
+            if(result[1] != 1 && i < mArrSection.size()-1){
+                mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta + Math.PI);
+                if(mArrSection.get(i).target.theta > 2*Math.PI){
+                    mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta - 2*Math.PI);
+                }
+                ReviseDoorOrientation = true;
+                Log.i(TAG,String.format("Submap_%d_%d: TargetPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).target.theta));
             }else{
-                if(!ReviseDoorOrientation && i > 0){
-                    mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta + Math.PI);
-                    if(mArrSection.get(i).start.theta > 2*Math.PI){
-                        mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta - 2*Math.PI);
-                    }
-                    Log.i(TAG,String.format("Submap_%d_%d: StartPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).start.theta));
-                }
-                if(result[1] != 1 && i < mArrSection.size()-1){
-                    mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta + Math.PI);
-                    if(mArrSection.get(i).target.theta > 2*Math.PI){
-                        mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta - 2*Math.PI);
-                    }
-                    ReviseDoorOrientation = true;
-                    Log.i(TAG,String.format("Submap_%d_%d: TargetPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).target.theta));
-                }else{
-                    ReviseDoorOrientation = false;
-                }
+                ReviseDoorOrientation = false;
             }
         }
-        if(result[0] < e_rtn.Initial ){
-            return null;
-        }else{
-            return mArrSection;
-        }
+        return mArrSection;
     }
 
 
@@ -336,7 +363,7 @@ public class AstarPathPlanning {
 
     private int executeAstarAlgorithm(Pose2D mStart, Pose2D mTarget, SubmapID mSubmap, SessionID mSession) {
         // For the A* path-finding, the basic unit used in algorithm is (grid, grid) instead of (mm, mm)
-        int FailMap = -4452, ResetStartPoint = 123456789, EndPointOutOfMap = 135792468, ResetEndPoint = -123456789, StartPointOutOfMap = -135792468;
+//        int FailMap = -4452, ResetStartPoint = 123456789, EndPointOutOfMap = 135792468, ResetEndPoint = -123456789, StartPointOutOfMap = -135792468;
         int[] Start, Target;
         int result = e_rtn.Initial;
         LocalSegPath.clear();
@@ -346,14 +373,15 @@ public class AstarPathPlanning {
         Log.i(TAG, String.format("getAstarPath From (%d, %d, %.3f deg) to (%d, %d, %.3f deg)", Start[0], Start[1], Math.toDegrees(mStart.theta), Target[0], Target[1], Math.toDegrees(mTarget.theta)) );
 
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
-        int[] gridPath = NativeGoFromAToB3(Start, Target, UriToMapTable(UriList, mSession, mSubmap));
+        int[] gridPath = NativeGoFromAToB3(Start, Target, BitmapToArray(UriToBitmap(UriList, mSession, mSubmap)));
 
 
         // Check the points if not in the map or in the obstacle
         if (gridPath == null) {
             Log.i(TAG, String.format("No route found from (%d, %d, %3.3f) to (%d, %d, %3.3f)!", Start[0], Start[1], mStart.theta, Target[0], Target[1], mTarget.theta));
             result = e_rtn.NoRoute;
-        } else if ( gridPath[0] == FailMap ) {
+        }
+        /*else if ( gridPath[0] == FailMap ) {
             result = e_rtn.FailLoadMap;
         } else if ( gridPath[0] == ResetStartPoint ) {
             result = e_rtn.ResetStartPoint;
@@ -363,7 +391,8 @@ public class AstarPathPlanning {
             result = e_rtn.EndPointOutOfMap;
         } else if ( gridPath[0] == StartPointOutOfMap ) {
             result = e_rtn.StartPointOutOfMap;
-        } else {
+        }*/
+        else {
             for (int index = 0; index < (gridPath.length/3); index++) {
                 LocalSegPath.add(index, new Path2D( gridWidth * gridPath[index * 3], gridWidth * gridPath[index * 3 + 1], mTarget.theta, gridPath[index * 3 + 2], mSession.ID, mSubmap.ID) );   // gridPath*0.05m))
                 Log.i(TAG, String.format("X = %.3f(m), Y = %.3f(m), Theta = %.3f(rad), AvoidMode = %d, Session: %d, Submap: %d", LocalSegPath.get(index).x, LocalSegPath.get(index).y, LocalSegPath.get(index).theta, (int) LocalSegPath.get(index).Mode, LocalSegPath.get(index).sessionID, LocalSegPath.get(index).submapID));
@@ -450,5 +479,99 @@ public class AstarPathPlanning {
             }
         }
         return table;
+    }
+
+    private Bitmap UriToBitmap(ArrayList<Uri> UriList, SessionID mSessionID, SubmapID mSubmapID){
+        RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
+        mRobotMap.loadMapCreatedBySLAMService();
+        // calculate the start map index in specific sessionID
+        int index = 0;
+        if(mSessionID.ID > 0){
+            for(int i = 0; i < mSessionID.ID; i++){
+                index += mRobotMap.getAllSubmapIds(i).size();
+            }
+        }else{
+            index = mSubmapID.ID;
+        }
+        Log.i(TAG,String.format("UriToBitmap"));
+        Uri uri = UriList.get(index);
+        Log.i(TAG,String.format("Uri: %s", uri));
+        ParcelFileDescriptor mFileDescriptor = null;
+        try {
+            mFileDescriptor = context.getContentResolver().openFileDescriptor(uri, "r");
+        } catch (FileNotFoundException e) {
+            e.printStackTrace();
+        }
+        FileDescriptor fd = mFileDescriptor.getFileDescriptor();
+        FileInputStream mFileInputStream = new FileInputStream(fd);
+        Bitmap mBitmap = BitmapFactory.decodeStream(mFileInputStream);
+        try {
+            mFileInputStream.close();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return mBitmap;
+    }
+
+    private int[][] BitmapToArray(Bitmap mBitmap){
+        int width = mBitmap.getWidth();
+        int height = mBitmap.getHeight();
+        int[] pixels = new int[width * height];
+        int[][] table = new int[width][height];
+        int pixelsIndex = 0;
+        mBitmap.getPixels(pixels, 0, width, 0, 0, width, height);
+        // fill bitmap raw data into array
+        for(int i = 0; i < height; i++){
+            for(int j = 0; j < width; j++){
+                String color = Integer.toHexString(pixels[pixelsIndex]);
+                if(color.equals("ffffffff")){
+                    // white
+                    table[j][i] = 0;
+                }else {
+                    // grey or black
+                    table[j][i] = 1;
+                }
+                pixelsIndex++;
+            }
+        }
+        // let origin in left-bottom
+        for (int i = 0; i < height/2; i++) {
+            for (int j = 0; j < width; j++) {
+                char value = (char) table[j][i];
+                table[j][i] = table[j][height-i-1];
+                table[j][height-i-1] = value;
+            }
+        }
+        return table;
+    }
+
+    /** check start and target point is reachable and reasonable in sub-map
+     *
+     * @param mBitmapA
+     * @param start
+     * @param mBitmapB
+     * @param target
+     * @return
+     */
+
+    private int checkStartAndTargetPoint(Bitmap mBitmapA, Pose2D start, Bitmap mBitmapB, Pose2D target){
+        int result = e_rtn.Pass;
+        //Bitmap.getPixel range 0 ~ width-1, 0 ~ height-1
+        int StartXPixel = Math.round(start.x/gridWidth), StartYPixel = mBitmapA.getHeight() - Math.round(start.y/gridWidth);
+        int TargetXPixel = Math.round(target.x/gridWidth), TargetYPixel = mBitmapB.getHeight() - Math.round(target.y/gridWidth);
+        int colorA = 0, colorB = 0;
+        if (StartXPixel < 0 || StartYPixel < 0 || StartXPixel > mBitmapA.getWidth() || StartYPixel > mBitmapA.getHeight()){
+            result = e_rtn.StartPointOutOfMap;
+        }
+        else if (TargetXPixel < 0 || TargetYPixel < 0 || TargetXPixel >= mBitmapB.getWidth() || TargetYPixel >= mBitmapB.getHeight()){
+            result = e_rtn.EndPointOutOfMap;
+        }
+        else{
+            colorA = mBitmapA.getPixel(StartXPixel, StartYPixel);
+            colorB = mBitmapB.getPixel(TargetXPixel, TargetYPixel);
+            if(colorA != Color.WHITE) result = e_rtn.ResetStartPoint;
+            if(colorB != Color.WHITE) result = e_rtn.ResetEndPoint;
+        }
+        return result;
     }
 }

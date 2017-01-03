@@ -45,7 +45,9 @@ interface MotionControl {
       * Advance functions, in which these funcitons integrate both the neck and base movement at the same time
       */
     int trackUser(in float cvYawAgle, in float cvPitchAngle);
-    int followUser(in float cvYawAngle, in float cvPitchAngle, in float cvRadius);
+    int initFollowUser();
+    // int followUser(in float cvYawAngle, in float cvPitchAngle, in float cvRadius);
+    int followUser(in float cvYawAngle, in float cvPitchAngle, in float cvRadius, in boolean PersonDetectFlag);
     int adjustTempo(in float tempo);
     int controlSpecificAction(in int ItemNo, in boolean chargingStatus);
     int controlSpecificActionStop(in boolean CanStop);
@@ -66,6 +68,6 @@ interface MotionControl {
     int setMotorAccelerationBridge(in int MotorNo, in float[] CmdData);
     int setTaskSpaceVel(in float Vel, in float Omega, in float Time);
     String getVersionNO();
-    int setBaseTurningCoeff(in float velocity, in float omega);
+    int setBaseTurningCoeff(in float size, in float cx, in float omega);
     boolean enableDataScienceService(in boolean EnableSwitch);
  }

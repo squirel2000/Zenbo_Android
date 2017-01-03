@@ -4,6 +4,7 @@ LOCAL_SRC_FILES := DriverInterface.cpp \
                    driver/PathFinding.cpp \
                    driver/Initialization.cpp \
                    driver/GetCorrectedDoorOrientation.cpp\
+                   driver/PathFinding2.cpp \
 
 LOCAL_LDLIBS += -llog
 LOCAL_MODULE := Asusdriver

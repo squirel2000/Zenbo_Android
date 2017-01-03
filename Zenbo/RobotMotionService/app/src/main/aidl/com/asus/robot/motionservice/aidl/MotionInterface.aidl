@@ -26,7 +26,7 @@ interface MotionInterface {
      int goFromAToB(in float ixA, in float iyA, in float ithetaA, in float ixB, in float iyB, in float ithetaB);
      int directSend(in int CmdID, in int CmdSize, in byte[] CmdData);
      int trackUser(in float cvYawAgle, in float cvPitchAngle);
-     int followUser(in float cvYawAngle, in float cvPitchAngle, in float cvRadius);
+     int followUser(in float cvYawAngle, in float cvPitchAngle, in float cvRadius, in boolean PersonDetectFlag);
      int controlNeckSpecificAction(in int ItemNo);
      int controlBaseSpecificAction(in int ItemNo);
      int controlSpecificActionStop(in boolean CanStop);
@@ -153,5 +153,7 @@ interface MotionInterface {
       */
      int absMoveToWithoutAvoidance(in float absX, in float absY, in float absTheta, in float Time);
 
+
+     int initFollowUser();
  }
 

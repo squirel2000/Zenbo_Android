@@ -36,9 +36,6 @@ public class TabPagerAdapter extends FragmentPagerAdapter {
             case 5:
                 Setting_Frag mSetting_Frag = new Setting_Frag();
                 return mSetting_Frag;
-            case 6:
-                Option_Frag mOption_Frag = new Option_Frag();
-                return mOption_Frag;
             default:
                 return null;
         }
@@ -65,8 +62,6 @@ public class TabPagerAdapter extends FragmentPagerAdapter {
                 return "Vendor_Frag";
             case 5:
                 return "Setting_Frag";
-            case 6:
-                return "Option_Frag";
         }
         return super.getPageTitle(position);
     }

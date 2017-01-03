@@ -249,7 +249,8 @@ public class MotionService extends Service implements SensorEventListener {
                 Log.i(TAG, String.format("End -- remoteCtrlBase(int dir) dir: %d ACFlag: %b", dir, ACFlag));
                 int returnValue = mMotionAPI.remoteCtrlBaseBridge(dir);
                 dbLockBaseWheel();  
-                Log.i(TAG, "remoteCtrlBase - dbLockBaseWheel()"); 
+                Log.i(TAG, "remoteCtrlBase - dbLockBaseWheel()");
+                Log.i(TAG, String.format("remoteCtrlBase returnValue = %d", returnValue));
                 return returnValue;
             }
 
@@ -383,7 +384,7 @@ public class MotionService extends Service implements SensorEventListener {
              * @return >0 Pass; <0 Fail
              */
             @Override
-            public int followUser(float cvYawAngle, float cvPitchAngle, float cvRadius) throws RemoteException {
+            public int followUser(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean PersonDetectFlag) throws RemoteException {
 
                 Log.i(TAG, String.format("Start -- followUser(float cvYawAngle, float cvPitchAngle, float cvRadius)"));
                 Log.i(TAG, String.format("cvYawAngle: %3.5f cvPitchAngle: %3.5f cvRadius: %3.5f ACFlag: %b", cvYawAngle, cvPitchAngle, cvRadius, ACFlag));
@@ -397,7 +398,7 @@ public class MotionService extends Service implements SensorEventListener {
                 Log.i(TAG, String.format("End -- followUser(float cvYawAngle, float cvPitchAngle, float cvRadius)"));
                 Log.i(TAG, String.format("cvYawAngle: %3.5f cvPitchAngle: %3.5f cvRadius: %3.5f ACFlag: %b", cvYawAngle, cvPitchAngle, cvRadius, ACFlag));
 
-                int returnValue = mMotionAPI.followUserBridge(cvYawAngle, cvPitchAngle, cvRadius);
+                int returnValue = mMotionAPI.followUserBridge(cvYawAngle, cvPitchAngle, cvRadius, PersonDetectFlag, ACFlag);
                 dbLockBaseWheel();
                 Log.i(TAG, "followUser - dbLockBaseWheel()");
                 return returnValue;
@@ -1171,6 +1172,19 @@ public class MotionService extends Service implements SensorEventListener {
                 return returnValue;
 
             }
+
+
+            /**
+             * Initialize / reset the user-following API, in which the SafetyFlag is clear, AvoidMode is set as normal mode, and protection flags are clear.
+             * @return
+             * @throws RemoteException
+             */
+            @Override
+            public int initFollowUser() throws RemoteException {
+
+                return mMotionAPI.initFollowUserBridge();
+            }
+
         };
     }
 
@@ -1250,7 +1264,9 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int remoteCtrlBase(int dir, int AvoidMode) throws RemoteException {
-                return mMotionAPI.remoteCtrlBaseBridge(dir, AvoidMode);
+                int result = mMotionAPI.remoteCtrlBaseBridge(dir, AvoidMode);
+                Log.i(TAG, String.format("remoteCtrlBase returnValue = %d", result));
+                return result;
             }
 
             /**
@@ -1422,6 +1438,16 @@ public class MotionService extends Service implements SensorEventListener {
                 return mMotionAPI.trackUserBridge(cvYawAngle, cvPitchAngle, ACFlag);
             }
 
+
+            /**
+             * Initialize / reset the user-following API, in which the SafetyFlag is clear, AvoidMode is set as normal mode, and protection flags are clear.
+             * @return
+             * @throws RemoteException
+             */
+            @Override
+            public int initFollowUser() throws RemoteException {
+                return mMotionAPI.initFollowUserBridge();
+            }
             /**
              * Follow the user by moving the base instead of rotating its head
              *
@@ -1431,8 +1457,8 @@ public class MotionService extends Service implements SensorEventListener {
              * @return >0 Pass; <0 Fail
              */
             @Override
-            public int followUser(float cvYawAngle, float cvPitchAngle, float cvRadius) throws RemoteException {
-                return mMotionAPI.followUserBridge(cvYawAngle, cvPitchAngle, cvRadius, ACFlag);
+            public int followUser(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean PersonDetectFlag) throws RemoteException {
+                return mMotionAPI.followUserBridge(cvYawAngle, cvPitchAngle, cvRadius, PersonDetectFlag, ACFlag); // return mMotionAPI.followUserBridge(cvYawAngle_raw, cvPitchAngle_raw, cvRadius_raw, cvYawAngle, cvPitchAngle, cvRadius, ACFlag);
             }
 
             /**
@@ -2054,8 +2080,9 @@ public class MotionService extends Service implements SensorEventListener {
         mMotionAPI.sendMapToAstarPathPlanning(maps);
     }
 
+
     private void initRobotAvoidanceManager() {
-        mRobotAvoidanceManager = new RobotAvoidanceManager.Builder().setDebugWindow(true).setTimeInterval(samplingRateRobotAvoidanceManager).build(getApplicationContext());
+        mRobotAvoidanceManager = new RobotAvoidanceManager.Builder().setDebugWindow(false).setTimeInterval(samplingRateRobotAvoidanceManager).build(getApplicationContext());
         mRobotAvoidanceManager.setCallback(new RobotAvoidanceCallback() {
             @Override
             public void onError(RobotAvoidanceError robotAvoidanceError) {
@@ -2104,4 +2131,5 @@ public class MotionService extends Service implements SensorEventListener {
             }).start();
         }
     }
+
 }

@@ -221,7 +221,7 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
      * {@link android.support.v4.app.FragmentStatePagerAdapter}.
      */
     // Create the adapter that will return a fragment for each of the three primary sections of the activity.
-    private int NumOfTabs = 7;
+    private int NumOfTabs = 6;
     final TabPagerAdapter mTabPagerAdapter = new TabPagerAdapter(getSupportFragmentManager(), NumOfTabs);//tabLayout.getTabCount()
 
     /**
@@ -241,7 +241,6 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
         tabLayout.addTab(tabLayout.newTab().setText("Advance"));
         tabLayout.addTab(tabLayout.newTab().setText("Vendor"));
         tabLayout.addTab(tabLayout.newTab().setText("Setting"));
-        tabLayout.addTab(tabLayout.newTab().setText("Option"));
         tabLayout.setTabGravity(TabLayout.GRAVITY_FILL);
         //tabLayout.setupWithViewPager(mViewPager);
 
@@ -587,12 +586,7 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
 
     // Sensor manager
     Sensor mCap, mSonar, mDropIR, mOdometry, mNeckEncoder, mWheelEncoder, mAvoidTarget;
-    Sensor mAccelerometerRaw;
-    Sensor mGyroscopeRaw;
-    Sensor mMotor;
-    Sensor mDockIR;
-    Sensor mNeckTrajectory;
-    Sensor mWheelTrajectory;
+    Sensor mAccelerometerRaw, mGyroscopeRaw, mMotor, mDockIR, mNeckTrajectory, mWheelTrajectory;
     public void initSensorManager() {
 
         mCap = mSensorManager.getDefaultSensor(Sensor.TYPE_CAPACITY_TOUCH);

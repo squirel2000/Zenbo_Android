@@ -1630,8 +1630,8 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             @Override
-            public int setBaseTurningCoeff(float size, float velocity, float omega) throws RemoteException {
-                return mMotionAPI.setBaseTurningCoeffBridge(size, velocity, omega);
+            public int setBaseTurningCoeff(float cvSF, float cvSFL, float cvSFR, float cvSL, float cvSR) throws RemoteException {
+                return mMotionAPI.setBaseTurningCoeffBridge(cvSF, cvSFL, cvSFR, cvSL, cvSR);
             }
 
             @Override

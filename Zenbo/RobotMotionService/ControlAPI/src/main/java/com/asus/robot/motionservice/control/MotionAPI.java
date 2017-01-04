@@ -566,7 +566,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         clearWheelProtectionFlag();
 
         if ( sendCommand(ctrlBasePosition(targetPose)) > 0 ){
-            result = checkLocomotionStatus();
+            result = checkBasePosCtrlStatus();
 
             if ( result < e_rtn.Initial ) {
                 if ( result == e_rtn.Bumping )  //
@@ -1811,6 +1811,43 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * The following APIs are defined as the utilities and basic functions
      * For example, checkLocomotionStatus, checkLocomotionBuffer, checkDockingStatus and so on.
      */
+    // Since
+    private int checkBasePosCtrlStatus() {
+        int status = e_rtn.Pass;
+
+        try {
+            do {
+                Thread.sleep(time_Sleep);
+
+                // Check the OTP, OLP or OCP protections
+                status = mSafetyManager.checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag]);
+                if ( status < e_rtn.Initial )   break;
+
+                // Check the Bumping detection
+                status = mSafetyManager.checkBumping(mSensorInfo.BumpingStatus);
+                if ( status < e_rtn.Initial )   break;
+            } while (((SensorStatus[e_Status.BaseStatus] & e_Base.Busy) > 0) && (status > e_rtn.Initial));
+
+            // Check and analyze the status only after the process is finished for the cases of Avoidance or AntiDrop,
+            // because the Busy status should be clear after the predefined time interval.
+            if ((SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0) {
+                status = e_rtn.Avoidance;
+            } else if ((SensorStatus[e_Status.BaseStatus] & e_Base.AntiDrop) > 0) {
+                status = mSafetyManager.checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag]);
+                if ( status > e_rtn.Initial )   status = e_rtn.AntiDrop;                // For L6180, L/R70 and B60, but for 53L0, L/R 45 may be involved.
+
+                // To check if the Drop IR sensor triggered is false alarm.
+                int OldDropIRFlag = SensorStatus[e_Status.DropIRFlag];
+                Thread.sleep(100);  // Since the update rate of drop IR sensors is 50 msec, so delay 100 msec and retrieve the status again for double confirm
+                Log.i(TAG, String.format("checkLocomotionStatus: status = %d, OldDropIRFlag = %d, NewDropIRFlag (100 msec) = %d", status, OldDropIRFlag, SensorStatus[e_Status.DropIRFlag]));
+            }
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+
+        Log.i(TAG, String.format("checkLocoMotionStatus : BaseStatus = %d ; return = %d", SensorStatus[e_Status.BaseStatus], status));
+        return status;
+    }
 
     /**
      * Check status of the base while performing locomotion

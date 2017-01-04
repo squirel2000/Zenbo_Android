@@ -10,14 +10,14 @@ public class Path2D {
     public float x;
     public float y;
     public float theta;
-    public float Mode;  // Avoid Mode
+    public int Mode;  // Avoid Mode
     public int sessionID;
     public int submapID;
 
     public Path2D() {
     }
 
-    public Path2D(float x, float y, float theta, float Mode, int sessionID, int submapID) {
+    public Path2D(float x, float y, float theta, int Mode, int sessionID, int submapID) {
         this.Pose.x = x;
         this.Pose.y = y;
         this.Pose.theta = theta;
@@ -29,7 +29,7 @@ public class Path2D {
         this.submapID = submapID;
     }
 
-    public Path2D(Pose2D Pose, float Mode, int sessionID, int submapID) {
+    public Path2D(Pose2D Pose, int Mode, int sessionID, int submapID) {
         this.Pose = Pose;
         this.x = Pose.x;
         this.y = Pose.y;
@@ -39,7 +39,7 @@ public class Path2D {
         this.submapID = submapID;
     }
 
-    public void setPath2D(float x, float y, float theta, float Mode, int sessionID, int submapID) {
+    public void setPath2D(float x, float y, float theta, int Mode, int sessionID, int submapID) {
         this.Pose.x = x;
         this.Pose.y = y;
         this.Pose.theta = theta;
@@ -51,7 +51,7 @@ public class Path2D {
         this.submapID = submapID;
     }
 
-    public void setPath2D(Pose2D Pose, float Mode, int sessionID, int submapID) {
+    public void setPath2D(Pose2D Pose, int Mode, int sessionID, int submapID) {
         this.Pose = Pose;
         this.x = Pose.x;
         this.y = Pose.y;

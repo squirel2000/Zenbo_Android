@@ -438,7 +438,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                         if (map[x + xStart][y + yStart] == 1) obstacle_shortcut = 1;
                     }
                     if (obstacle_shortcut == 0) {
-                        if (Route.Tmp[2][index_shortcut + i_shortcut] == 1){
+                        if (Route.Tmp[2][index_shortcut + i_shortcut] == AvoidMode_Normal){
                             if (Route.Tmp[2][index_shortcut + i_shortcut + 1] == AvoidMode_Corridor){
                                 // do not do shortcut
                                 index_shortcut = index_shortcut + i_shortcut;

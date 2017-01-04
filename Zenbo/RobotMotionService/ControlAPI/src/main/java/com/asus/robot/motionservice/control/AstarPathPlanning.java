@@ -127,6 +127,7 @@ public class AstarPathPlanning {
         if ( SessionA.ID != SessionB.ID )      result = -200;      // Non-sense for path finding but not define yet.
         else{
             result = checkStartAndTargetPoint(mBitmapA, start, mBitmapB, target);
+            Log.i(TAG,String.format("checkStartAndTargetPoint result: %d", result));
             if(result > e_rtn.Initial){
                 if ( SubmapA.ID == SubmapB.ID ) {
                     if ((Math.abs(target.x - start.x) < gridWidth) && (Math.abs(target.y - start.y) < gridWidth)) {

@@ -1765,12 +1765,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return ("Reload Map : " + Integer.toString(NativeReloadMapFile()));
     }
 
-    public int setBaseTurningCoeffBridge(float size, float cx, float omega) {
-        return setBaseTurningCoeff(size, cx, omega);
+    public int setBaseTurningCoeffBridge(float cvSF, float cvSFL, float cvSFR, float cvSL, float cvSR) {
+        return setBaseTurningCoeff(cvSF, cvSFL, cvSFR, cvSL, cvSR);
     }
-    private int setBaseTurningCoeff(float size, float cx, float omega) {
+    private int setBaseTurningCoeff(float cvSF, float cvSFL, float cvSFR, float cvSL, float cvSR) {
         short CmdID = e_CmdID.BaseTurningCoefficient;
-        short[] targetPose = new short[]{(short) (size*1000), (short) (cx*1000), (short) (omega*1000)};
+        short[] targetPose = new short[]{(short) (cvSF*1000), (short) (cvSFL*1000), (short) (cvSFR*1000), (short) (cvSL*1000), (short) (cvSR*1000)};
 
         return sendCommand(cmdBytesToHex(CmdID, targetPose));
     }
@@ -1864,7 +1864,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 // RobotAvoidanceManager
                 if(cvRequest == true) {
                     if (cvObstacle != null) {
-                        setBaseTurningCoeff(cvObstacle[0], cvObstacle[1], cvObstacle[2]);
+                        setBaseTurningCoeff(cvObstacle[0], cvObstacle[1], cvObstacle[2], cvObstacle[3], cvObstacle[4]);
                         Log.d(TAG_CV, Arrays.toString(cvObstacle));
                     }
                 }
@@ -1937,7 +1937,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 // RobotAvoidanceManager
                 if(cvRequest == true) {
                     if (cvObstacle != null) {
-                        setBaseTurningCoeff(cvObstacle[0], cvObstacle[1], cvObstacle[2]);
+                        setBaseTurningCoeff(cvObstacle[0], cvObstacle[1], cvObstacle[2], cvObstacle[3], cvObstacle[4]);
                         Log.d(TAG_CV, Arrays.toString(cvObstacle));
                     }
                 }
@@ -2096,7 +2096,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 // RobotAvoidanceManager
                 if(cvRequest == true) {
                     if (cvObstacle != null) {
-                        setBaseTurningCoeff(cvObstacle[0], cvObstacle[1], cvObstacle[2]);
+                        setBaseTurningCoeff(cvObstacle[0], cvObstacle[1], cvObstacle[2], cvObstacle[3], cvObstacle[4]);
                         Log.d(TAG_CV, Arrays.toString(cvObstacle));
                     }
                 }

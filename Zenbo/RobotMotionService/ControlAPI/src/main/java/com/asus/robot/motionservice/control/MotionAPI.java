@@ -1231,6 +1231,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         float Config_Yaw, Config_Pitch, Config_Theta;
         long timeStamp0 = 0, timeStamp1 = 0;
         boolean Acce_Yaw = false, Acce_Pitch = false, Acce_Base = false;
+        boolean Log_EVB = true;
         CanStopFlag = 0;
         if ( ActionArray_N==null && ActionArray_B==null) {
             Log.i(TAG, String.format("Item #%d is out of definition.", ItemNo));
@@ -1325,10 +1326,13 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     timeStamp1 = System.currentTimeMillis();
                 }
                 if(System.currentTimeMillis() - timeStamp1 > delay_B){
-                    if(SensorStatus[e_Status.ExceedVelBound] > 0){
-                        Log.i(TAG,String.format("ctrlBasePos is over Spec. !"));
+                    if(SensorStatus[e_Status.ExceedVelBound] > 0 && Log_EVB){
+                        Log.i(TAG,String.format("Specific Action is over Spec. !"));
                     }
-                    if(index_B > ActionArray_B.length-1) stop_B = 1;
+                    if(index_B > ActionArray_B.length - 1) {
+                        stop_B = 1;
+                        Log_EVB = false;
+                    }
                     else flag_B = 1;
                 }
                 if(loopNo_N != -1 && stop_N == 1){
@@ -1337,6 +1341,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 }
                 if(loopNo_B != -1 && stop_B == 1){
                     index_B = loopNo_B*7+1;
+                    Log_EVB = true;
                     stop_B = 0;
                 }
                 if(stop_N == 1 && stop_B == 1) {
@@ -1974,6 +1979,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         int bufIndex = SensorStatus[e_Status.BaseStatus] >> 5; // The 5th~7th bits indicate the index of the buffer in MCU
         int runIndex = index - bufIndex; // executed command index in MCU
         if(runIndex > 0){
+            // for cv and data science(P2)
             if(arrayList.get(runIndex).submapID != arrayList.get(runIndex - 1).submapID) {
                 // To do
                 map_session = arrayList.get(runIndex).sessionID;
@@ -1984,6 +1990,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 getContext().sendBroadcast(intent);
                 Log.i(TAG,String.format("checkLocomotionBuffer: Robot pass through the door from %d_%d.bmp to %d_%d.bmp", arrayList.get(runIndex - 1).sessionID ,arrayList.get(runIndex - 1).submapID, arrayList.get(runIndex).sessionID, arrayList.get(runIndex).submapID));
             }
+            // for data science(P1)
+//            if(arrayList.get(runIndex).Mode != arrayList.get(runIndex - 1).submapID){
+//
+//            }
         }
     }
 

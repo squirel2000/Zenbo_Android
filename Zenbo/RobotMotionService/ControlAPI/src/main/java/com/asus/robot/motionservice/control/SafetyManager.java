@@ -105,9 +105,10 @@ public class SafetyManager {
      */
     public int checkBumping(int BumpingStatus) {
 
-        if ( BumpingStatus < e_BumpingStatus.Nothing )      // e_Bumpingstatus.Nothing = 3
-            return e_rtn.Trapping - (BumpingStatus-1);      // e_rt.Trapping < 0, so negative sign is applied here
-        else
+        if ( BumpingStatus < e_BumpingStatus.Nothing ) {     // e_Bumpingstatus.Nothing = 3
+            Log.i(TAG, String.format("DataScienceDetectionStatus: %d", BumpingStatus));
+            return e_rtn.Trapping - (BumpingStatus - 1);      // e_rt.Trapping < 0, so negative sign is applied here
+        } else
             return e_rtn.Pass;
     }
 
@@ -120,17 +121,18 @@ public class SafetyManager {
     public int checkDropIR(int DropIRStatus) {      // DropIRStatus = mSensorInfo.SensorStatus[e_Status.DropIRFlag]
         int result = e_rtn.Pass;
 
-        if ( (DropIRStatus & (e_Status.DropIR_Flag_B60 | e_Status.DropIR_Flag_R70 | e_Status.DropIR_Flag_L70)) > 0 ) {
+        int Lifted_Flag = (e_Status.DropIR_Flag_B60 | e_Status.DropIR_Flag_R70 | e_Status.DropIR_Flag_L70);
+        if ( (DropIRStatus & Lifted_Flag) == Lifted_Flag )
             result = e_rtn.FailDropIR_Lifted;           // All Drop_B60, Drop_L70 and Drop_R70 are detected.
-        } else if ( (DropIRStatus & (e_Status.DropIR_Flag_R70 | e_Status.DropIR_Flag_L70)) > 0 ) {
+        else if ( (DropIRStatus & (e_Status.DropIR_Flag_R70 | e_Status.DropIR_Flag_L70)) > 0 )
             result = e_rtn.FailDropIR_LR70;             // Both Drop_L70 and Drop_R70 are detected.
-        } else if ( (DropIRStatus & e_Status.DropIR_Flag_B60)>0 ) {
+        else if ( (DropIRStatus & e_Status.DropIR_Flag_B60)>0 )
             result = e_rtn.FailDropIR_B60;
-        } else if ( (DropIRStatus & e_Status.DropIR_Flag_R70) > 0 ) {
+        else if ( (DropIRStatus & e_Status.DropIR_Flag_R70) > 0 )
             result = e_rtn.FailDropIR_R70;
-        } else if ( (DropIRStatus & e_Status.DropIR_Flag_L70) > 0 ) {
+        else if ( (DropIRStatus & e_Status.DropIR_Flag_L70) > 0 )
             result = e_rtn.FailDropIR_L70;
-        } else if ( (DropIRStatus & e_Status.DropIR_Flag_RegionB) > 0 ) {
+        else if ( (DropIRStatus & e_Status.DropIR_Flag_RegionB) > 0 ) {
             if ( (DropIRStatus & (e_Status.DropIR_Flag_R45 | e_Status.DropIR_Flag_L45)) > 0 )
                 result = e_rtn.FailDropIR_LR45;         // Both Drop_L45 and Drop_R45 are detected.
             else if ( (DropIRStatus & e_Status.DropIR_Flag_R45)>0 )

@@ -67,8 +67,8 @@ bool operator<(const node & a, const node & b) {
 int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
     // if dir==8
 #define dir 8	// number of possible directions to go at any position
-    int xStart = initPose[0], yStart = initPose[1];
-    int xFinish = targetPose[0], yFinish = targetPose[1];
+    int xStart = initPose[0] - 1, yStart = initPose[1] - 1;
+    int xFinish = targetPose[0] - 1, yFinish = targetPose[1] - 1;
     float thetaStart = (float)initPose[2]/1000, thetaFinish = (float)targetPose[2]/1000;
     int dx[dir] = {1, 1, 0, -1, -1, -1, 0, 1};
     int dy[dir] = {0, 1, 1, 1, 0, -1, -1, -1};

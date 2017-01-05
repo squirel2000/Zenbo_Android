@@ -1872,8 +1872,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 if(cvRequest == true) {
                     if (cvObstacle != null) {
                         cvObstacle[0] = Math.min(cvObstacle[0], min_size_obstacle);
-//                        setBaseTurningCoeff(cvObstacle[0] / min_size_obstacle, cvObstacle[1], cvObstacle[2]);
-//                        Log.d(TAG_CV, Arrays.toString(cvObstacle));
+                        setBaseTurningCoeff(cvObstacle[0] / min_size_obstacle, cvObstacle[1], cvObstacle[2]);
+                        Log.d(TAG_CV, Arrays.toString(cvObstacle));
                     }
                 }
                 // To check if the Drop IR sensor triggered is false alarm.
@@ -1946,8 +1946,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 if(cvRequest == true) {
                     if (cvObstacle != null) {
                         cvObstacle[0] = Math.min(cvObstacle[0], min_size_obstacle);
-//                        setBaseTurningCoeff(cvObstacle[0] / min_size_obstacle, cvObstacle[1], cvObstacle[2]);
-//                        Log.d(TAG_CV, Arrays.toString(cvObstacle));
+                        setBaseTurningCoeff(cvObstacle[0] / min_size_obstacle, cvObstacle[1], cvObstacle[2]);
+                        Log.d(TAG_CV, Arrays.toString(cvObstacle));
                     }
                 }
 
@@ -2126,8 +2126,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 if(cvRequest == true) {
                     if (cvObstacle != null) {
                         cvObstacle[0] = Math.min(cvObstacle[0], min_size_obstacle);
-//                        setBaseTurningCoeff(cvObstacle[0] / min_size_obstacle, cvObstacle[1], cvObstacle[2]);
-//                        Log.d(TAG_CV, Arrays.toString(cvObstacle));
+                        setBaseTurningCoeff(cvObstacle[0] / min_size_obstacle, cvObstacle[1], cvObstacle[2]);
+                        Log.d(TAG_CV, Arrays.toString(cvObstacle));
                     }
                 }
                 Log.i(TAG, String.format("Loco. Status(Status, index) = (%d, %d)", SensorStatus[e_Status.BaseStatus], bufIndex));
@@ -2650,7 +2650,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         if (LogOdometryOn) {
             if (System.currentTimeMillis() - timeStamp_Debug > 1000) {
                 timeStamp_Debug = System.currentTimeMillis();
-//                Log.i(TAG, String.format("Changed -- onSensorChanged Odometry_X: %3.3f Odometry_Y: %3.3f Odometry_Theta: %3.3f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
+                Log.i(TAG, String.format("Changed -- onSensorChanged Odometry_X: %3.3f Odometry_Y: %3.3f Odometry_Theta: %3.3f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
             }
         }
     }

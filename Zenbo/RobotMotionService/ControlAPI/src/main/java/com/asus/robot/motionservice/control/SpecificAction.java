@@ -56,7 +56,7 @@ public class SpecificAction {
             Log.i(TAG, String.format("Successfully load action from the Neck Specific Action file with size: %d ", NeckList.size()));
             inFile.close();
 
-            if ( ItemNo <= NeckList.size() ) {
+            if ( ItemNo < NeckList.size() ) {
                 Log.i(TAG, String.format("NeckList.get(ItemNo).size(): %d",NeckList.get(ItemNo).size()));
                 int[] ActionArray1D = new int[NeckList.get(ItemNo).size()];
                 for(int i = 0;i<NeckList.get(ItemNo).size();i++){
@@ -100,7 +100,7 @@ public class SpecificAction {
             Log.i(TAG, String.format("Successfully load action from the base Specific Action file with size: %d ", BaseList.size()));
             inFile.close();
 
-            if ( ItemNo <= BaseList.size() ) {
+            if ( ItemNo < BaseList.size() ) {
                 Log.i(TAG,String.format("BaseList.get(ItemNo).size(): %d",BaseList.get(ItemNo).size()));
                 int[] ActionArray1D = new int[BaseList.get(ItemNo).size()];
                 for(int i = 0;i<BaseList.get(ItemNo).size();i++){

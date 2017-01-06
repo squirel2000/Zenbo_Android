@@ -465,7 +465,7 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                                         Route.shortCut[0][j_shortcut + 1] = Route.Tmp[0][index_shortcut];
                                         Route.shortCut[1][j_shortcut + 1] = Route.Tmp[1][index_shortcut];
                                         Route.shortCut[2][j_shortcut + 1] = Route.Tmp[2][index_shortcut];
-                                        index_shortcut = index_shortcut + i_shortcut + 1;
+                                        index_shortcut = index_shortcut + 1;
                                         Route.shortCut[0][j_shortcut + 2] = Route.Tmp[0][index_shortcut];
                                         Route.shortCut[1][j_shortcut + 2] = Route.Tmp[1][index_shortcut];
                                         Route.shortCut[2][j_shortcut + 2] = Route.Tmp[2][index_shortcut];

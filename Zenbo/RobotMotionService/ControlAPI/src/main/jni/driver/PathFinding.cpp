@@ -110,6 +110,8 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     // Allocate dynamic 2d map[width][height] [x,y]
     std::vector <std::vector<int> > map;
     map = Table;
+    map[xStart][yStart] = 0;
+    map[xFinish][yFinish] = 0;
     int ** dir_map = new int*[n];			// dir_map[n][m] : map of directions
     int ** open_nodes_map = new int*[n];	// open_nodes_map[n][m] : map of open (not-yet-tried) nodes
     int ** closed_nodes_map = new int*[n];	// closed_nodes_map[n][m] : map of closed (tried-out) nodes
@@ -445,7 +447,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                                 Route.shortCut[0][j_shortcut + 1] = Route.Tmp[0][index_shortcut];
                                 Route.shortCut[1][j_shortcut + 1] = Route.Tmp[1][index_shortcut];
                                 Route.shortCut[2][j_shortcut + 1] = Route.Tmp[2][index_shortcut];
-                                index_shortcut = index_shortcut + i_shortcut + 1;
+                                index_shortcut = index_shortcut + 1;
                                 Route.shortCut[0][j_shortcut + 2] = Route.Tmp[0][index_shortcut];
                                 Route.shortCut[1][j_shortcut + 2] = Route.Tmp[1][index_shortcut];
                                 Route.shortCut[2][j_shortcut + 2] = Route.Tmp[2][index_shortcut];

@@ -108,6 +108,8 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     // Allocate dynamic 2d map[width][height] [x,y]
     std::vector <std::vector<int> > map;
     map = Table;
+    map[xStart][yStart] = 0;
+    map[xFinish][yFinish] = 0;
     int ** dir_map = new int*[n];			// dir_map[n][m] : map of directions
     int ** open_nodes_map = new int*[n];	// open_nodes_map[n][m] : map of open (not-yet-tried) nodes
     int ** closed_nodes_map = new int*[n];	// closed_nodes_map[n][m] : map of closed (tried-out) nodes
@@ -326,11 +328,11 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                         }
                         pixel_Tmp++;
                     }
-                    if ((((count_L + count_R) < 16) || ((count_Up + count_Down) < 16))) {
-                        if (count_L + count_R < 16) flag_TmpX = 1;
-                        if (count_Up + count_Down < 16) flag_TmpY = 1;
+                            if ((((count_L + count_R) <= 12) || ((count_Up + count_Down) <= 12))) {
+                                if (count_L + count_R <= 12) flag_TmpX = 1;
+                                if (count_Up + count_Down <= 12) flag_TmpY = 1;
                         if (flag_Start == 0){
-                            k_Start = 0.75*k;
+                                    k_Start = k;
                             if (k_Start < 2) flag_StartCor = 1;
                             flag_Start = 1;
                             count_L_min = count_L;
@@ -339,11 +341,8 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                             count_Down_min = count_Down;
                             Mode_Tmp = 1;
                         }
-                        k_End = 1.25*k;
-                        if (k_End >= abs(delta_temp)){
                             k_End = k;
-                            flag_EndCor = 1;
-                        }
+                                if (k_End >= abs(delta_temp)) flag_EndCor = 1;
                         if (count_L_min > count_L) count_L_min = count_L;
                         if (count_R_min > count_R) count_R_min = count_R;
                         if (count_Up_min > count_Up) count_Up_min = count_Up;
@@ -463,7 +462,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                                 Route.shortCut[0][j_shortcut + 1] = Route.Tmp[0][index_shortcut];
                                 Route.shortCut[1][j_shortcut + 1] = Route.Tmp[1][index_shortcut];
                                 Route.shortCut[2][j_shortcut + 1] = Route.Tmp[2][index_shortcut];
-                                index_shortcut = index_shortcut + i_shortcut + 1;
+                                index_shortcut = index_shortcut + 1;
                                 Route.shortCut[0][j_shortcut + 2] = Route.Tmp[0][index_shortcut];
                                 Route.shortCut[1][j_shortcut + 2] = Route.Tmp[1][index_shortcut];
                                 Route.shortCut[2][j_shortcut + 2] = Route.Tmp[2][index_shortcut];

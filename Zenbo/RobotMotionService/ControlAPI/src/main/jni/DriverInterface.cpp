@@ -238,6 +238,38 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFr
     jint *initPose = (jint *) env->GetIntArrayElements(init, 0);
     jint *targetPose = (jint *) env->GetIntArrayElements(target, 0);
     _ROUTE Route = pathFind(initPose, targetPose);
+    if(Route.sizeNewSeg > 0){
+        if(Route.sizeNewSeg > Route.TmpSize){
+            LOGI("NativeGoFromAToB ShortCut size is bigger than Tmp!");
+            jintArray gridPath = (env)->NewIntArray(Route.TmpSize * 3);
+            int *Array = new int[(Route.TmpSize * 3)];
+            for (int i = 0; i < Route.TmpSize; i++) {
+                 Array[3 * i] = Route.Tmp[0][i + 1];    // x-axis
+                 Array[3 * i + 1] = Route.Tmp[1][i + 1];    // y-axis
+                 Array[3 * i + 2] = Route.Tmp[2][i + 1];
+             }
+             (env)->SetIntArrayRegion(gridPath, 0, Route.TmpSize * 3, Array);
+             delete[] Array;
+             return gridPath;
+        }else{
+            jintArray gridPath = (env)->NewIntArray(Route.sizeNewSeg * 3);
+            int *Array = new int[(Route.sizeNewSeg * 3)];
+            for (int i = 0; i < Route.sizeNewSeg; i++) {
+                 Array[3 * i] = Route.shortCut[0][i + 1];    // x-axis
+                 Array[3 * i + 1] = Route.shortCut[1][i + 1];    // y-axis
+                 Array[3 * i + 2] = Route.shortCut[2][i + 1];
+             }
+             (env)->SetIntArrayRegion(gridPath, 0, Route.sizeNewSeg * 3, Array);
+             delete[] Array;
+             return gridPath;
+        }
+        LOGI("NativeGoFromAToB: A(%d, %d) and B(%d, %d)", initPose[0], initPose[1], targetPose[0],
+                          targetPose[1]);
+        LOGI("NativeGoFromAToB: Finish");
+    }else{
+        return NULL;
+    }
+    /*
     jintArray gridPath = (env)->NewIntArray(Route.sizeNewSeg * 3);
     int *Array = new int[(Route.sizeNewSeg * 3)];
     if (Route.sizeNewSeg > 0) {
@@ -255,4 +287,5 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFr
     } else{
         return NULL;
     }
+    */
 }

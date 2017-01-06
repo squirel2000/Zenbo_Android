@@ -342,20 +342,17 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                                 }
                                 pixel_Tmp++;
                             }
-                            if ((((count_L + count_R) < 18) || ((count_Up + count_Down) < 18))) {
-                                if (count_L + count_R < 18) flag_TmpX = 1;
-                                if (count_Up + count_Down < 18) flag_TmpY = 1;
+                            if ((((count_L + count_R) <= 12) || ((count_Up + count_Down) <= 12))) {
+                                if (count_L + count_R <= 12) flag_TmpX = 1;
+                                if (count_Up + count_Down <= 12) flag_TmpY = 1;
                                 if (flag_Start == 0){
-                                    k_Start = 0.75*k;
+                                    k_Start = k;
                                     if (k_Start < 2) flag_StartCor = 1;
                                     flag_Start = 1;
                                     Mode_Tmp = 1;
                                 }
-                                k_End = 1.25*k;
-                                if (k_End >= delta_temp){
                                     k_End = k;
-                                    flag_EndCor = 1;
-                                }
+                                if (k_End >= delta_temp) flag_EndCor = 1;
                                 //break;
                             }
                             else {
@@ -369,7 +366,7 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                                     Tmp_x[index_Tmp + count_Insert] = Route.Tmp[0][index_Tmp + 1] + (count_R - count_L) / 2;
                                     Tmp_mode[index_Tmp + count_Insert + 1] = 3;
                                 }
-                                /// If the start point is far from corridor less than 10cm, no way-point in front of corridor!
+                                // If the start point is far from corridor less than 10cm, no way-point in front of corridor!
                                 else if (flag_StartCor == 1){
                                     Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[0][index_Tmp] + (count_R - count_L) / 2);
                                     Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.Tmp[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_End);

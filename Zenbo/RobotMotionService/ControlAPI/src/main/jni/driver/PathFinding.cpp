@@ -108,6 +108,8 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     // Allocate dynamic 2d map[width][height] [x,y]
     std::vector <std::vector<int> > map;
     map = Table;
+    map[xStart][yStart] = 0;
+    map[xFinish][yFinish] = 0;
     int ** dir_map = new int*[n];			// dir_map[n][m] : map of directions
     int ** open_nodes_map = new int*[n];	// open_nodes_map[n][m] : map of open (not-yet-tried) nodes
     int ** closed_nodes_map = new int*[n];	// closed_nodes_map[n][m] : map of closed (tried-out) nodes

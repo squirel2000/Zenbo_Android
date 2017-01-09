@@ -127,6 +127,7 @@ public class AstarPathPlanning {
         if ( SessionA.ID != SessionB.ID )      result = -200;      // Non-sense for path finding but not define yet.
         else{
             result = checkStartAndTargetPoint(mBitmapA, start, mBitmapB, target);
+            Log.i(TAG,String.format("checkStartAndTargetPoint result: %d", result));
             if(result > e_rtn.Initial){
                 if ( SubmapA.ID == SubmapB.ID ) {
                     if ((Math.abs(target.x - start.x) < gridWidth) && (Math.abs(target.y - start.y) < gridWidth)) {
@@ -300,7 +301,7 @@ public class AstarPathPlanning {
 
                 if ( result>e_rtn.Initial ) {  // Check if the paths are found
                     Pose2D relPose = Pose2D.sub(subTargetPosOuter, subStartPosInner);
-                    LocalSegPath.add(new Path2D(relPose.x, relPose.y, relPose.theta, e_AvoidMode.Corridor, mSection.get(index).session.ID, mSection.get(index).submap.ID));    // Pass through the door only if ( index != mSection.size()-1 )
+                    LocalSegPath.add(new Path2D(relPose.x, relPose.y, relPose.theta, e_AvoidMode.Door, mSection.get(index).session.ID, mSection.get(index).submap.ID));    // Pass through the door only if ( index != mSection.size()-1 )
                 } else {
                     break;
                 }
@@ -556,9 +557,8 @@ public class AstarPathPlanning {
 
     private int checkStartAndTargetPoint(Bitmap mBitmapA, Pose2D start, Bitmap mBitmapB, Pose2D target){
         int result = e_rtn.Pass;
-        //Bitmap.getPixel range 0 ~ width-1, 0 ~ height-1
-        int StartXPixel = (int) Math.floor(start.x/gridWidth), StartYPixel = (int) (mBitmapA.getHeight() - 1 -Math.floor(start.y/gridWidth));
-        int TargetXPixel = (int) Math.floor(target.x/gridWidth), TargetYPixel = (int) (mBitmapB.getHeight() - 1 -Math.floor(target.y/gridWidth));
+        int StartXPixel = (int) Math.floor(start.x/gridWidth), StartYPixel = (int) (mBitmapA.getHeight() - 1 - Math.floor(start.y/gridWidth));
+        int TargetXPixel = (int) Math.floor(target.x/gridWidth), TargetYPixel = (int) (mBitmapB.getHeight() - 1 - Math.floor(target.y/gridWidth));
         int colorA = 0, colorB = 0;
         if (StartXPixel < 0 || StartYPixel < 0 || StartXPixel >= mBitmapA.getWidth() || StartYPixel >= mBitmapA.getHeight()){
             result = e_rtn.StartPointOutOfMap;
@@ -567,6 +567,7 @@ public class AstarPathPlanning {
             result = e_rtn.EndPointOutOfMap;
         }
         else{
+            //Bitmap.getPixel range 0 ~ width-1, 0 ~ height-1
             colorA = mBitmapA.getPixel(StartXPixel, StartYPixel);
             colorB = mBitmapB.getPixel(TargetXPixel, TargetYPixel);
             if(colorA != Color.WHITE) result = e_rtn.ResetStartPoint;

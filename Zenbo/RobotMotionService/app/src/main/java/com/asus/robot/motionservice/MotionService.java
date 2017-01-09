@@ -267,7 +267,6 @@ public class MotionService extends Service implements SensorEventListener {
 
                 Log.i(TAG, String.format("Start -- relMoveTo(float relX, float relY, float relTheta) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b ", relX, relY, relTheta, ACFlag));
 
-                Log.i(TAG, String.format("relMoveTo - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
                 if (ACFlag == true)
                 {
                     Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
@@ -916,15 +915,12 @@ public class MotionService extends Service implements SensorEventListener {
 
                 Log.i(TAG, String.format("Start -- relMoveToWithoutAvoidance(float relX, float relY, float relTheta) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b ", relX, relY, relTheta, ACFlag));
 
-                Log.i(TAG, String.format("relMoveToWithoutAvoidance - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.ByPass)"));
-
                 if (ACFlag == true) {
                          Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
                          return e_rtn.FailBatteryPluggedAC;
                 }
                
                 int returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.ByPass);
-                Log.i(TAG, String.format("relMoveToWithoutAvoidance - mMotionAPI.setAvoidanceModeBridge(e_AvoidMode.Normal)"));
                 Log.i(TAG, String.format("End -- relMoveToWithoutAvoidance(float relX, float relY, float relTheta) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b", relX, relY, relTheta, ACFlag));
                 dbLockBaseWheel();
                 Log.i(TAG, "relMoveToWithoutAvoidance - dbLockBaseWheel()");

@@ -205,7 +205,7 @@ public class Basic_Frag extends Fragment {
     private EditText mEdtStopTime;
     private CheckBox mCB_AvoidMode;
     private void findViews() {
-        mTxtStatusUpdate = (TextView) mBasicView.findViewById(R.id.txtModerate_StatusUpdate);
+        mTxtStatusUpdate = (TextView) mBasicView.findViewById(R.id.txtBasic_StatusUpdate);
 
         // RemoteCtrlBase
         mBtnArrowLeft = (ImageButton) mBasicView.findViewById(R.id.btnArrowLeft);

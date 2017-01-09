@@ -2032,6 +2032,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 // To do
                 map_session = arrayList.get(ExecutedIndex).sessionID;
                 map_submap = arrayList.get(ExecutedIndex).submapID;
+                Intent intent = new Intent("com.asus.robot.motionservice.action.PREPARE_SUBMAP_CHANGED");
+                intent.putExtra("map_session", map_session);
+                intent.putExtra("map_submap", map_submap);
+                getContext().sendBroadcast(intent); 
                 Log.i(TAG,String.format("Robot is going to pass through door"));
             }
         }
@@ -2064,6 +2068,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     map_session = arrayList.get(ExecutedIndex).sessionID;
                     map_submap = arrayList.get(ExecutedIndex).submapID;
                     map_mode = arrayList.get(ExecutedIndex - 1).Mode;
+                    Intent intent = new Intent("com.asus.robot.motionservice.action.PREPARE_SUBMAP_CHANGED");
+                    intent.putExtra("map_session", map_session);
+                    intent.putExtra("map_submap", map_submap);
+                    getContext().sendBroadcast(intent);
                     Log.i(TAG,String.format("Robot is going to pass through door"));
                 }
             }

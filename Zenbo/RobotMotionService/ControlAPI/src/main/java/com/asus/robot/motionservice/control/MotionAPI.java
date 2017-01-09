@@ -2027,9 +2027,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }
         }
         //for data science(P1)
-        if(ExecutedIndex < arrayList.size() - 1){
+        if(ExecutedIndex < arrayList.size() - 1 && ExecutedIndex > 0){
             if(arrayList.get(ExecutedIndex).Mode == e_AvoidMode.Door){
                 // To do
+                map_session = arrayList.get(ExecutedIndex).sessionID;
+                map_submap = arrayList.get(ExecutedIndex).submapID;
                 Log.i(TAG,String.format("Robot is going to pass through door"));
             }
         }
@@ -2059,6 +2061,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
             if(arrayList.get(ExecutedIndex).Mode == e_AvoidMode.Door){
                 if(map_mode != arrayList.get(ExecutedIndex).Mode ){
                     // To do
+                    map_session = arrayList.get(ExecutedIndex).sessionID;
+                    map_submap = arrayList.get(ExecutedIndex).submapID;
                     map_mode = arrayList.get(ExecutedIndex - 1).Mode;
                     Log.i(TAG,String.format("Robot is going to pass through door"));
                 }

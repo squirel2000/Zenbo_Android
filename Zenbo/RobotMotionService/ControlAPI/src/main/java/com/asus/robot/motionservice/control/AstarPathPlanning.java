@@ -226,7 +226,7 @@ public class AstarPathPlanning {
         for(int i = 0; i < mArrSection.size(); i++){
             // maybe check points in here
             if(i == 0){
-                Start = new int[]{ Math.round(mArrSection.get(i).start.x / gridWidth), Math.round(mArrSection.get(i).start.y / gridWidth), Math.round(mArrSection.get(i).start.theta*1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
+                Start = new int[]{(int) Math.floor(mArrSection.get(i).start.x / gridWidth), (int) Math.floor(mArrSection.get(i).start.y / gridWidth), Math.round(mArrSection.get(i).start.theta*1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
             }else{
                 // check previous orientation of connected door is revised or not.
                 // find the start point inside the sub-map
@@ -369,8 +369,8 @@ public class AstarPathPlanning {
         int result = e_rtn.Initial;
         LocalSegPath.clear();
 
-        Start = new int[]{ Math.round(mStart.x / gridWidth), Math.round(mStart.y / gridWidth)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
-        Target = new int[]{Math.round(mTarget.x / gridWidth), Math.round(mTarget.y / gridWidth)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
+        Start = new int[]{(int) Math.floor(mStart.x / gridWidth), (int) Math.floor(mStart.y / gridWidth)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
+        Target = new int[]{(int) Math.floor(mTarget.x / gridWidth), (int) Math.floor(mTarget.y / gridWidth)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
         Log.i(TAG, String.format("getAstarPath From (%d, %d, %.3f deg) to (%d, %d, %.3f deg)", Start[0], Start[1], Math.toDegrees(mStart.theta), Target[0], Target[1], Math.toDegrees(mTarget.theta)) );
 
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
@@ -560,6 +560,9 @@ public class AstarPathPlanning {
         int StartXPixel = (int) Math.floor(start.x/gridWidth), StartYPixel = (int) (mBitmapA.getHeight() - 1 - Math.floor(start.y/gridWidth));
         int TargetXPixel = (int) Math.floor(target.x/gridWidth), TargetYPixel = (int) (mBitmapB.getHeight() - 1 - Math.floor(target.y/gridWidth));
         int colorA = 0, colorB = 0;
+        Log.i(TAG, String.format("BitmapA height: %d, BitmapB height: %d", mBitmapA.getHeight(), mBitmapB.getHeight()));
+        Log.i(TAG,String.format("start point: (%3.3f, %3.3f) in meter to (%d, %d) in pixel", start.x, start.y, StartXPixel, StartYPixel));
+        Log.i(TAG,String.format("target point: (%3.3f, %3.3f) in meter to (%d, %d) in pixel", target.x, target.y, TargetXPixel, TargetYPixel));
         if (StartXPixel < 0 || StartYPixel < 0 || StartXPixel >= mBitmapA.getWidth() || StartYPixel >= mBitmapA.getHeight()){
             result = e_rtn.StartPointOutOfMap;
         }

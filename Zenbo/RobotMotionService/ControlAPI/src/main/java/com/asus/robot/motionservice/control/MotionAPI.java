@@ -54,6 +54,7 @@ import java.util.Timer;
 import java.util.TimerTask;
 import java.util.concurrent.ThreadFactory;
 import java.util.List;
+import java.util.concurrent.locks.ReadWriteLock;
 
 //import java.io.BufferedReader;
 //import java.io.FileInputStream;
@@ -308,8 +309,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         result = mSafetyManager.checkRemoteControlSafety(mSensorInfo);
         if (result < 0) RemoteSpecialCaseResult = result; //for Remote control safety special case
-        Log.i(TAG, String.format("dir = %d, vx = %f, FrontObFlag = %b, RearObstacleFlag = %b, result: %d, safety status: %d, obstacle_type = %d",
-                dir, vx, RemoteControlFrontSafety, RemoteControlRearSafety, result, RemoteSpecialCaseResult, SensorStatus[e_Status.SonarFlag]));
+        Log.i(TAG, String.format("dir = %d, vx = %f, FrontObFlag = %b, RearObstacleFlag = %b, obstacle_type: %d, safety status: %d, result = %d",
+                dir, vx, RemoteControlFrontSafety, RemoteControlRearSafety, SensorStatus[e_Status.SonarFlag], RemoteSpecialCaseResult, result));
 
         try {
             if (( !RemoteControlFrontSafety && dir == Forward ) || ( !RemoteControlRearSafety && dir == Backward )) { // Avoidance special case
@@ -332,11 +333,23 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 if (vx > 0) RemoteControlFrontSafety = false;
                 else if (vx < 0) RemoteControlRearSafety = false;
                 return result;
-            } else if ( result < e_rtn.Initial) { //Avoidance, AntiDrop
+            } else if ( result == e_rtn.Avoidance) {
                 if (vx > 0) RemoteControlFrontSafety = false;
                 else if (vx < 0) RemoteControlRearSafety = false;
 
                 if (dir == Forward || dir == Backward) return result;
+            } else if ( result < e_rtn.Initial) { // AntiDrop
+                if (result == e_rtn.FailDropIR_B60){
+                    if ( ((dir == TurnLeft || dir == TurnRight) && vx == 0) || vx < 0 ) {
+                        RemoteControlRearSafety = false;
+                        return result;
+                    }
+                }else{ // L/R45, L/R70
+                    if (vx > 0) RemoteControlFrontSafety = false;
+                    else if (vx < 0) RemoteControlRearSafety = false;
+
+                    if (dir == Forward || dir == Backward) return result;
+                }
             }
             else {  //result = e_rtn.Pass
                 if (dir == Forward) RemoteControlRearSafety = true;
@@ -1511,19 +1524,28 @@ public class MotionAPI extends Thread implements SensorEventListener {
         do {    // Near-field searching algorithm in MCU
             if ( count >= 1 ) {   //
                 result = e_rtn.FailDocking_3Times;
+                Log.i(TAG, String.format("Fail docking time result = %d", result));
                 break;
             } else if ( sendCommand(cmdBytesToHex(e_CmdID.goToAwayDockingStation, new short[]{backforth, dir})) > e_rtn.Initial ) {
                 result = checkDockingStatus();
                 if ( result==e_Docking.moveForwardSearchAgain ) {       // moveForwardSearchAgain = 2
                     Log.i(TAG, String.format("moveForwardSearchAgain with count = %d, result = %d @(%.3f, %.3f, %.3f)", count, result, mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta]));
                     dist = 1.0f;                                        // Assume the receiving range can be extended to 1.0 meter
-                    relMoveToBridge(dist, 0, 0, gAvoidanceMode);        // Move forward and search again
+                    result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);        // Move forward and search again
+                    if ( result < e_rtn.Initial ) {
+                        Log.i(TAG, String.format("Terminate the docking process with result %d", result));
+                        break;
+                    }
                     dir = -1;
                     count++;
                 } else if ( result==e_Docking.moveForwardALittleBit ) {     // moveforwardALittleBit = 9 and Abort = 15 ,  || result==e_Docking.Abort
                     mSonar_Rear = SensorData[e_Sensor.Sonar_Rear];
                     dist = mMotionUtil.Bound(GoOutDist - mSonar_Rear, 0.05f, GoOutDist);    // Prevent from the robot moving backward, in case the sonar reading from Android is smaller than that from MCU.
                     result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);                   // Move forward a little bit
+                    if ( result < e_rtn.Initial ) {
+                        Log.i(TAG, String.format("Terminate the docking process with result %d", result));
+                        break;
+                    }
                     Log.i(TAG, String.format("moveForwardALittleBit with Sonar_Rear = %.3f(m) and move forward dist. = %.3f(m), count = %d, result = %d @(%.3f, %.3f, %.3f)",
                             mSonar_Rear, dist, count, result, mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta]));
                     if ( (SensorStatus[e_Status.DockingStatus] & e_Docking.SearchDir)>0 ) {   // Trigger the goBackDockingStation again, but the direction will be changed
@@ -1535,7 +1557,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     ctrlBaseVelBridge(0, 0, 0.5f);   // Make the robot braked to prevent the robot from slipping on the station.
                     Log.i(TAG, "Finish the docking process and stop successfully!");
                     break;
-                } else {                // FailDocking_Timeout, Abort, Bumping
+                } else {                // FailDocking_Timeout, Abort, OCP/OTP/OLP, Bumping, Drop
                     ctrlBaseVelBridge(0, 0, 0.5f);   // Make the robot braked to prevent the robot from slipping on the station.
                     Log.i(TAG, String.format("Terminate the docking process with result %d", result));
                     break;              // Finish the while-loop process
@@ -2185,6 +2207,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
      */
     private int checkDockingStatus() {
         short Status = 0, State, OldStatus = 0;
+        int result = e_rtn.Initial;
         int SampleCount = 0;
         int timeout_goBackDocking = (int) (180.0f * 1000.0f / time_Sleep);   // timeout = 60 sec
         docking_StatusBusy = true;
@@ -2201,10 +2224,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     Log.i(TAG, String.format("MCU DockingStatus (Status, State) = %d (Hex), %d", Status, State));
                 }
 
-                // Check if State = finish, error, error_B60, Abort
-                if ( DataScienceDetectionStatus < e_BumpingStatus.Nothing ) {
-                    Log.i(TAG, "checkDockingStatus (goBackDockingStation) -> Bumping!");
-                    State  = (short) ( (e_rtn.Trapping+1) - DataScienceDetectionStatus );
+                // Check state in SafetyManager
+                result = mSafetyManager.checkDockingHomeSafety(mSensorInfo);
+                if ( (result < e_rtn.Initial)) {      // OCP, OLP or OTP / bumping / drop
+                    State = (short) result;
+                    Log.i(TAG, String.format("Fail DockingStatus (Status, State, result) = %d (Hex), %d, %d", Status, State, result));
                     break;
                 } else if ( !docking_StatusBusy ) {    // If the docking stop is pressed, the status will become false.
                     Log.i(TAG, "docking_StatusBusy is false! (Someone terminated the docking process!)");

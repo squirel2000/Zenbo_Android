@@ -21,6 +21,34 @@ public class SafetyManager {
 
 
     /**
+     * check for RemoteCtrl
+     * Detect OCP, OLP, bumping, drop IR, obstacle-avoidance status
+     * @param mSensorInfo
+     * @return
+     */
+    public int checkDockingHomeSafety(SensorInfo mSensorInfo) {
+
+        // Check the OTP, OLP or OCP protections
+        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag]);
+        if ( result < e_rtn.Initial )   return result;
+
+        // Check the Bumping detection
+        result = checkBumping(mSensorInfo.BumpingStatus);
+        if ( result < e_rtn.Initial )   return result;
+
+        // Check the DropIR status
+        result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag]);
+        if ( result < e_rtn.Initial )   return result;
+
+        // Check the obstacle-avoidance status. Note this return value is only for warning the coordinator instead of stopping
+        result = checkObstacleAvoidance(mSensorInfo, e_SafetyManager.DOCKING_HOME);
+        if (result < e_rtn.Initial )    return result;
+
+        return result;  // Since the default value of the "result" is "e_rtn.Pass" in
+    }
+
+
+    /**
         * check for RemoteCtrl
         * Detect OCP, OLP, bumping, drop IR, obstacle-avoidance status
         * @param mSensorInfo
@@ -167,6 +195,10 @@ public class SafetyManager {
 
         switch (MotionType){
             case e_SafetyManager.REMOTE_CTRL_BASE:
+                if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0)
+                    return e_rtn.Avoidance;
+                break;
+            case e_SafetyManager.DOCKING_HOME:
                 if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0)
                     return e_rtn.Avoidance;
                 break;

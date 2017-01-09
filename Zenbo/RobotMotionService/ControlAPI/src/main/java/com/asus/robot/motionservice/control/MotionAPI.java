@@ -1907,8 +1907,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 // RobotAvoidanceManager
                 if(cvRequest == true) {
                     if (cvObstacle != null) {
-//                        setBaseTurningCoeff(cvObstacle[0], cvObstacle[1], cvObstacle[2], cvObstacle[3], cvObstacle[4]);
-//                        Log.d(TAG_CV, Arrays.toString(cvObstacle));
+                        setBaseTurningCoeff(cvObstacle[0], cvObstacle[1], cvObstacle[2], cvObstacle[3], cvObstacle[4]);
+                        Log.d(TAG_CV, Arrays.toString(cvObstacle));
                     }
                 }
                 // To check if the Drop IR sensor triggered is false alarm.
@@ -1980,8 +1980,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 // RobotAvoidanceManager
                 if(cvRequest == true) {
                     if (cvObstacle != null) {
-//                        setBaseTurningCoeff(cvObstacle[0], cvObstacle[1], cvObstacle[2], cvObstacle[3], cvObstacle[4]);
-//                        Log.d(TAG_CV, Arrays.toString(cvObstacle));
+                        setBaseTurningCoeff(cvObstacle[0], cvObstacle[1], cvObstacle[2], cvObstacle[3], cvObstacle[4]);
+                        Log.d(TAG_CV, Arrays.toString(cvObstacle));
                     }
                 }
 
@@ -2027,11 +2027,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }
         }
         //for data science(P1)
-        if(ExecutedIndex < arrayList.size() - 1 && ExecutedIndex > 0){
+        if(ExecutedIndex < arrayList.size() - 1){
             if(arrayList.get(ExecutedIndex).Mode == e_AvoidMode.Door){
                 // To do
-                map_session = arrayList.get(ExecutedIndex).sessionID;
-                map_submap = arrayList.get(ExecutedIndex).submapID;
                 Log.i(TAG,String.format("Robot is going to pass through door"));
             }
         }
@@ -2061,8 +2059,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
             if(arrayList.get(ExecutedIndex).Mode == e_AvoidMode.Door){
                 if(map_mode != arrayList.get(ExecutedIndex).Mode ){
                     // To do
-                    map_session = arrayList.get(ExecutedIndex).sessionID;
-                    map_submap = arrayList.get(ExecutedIndex).submapID;
                     map_mode = arrayList.get(ExecutedIndex - 1).Mode;
                     Log.i(TAG,String.format("Robot is going to pass through door"));
                 }
@@ -2163,8 +2159,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 // RobotAvoidanceManager
                 if(cvRequest == true) {
                     if (cvObstacle != null) {
-//                        setBaseTurningCoeff(cvObstacle[0], cvObstacle[1], cvObstacle[2], cvObstacle[3], cvObstacle[4]);
-//                        Log.d(TAG_CV, Arrays.toString(cvObstacle));
+                        setBaseTurningCoeff(cvObstacle[0], cvObstacle[1], cvObstacle[2], cvObstacle[3], cvObstacle[4]);
+                        Log.d(TAG_CV, Arrays.toString(cvObstacle));
                     }
                 }
                 Log.i(TAG, String.format("Loco. Status(Status, index) = (%d, %d)", SensorStatus[e_Status.BaseStatus], bufIndex));

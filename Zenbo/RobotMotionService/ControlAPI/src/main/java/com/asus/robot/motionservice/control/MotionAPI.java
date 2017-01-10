@@ -346,7 +346,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     }
                 }else{ // L/R45, L/R70
                     if (vx > 0) RemoteControlFrontSafety = false;
-                    else if (vx < 0) RemoteControlRearSafety = false;
 
                     if (dir == Forward || dir == Backward) return result;
                 }

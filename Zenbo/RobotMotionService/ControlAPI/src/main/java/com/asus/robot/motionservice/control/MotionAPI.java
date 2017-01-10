@@ -1657,7 +1657,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @throws RemoteException
      */
     public int setParametersBridge(int CmdID, float[] CmdData) throws RemoteException {
-        Log.i(TAG, String.format("setParametersBridge(CmdID, CmdData) = (%d, %.3f, %.3f, %.3f)", CmdID, CmdData[0], CmdData[1], CmdData[2]));
+        Log.i(TAG, String.format("setParametersBridge(CmdID, CmdData) = (%d, %.3f, %.3f, %.3f, %.3f, %.3f, %.3f, %.3f, %.3f)", CmdID, CmdData[0], CmdData[1], CmdData[2], CmdData[3], CmdData[4], CmdData[5], CmdData[6], CmdData[7]));
         return setParameters(CmdID, CmdData);
     }
 

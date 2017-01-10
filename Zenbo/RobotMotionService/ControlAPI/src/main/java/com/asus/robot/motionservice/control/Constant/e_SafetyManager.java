@@ -9,4 +9,5 @@ public class e_SafetyManager {
     public final static int BASE_POS_CTRL = 2;
     public final static int REMOTE_CTRL_BASE = 3;
     public final static int FOLLOW_USER = 4;
+    public final static int DOCKING_HOME = 5;
 }

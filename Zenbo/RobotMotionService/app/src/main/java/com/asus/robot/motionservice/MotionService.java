@@ -768,6 +768,11 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public int absMoveTo(float absX, float absY, float absTheta, float Time) throws RemoteException {
                 Log.i(TAG, String.format("absMoveTo(float absX, float absY, float absTheta, float Time): %3.5f %3.5f %3.5f %3.5f", absX, absY, absTheta, Time));
+                if (ACFlag == true)
+                {
+                   Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                   return e_rtn.FailBatteryPluggedAC;
+                }
                 int returnValue = mMotionAPI.absMoveToBridge(absX, absY, absTheta,Time);
                 dbLockBaseWheel();
                 Log.i(TAG, "absMoveTo - dbLockBaseWheel()");
@@ -894,6 +899,11 @@ public class MotionService extends Service implements SensorEventListener {
             public int remoteCtrlBaseWithoutAvoidance(int dir) throws RemoteException {
 
                 Log.i(TAG, String.format("Start -- remoteCtrlBaseWithoutAvoidance")); 
+                if (ACFlag == true)
+                {
+                   Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                   return e_rtn.FailBatteryPluggedAC;
+                } 
                 int returnValue = mMotionAPI.remoteCtrlBaseBridge(dir, e_AvoidMode.ByPass);
                 Log.i(TAG, String.format("End -- remoteCtrlBaseWithoutAvoidance"));
                 dbLockBaseWheel();
@@ -1161,6 +1171,11 @@ public class MotionService extends Service implements SensorEventListener {
             public int absMoveToWithoutAvoidance(float absX, float absY, float absTheta, float Time) throws RemoteException {
 
                 Log.i(TAG, String.format("Start -- absMoveToWithoutAvoidance"));
+                if (ACFlag == true)
+                {
+                   Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                   return e_rtn.FailBatteryPluggedAC;
+                }
                 int returnValue = mMotionAPI.absMoveToBridge(absX, absY, absTheta, Time, e_AvoidMode.ByPass);
                 Log.i(TAG, String.format("End -- absMoveToWithoutAvoidance"));
                 dbLockBaseWheel();

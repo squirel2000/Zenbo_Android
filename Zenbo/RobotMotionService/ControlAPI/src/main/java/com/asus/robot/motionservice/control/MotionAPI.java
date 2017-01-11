@@ -815,8 +815,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
                         if ( sendCommand(relMoveTo(Volume, (short) index, mInterPose, AvoidMode)) > 0 ) {
                             Log.i(TAG,String.format("RelSegPath index: %d", index));
-                            getRobotLocation(RelSegPath, index);
                             result = checkLocomotionBuffer();
+                            getRobotLocation(RelSegPath, index);
                             Log.i(TAG, String.format("result: %d", result));
                             if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
                                     || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
@@ -2012,10 +2012,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
     // for goFromAToBSubmap to detect which map the robot is in
     private void getRobotLocation(List<Path2D> arrayList, int index){
         int bufIndex = SensorStatus[e_Status.BaseStatus] >> 5; // The 5th~7th bits indicate the index of the buffer in MCU
-        int ExecutedIndex = index - bufIndex; // executed command index in MCU
+        int ExecutedIndex = index - bufIndex; // executed command index in MCU, actually ExecutedIndex will be index +1 - bufIndex - 1
         // for cv and data science(P2)
         if(ExecutedIndex > 1){
-            if(arrayList.get(ExecutedIndex).submapID != arrayList.get(ExecutedIndex - 1).submapID) {
+            if(arrayList.get(ExecutedIndex - 1).Mode == e_AvoidMode.Door) {
                 // To do
                 map_session = arrayList.get(ExecutedIndex).sessionID;
                 map_submap = arrayList.get(ExecutedIndex).submapID;
@@ -2027,12 +2027,16 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }
         }
         //for data science(P1)
-        if(ExecutedIndex < arrayList.size() - 1 && ExecutedIndex > 0){
+        if(ExecutedIndex < arrayList.size() - 1 && index > 4){
             if(arrayList.get(ExecutedIndex).Mode == e_AvoidMode.Door){
                 // To do
                 map_session = arrayList.get(ExecutedIndex).sessionID;
                 map_submap = arrayList.get(ExecutedIndex).submapID;
-                Log.i(TAG,String.format("Robot is going to pass through door"));
+                Intent intent = new Intent("com.asus.robot.motionservice.action.PREPARE_SUBMAP_CHANGED");
+                intent.putExtra("map_session", map_session);
+                intent.putExtra("map_submap", map_submap);
+                getContext().sendBroadcast(intent); 
+                Log.i(TAG,String.format("checkLocomotionBuffer: Robot is going to pass through door"));
             }
         }
     }
@@ -2040,10 +2044,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private void getRobotLocation(List<Path2D> arrayList){
         int bufIndex = SensorStatus[e_Status.BaseStatus] >> 5; // The 5th~7th bits indicate the index of the buffer in MCU
         int Volume = arrayList.size();
-        int ExecutedIndex = Volume - bufIndex;
+        int ExecutedIndex = Volume - bufIndex - 1;  //array index is start with 0
         // for cv and data science(P2)
-        if(ExecutedIndex > 0 && bufIndex > 0){
-            if(arrayList.get(ExecutedIndex).submapID != arrayList.get(ExecutedIndex - 1).submapID){
+        if(ExecutedIndex > 0){
+            if(arrayList.get(ExecutedIndex - 1).Mode == e_AvoidMode.Door){
                 if(map_submap != arrayList.get(ExecutedIndex).submapID) {
                     // To do
 					map_session = arrayList.get(ExecutedIndex).sessionID;
@@ -2057,14 +2061,18 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }
         }
         //for data science(P1)
-        if(ExecutedIndex < Volume - 1){
+        if(ExecutedIndex < Volume - 1 && ExecutedIndex > 0){
             if(arrayList.get(ExecutedIndex).Mode == e_AvoidMode.Door){
                 if(map_mode != arrayList.get(ExecutedIndex).Mode ){
                     // To do
                     map_session = arrayList.get(ExecutedIndex).sessionID;
                     map_submap = arrayList.get(ExecutedIndex).submapID;
-                    map_mode = arrayList.get(ExecutedIndex - 1).Mode;
-                    Log.i(TAG,String.format("Robot is going to pass through door"));
+                    map_mode = arrayList.get(ExecutedIndex).Mode;
+                    Intent intent = new Intent("com.asus.robot.motionservice.action.PREPARE_SUBMAP_CHANGED");
+                    intent.putExtra("map_session", map_session);
+                    intent.putExtra("map_submap", map_submap);
+                    getContext().sendBroadcast(intent);
+                    Log.i(TAG,String.format("checkLocomotionStatus: Robot is going to pass through door"));
                 }
             }
         }
@@ -2116,6 +2124,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
      */
     private int checkLocomotionBuffer() {
         int bufIndex, status = e_rtn.Initial;
+        Log.i(TAG,String.format("SensorStatus[e_Status.BaseStatus]>>5: %d", SensorStatus[e_Status.BaseStatus]>>5));
             do {
                 try {
                     Thread.sleep(time_Sleep);

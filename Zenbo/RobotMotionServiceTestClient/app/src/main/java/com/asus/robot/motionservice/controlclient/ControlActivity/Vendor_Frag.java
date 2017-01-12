@@ -1,8 +1,6 @@
 package com.asus.robot.motionservice.controlclient.ControlActivity;
 
 
-import android.graphics.Color;
-import android.graphics.PorterDuff;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.RemoteException;
@@ -25,7 +23,6 @@ import com.asus.robot.motionservice.controlclient.constant.e_AvoidMode;
 import com.asus.robot.motionservice.controlclient.constant.e_CmdID;
 import com.asus.robot.motionservice.controlclient.constant.e_Docking;
 import com.asus.robot.motionservice.controlclient.constant.e_DropIR;
-import com.asus.robot.motionservice.controlclient.constant.e_MCUIndex;
 import com.asus.robot.motionservice.controlclient.constant.e_MotorNo;
 import com.asus.robot.motionservice.controlclient.constant.e_Sensor;
 import com.asus.robot.motionservice.controlclient.constant.e_Status;
@@ -305,6 +302,60 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
             }
             QTRNeckProcess();
             QTRBaseProcess();
+        }
+    };
+
+    private View.OnClickListener mBtnQTRWalkInChamberTestOnClick = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            // enable QTR Flag
+            QTRFlag = true;
+            // get QTR cycles
+            final int QTRCycle = Integer.parseInt(mEdt_QTRCycle.getText().toString());
+            // posture parameters
+            final float neck_yaw = 0.0f;
+            final float neck_pitch = 0.0f;
+            final float neck_time = 2.0f;
+            // base parameters
+            final float rel_x[] = {Float.parseFloat(edt_METestDist.getText().toString()), 0.0f};
+            final float rel_y[] = {0.0f, 0.0f};
+            final float rel_theta[] = {0.0f, (float) Math.PI};
+            final float rel_time = 0.0f;
+            // avoidance type
+            final int avoid_mode = 1;
+            // start test cycles
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        int QTRWalkInChamberTestCount = 1;
+                        while (QTRWalkInChamberTestCount <= QTRCycle && QTRFlag) {
+                            // neck
+                            msgs = String.format("CtrlNeckJoint(Yaw, YawTime, Pitch, PitchTime) = (%3.1f, %3.1f, %3.1f, %3.1f)", Math.toDegrees(neck_yaw), neck_time, Math.toDegrees(neck_pitch), neck_time);
+                            activity.runOnUiThread(updateThread);
+                            mControlInterface.ctrlNeckJoint(neck_yaw, neck_time, neck_pitch, neck_time);
+                            // base, seg: 1
+                            msgs = String.format("(%d/%d) relMoveTo(%3.1f, %3.1f, %3.1f, %3.1f)",  QTRWalkInChamberTestCount, QTRCycle, rel_x[0], rel_y[0], Math.toDegrees(rel_theta[0]), rel_time);
+                            activity.runOnUiThread(updateThread);
+                            mControlInterface.relMoveTo(rel_x[0], rel_y[0], rel_theta[0], rel_time, avoid_mode);
+                            Log.i(TAG, msgs);
+                            // base, seg: 2
+                            msgs = String.format("(%d/%d) relMoveTo(%3.1f, %3.1f, %3.1f, %3.1f)",  QTRWalkInChamberTestCount, QTRCycle, rel_x[1], rel_y[1], Math.toDegrees(rel_theta[1]), rel_time);
+                            activity.runOnUiThread(updateThread);
+                            mControlInterface.relMoveTo(rel_x[1], rel_y[1], rel_theta[1], rel_time, avoid_mode);
+                            Log.i(TAG, msgs);
+                            Thread.sleep(1000);
+                            QTRWalkInChamberTestCount++;
+                        }
+                    } catch (RemoteException e) {
+                        msgs = "NeckOnClick " + "RemoteException : " + e.toString();
+                        activity.runOnUiThread(updateThread);
+                        e.printStackTrace();
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                    }
+                }
+            }).start();
         }
     };
 
@@ -619,6 +670,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
     private EditText mEdt_QTRCycle, mEdt_xA, mEdt_yA, mEdt_thetaA, mEdt_xB, mEdt_yB, mEdt_thetaB;
     private ImageButton mBtnQTRStop, mBtnQTRTest;
     private ImageView mImageViewJoker_L45, mImageViewJoker_L70, mImageViewJoker_R45, mImageViewJoker_R70, mImageViewJoker_B60;
+    private Button mBtnQTRWalkInChamberTest;
     // Q / SQ / QTC Test
     private ImageButton mBtnGoAwayDockingStation_Q, mBtnGoBackDockingStation_Q, mBtnStopDocking_Q, mBtnReleaseBase_Q, mBtnResetOdometry_Q, mBtnGoFromAToB_Q, mBtnAntiDrop_Q;
 
@@ -681,6 +733,8 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
         mImageViewJoker_R70 = (ImageView) mVendorView.findViewById(R.id.imageView_Joker_R70);
         mImageViewJoker_B60 = (ImageView) mVendorView.findViewById(R.id.imageView_Joker_B60);
 
+        mBtnQTRWalkInChamberTest = (Button) mVendorView.findViewById(R.id.btnQTRWalkInChamberTest);
+
         // Q / SQ / QTC
         mBtnGoAwayDockingStation_Q = (ImageButton) mVendorView.findViewById(R.id.btnGoAwayDockingStation_Q);
         mBtnGoBackDockingStation_Q = (ImageButton) mVendorView.findViewById(R.id.btnGoBackDockingStation_Q);
@@ -700,6 +754,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
         // QTR test
         mBtnQTRStop.setOnClickListener(mBtnQTRStopOnClick);
         mBtnQTRTest.setOnClickListener(mBtnQTRTestOnClick);
+        mBtnQTRWalkInChamberTest.setOnClickListener(mBtnQTRWalkInChamberTestOnClick);
 
         // Q / SQ / QTC
         mBtnGoAwayDockingStation_Q.setOnClickListener(this);

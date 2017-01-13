@@ -78,8 +78,8 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     int xFinish = targetPose[0], yFinish = targetPose[1];
     int dx[dir] = {1, 1, 0, -1, -1, -1, 0, 1};
     int dy[dir] = {0, 1, 1, 1, 0, -1, -1, -1};
-    int di[2*dir] = { 2, 2 ,2, 1, 0, -1, -2, -2, -2, -2, -2, -1,  0,  1,  2,  2 };
-    int dj[2*dir] = { 0, 1, 2, 2, 2,  2,  2,  1,  0, -1, -2, -2, -2, -2, -2, -1 };
+    int di[3 * dir] = { 1, 1, 0, -1, -1, -1, 0, 1, 2, 2, 2, 1, 0, -1, -2, -2, -2, -2, -2, -1, 0, 1, 2, 2 };
+    int dj[3 * dir] = { 0, 1, 1, 1, 0, -1, -1, -1, 0, 1, 2, 2, 2, 2, 2, 1, 0, -1, -2, -2, -2, -2, -2, -1 };
 //    static std::priority_queue<node> pq[2]; // list of open (not-yet-tried) nodes
 //    static int pqi; // pq index
 //    static node* n0;
@@ -249,6 +249,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
             Route.TmpSize = seg + 1;
 
             // Determine the mode (normal or corridor)
+
             int index_Tmp = 0, flag_TmpX, flag_TmpY, flag_Start, k_Start, k_End, flag_EndCor, flag_StartCor;
             float slope_Tmp;
             int count_Insert = 0;
@@ -343,7 +344,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                     if (flag_TmpX == 1) {
                         // If start and target point are in corridor, no way-point! Let mode of next point is corridor
                         if (flag_StartCor == 1 && flag_EndCor == 1){
-                            Tmp_x[index_Tmp + count_Insert] = Route.Tmp[0][index_Tmp + 1] + (count_R_min - count_L_min) / 2;
+                            //Tmp_x[index_Tmp + count_Insert] = Route.Tmp[0][index_Tmp + 1] + (count_R_min - count_L_min) / 2;
                             Tmp_mode[index_Tmp + count_Insert + 1] = AvoidMode_Corridor;
                         }
                         // If the start point is far from corridor less than 10cm, no way-point in front of corridor!
@@ -375,7 +376,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                     if (flag_TmpY == 1) {
                         // If start and target point are in corridor, no way-point! Let mode of next point is corridor
                         if (flag_StartCor == 1 && flag_EndCor == 1){
-                            Tmp_y[index_Tmp + count_Insert] = Route.Tmp[1][index_Tmp + 1] + (count_Up_min - count_Down_min) / 2;
+                            //Tmp_y[index_Tmp + count_Insert] = Route.Tmp[1][index_Tmp + 1] + (count_Up_min - count_Down_min) / 2;
                             Tmp_mode[index_Tmp + count_Insert + 1] = AvoidMode_Corridor;
                         }
                         // If the start point is far from corridor less than 10cm, no way-point in front of corridor!
@@ -406,16 +407,33 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                 }
                 index_Tmp++;
             }
-
+			// Check every point is free space
+			int xdi = 0, ydj = 0;
+			for (int i = 0; i < Tmp_x.size(); i++){
+				if (map[Tmp_x[i] + xStart][Tmp_y[i] + yStart] == 1){
+					for (int k = 0; k < 3*dir; k++){
+						xdi = Tmp_x[i] + di[k];
+						ydj = Tmp_y[i] + dj[k];
+						if (map[xdi + xStart][ydj + yStart] == 0) {
+							Tmp_x[i] = xdi;
+							Tmp_y[i] = ydj;
+							break;
+						}
+					}
+				}
+			}
             for (int i = 0; i < Tmp_x.size(); i++){
                 Route.Tmp[0][i] = Tmp_x[i];
                 Route.Tmp[1][i] = Tmp_y[i];
                 Route.Tmp[2][i] = Tmp_mode[i];
+                //LOGI("Tmp(%d, %d, %d)", Route.Tmp[0][i], Route.Tmp[1][i], Route.Tmp[2][i]);
             }
             Route.TmpSize = Tmp_x.size();
+            LOGI("Route.TmpSize: %d", Route.TmpSize);
 
             // Calculate the shortcut
-            int i_shortcut = 1, stop_shortcut = 0, j_shortcut = 0, obstacle_shortcut = 0, temp_shortcut = 0, index_shortcut = 0, flag_shortcut = 0;
+
+            int i_shortcut = 2, stop_shortcut = 0, j_shortcut = 0, obstacle_shortcut = 0, temp_shortcut = 0, index_shortcut = 0, flag_shortcut = 0;
             int x, y, delta_temp_shortcut;
             float slope_shortcut;
             while (index_shortcut < Route.TmpSize - 1 && stop_shortcut == 0) {
@@ -484,9 +502,6 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                         Route.shortCut[1][j_shortcut + 1] = Route.Tmp[1][index_shortcut];
                         Route.shortCut[2][j_shortcut + 1] = Route.Tmp[2][index_shortcut];
                         Route.shortCut[3][j_shortcut + 1] = Route.Tmp[3][index_shortcut];
-                        /*if (Route.shortCut[0][j_shortcut + 1] == Route.shortCut[0][j_shortcut] && Route.shortCut[1][j_shortcut + 1] == Route.shortCut[1][j_shortcut]){
-                            j_shortcut = j_shortcut - 1;
-                        }*/
                         i_shortcut = 1;
                         flag_shortcut = 1;
                     }
@@ -496,6 +511,8 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                 j_shortcut++;
             }
             Route.sizeNewSeg = j_shortcut;
+            Route.TmpSize = Tmp_x.size();
+            LOGI("Route.TmpSize: %d", Route.TmpSize);
             LOGI("NativeGoFromAToB:  j_shortcut = %d",j_shortcut);
             // garbage collection
             delete n0;

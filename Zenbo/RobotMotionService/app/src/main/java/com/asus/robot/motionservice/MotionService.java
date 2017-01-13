@@ -95,8 +95,8 @@ public class MotionService extends Service implements SensorEventListener {
     RobotAvoidanceManager mRobotAvoidanceManager;
     Timer timerRobotAvoidanceManager = new Timer(true);
     private boolean RobotAvoidanceManagerStart = false;
-    private int samplingRateRobotAvoidanceManager = 200;
-    private long samplingRateTimer = 100;
+    private int samplingRateRobotAvoidanceManager = 100;
+    private long samplingRateTimer = 50;
 
     // Robot speed level control
     public static float CONST_DEGREE_TO_RADIAN = (float) (Math.PI / 180);

@@ -29,6 +29,8 @@ public class e_rtn {
     public static final int NoRoute = -24;
     public static final int NoSLAMMap = -25;
     public static final int CheckDoorLabel = -26;
+    public static final int NoRouteA = -27;
+    public static final int NoRouteB = -28;
 
     // Drop IR
     public static final int FailDropIR_B60 = -110;

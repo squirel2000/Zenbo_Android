@@ -49,7 +49,7 @@ public class AstarPathPlanning {
 
     // Motion control for the neck joint and the wheel base
     // private native int NativeReloadMapFile();                         // Initialization: Load the specific-action file
-    private native int[] NativeGetCorrectedDoorOrientation(int initPose[], int targetPose[], int table[][]);
+    private native int NativeGetCorrectedDoorOrientation(int initPose[], int targetPose[], int table[][]);
     private native int[] NativeGoFromAToB3(int initPose[], int targetPose[], int table[][]);
 
     private final static float AwayDoorDistance = 0.4f;     // (m)
@@ -219,7 +219,7 @@ public class AstarPathPlanning {
     }
 
     private List<Section> getCorrectedDoorOrientation(List<Section> mArrSection){
-        int result[] = null;
+        int result = 0;
         int[] Start, Target;
         boolean ReviseDoorOrientation = false;
         Pose2D subStartPosInner = new Pose2D();
@@ -248,7 +248,7 @@ public class AstarPathPlanning {
                 }
                 Log.i(TAG,String.format("Submap_%d_%d: StartPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).start.theta));
             }
-            if(result[1] != 1 && i < mArrSection.size()-1){
+            if(result != 1 && i < mArrSection.size()-1){
                 mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta + Math.PI);
                 if(mArrSection.get(i).target.theta > 2*Math.PI){
                     mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta - 2*Math.PI);

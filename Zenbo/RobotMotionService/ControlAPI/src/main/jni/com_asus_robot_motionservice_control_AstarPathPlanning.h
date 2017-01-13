@@ -14,9 +14,9 @@ extern "C" {
 /*
  * Class:     com_asus_robot_motionservice_control_AstarPathPlanning
  * Method:    NativeGetCorrectedDoorOrientation
- * Signature: ([I[I[[I)[I
+ * Signature: ([I[I[[I)I
  */
-JNIEXPORT jintArray JNICALL Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrectedDoorOrientation
+JNIEXPORT jint JNICALL Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrectedDoorOrientation
   (JNIEnv *, jobject, jintArray, jintArray, jobjectArray);
 
 /*

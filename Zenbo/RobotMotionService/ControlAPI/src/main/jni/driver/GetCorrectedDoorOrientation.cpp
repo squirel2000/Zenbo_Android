@@ -64,7 +64,7 @@ bool operator<(const node & a, const node & b) {
 }
 */
 // A-star algorithm : The route returned is a string of direction digits.
-int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
+int getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
     // if dir==8
 #define dir 8	// number of possible directions to go at any position
     int xStart = initPose[0], yStart = initPose[1];
@@ -79,7 +79,7 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
     int i = 0, j = 0, x = 0, y = 0, xdx = 0, ydy = 0;
     char c;
     int gridPath[512], gridPoint = 0;
-    static int result[2] = {0, 0};
+    int result = 0;
     pqi = 0;
 
     std::vector <int> Tmp_x;
@@ -152,8 +152,6 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
         closed_nodes_map[x][y] = 1;
         // quit searching when the goal state is reached
         // reset result array here
-        result[0] = 0;
-        result[1] = 0;
         if (x == xFinish && y == yFinish) {
             // Extract the path from finish to start by following the directions
             std::string path = "";
@@ -252,8 +250,8 @@ int* getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
             //if(angle_target >= 2*M_PI) angle_target = angle_target - 2*M_PI;
             LOGI("x: %d, y: %d, angle_target: %3.3f", delta_x_target, delta_y_target,angle_target);
             //if(abs(abs(angle_target - thetaFinish) - M_PI_2) < 5*M_PI/180) result[2] = 1;
-            if(fabs(angle_target - thetaFinish) < M_PI_2) result[1] = 1;
-            else result[1] = -1;
+            if(fabs(angle_target - thetaFinish) < M_PI_2) result = 1;
+            else result = -1;
             // garbage collection
             delete n0;
             // empty the leftover nodes

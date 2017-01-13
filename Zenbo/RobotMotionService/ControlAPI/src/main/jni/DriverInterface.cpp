@@ -159,7 +159,7 @@ jintArray Java_com_asus_robot_motionservice_control_MotionAPI_NativeGoFromAToB
     }
 }
 
-jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrectedDoorOrientation
+jint Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrectedDoorOrientation
         (JNIEnv *env, jobject thiz, jintArray init, jintArray target, jobjectArray table) {
        int row = env->GetArrayLength(table);
        jintArray dim = (jintArray)env->GetObjectArrayElement(table, 0);
@@ -193,11 +193,12 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetC
         // maybe check map here
         jint *initPose = (jint *) env->GetIntArrayElements(init, 0);
         jint *targetPose = (jint *) env->GetIntArrayElements(target, 0);
-        jintArray result = (env)->NewIntArray(3);
-        int *Dir = new int[(1 * 2)];
-        Dir = getCorrectedDoorOrientation(initPose, targetPose);
-        LOGI("Dir[0]: %d", Dir[0]);
-        (env)->SetIntArrayRegion(result, 0, 1 * 2, Dir);
+        //jintArray result = (env)->NewIntArray(3);
+        //int Dir = new int[(1 * 2)];
+        int result = 0;
+        result = getCorrectedDoorOrientation(initPose, targetPose);
+        LOGI("getCorrectedDoorOrientation result: %d", result);
+        //(env)->SetIntArrayRegion(result, 0, 1 * 2, Dir);
         return result;
 }
 

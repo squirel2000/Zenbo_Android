@@ -460,10 +460,10 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                         if (map[x + xStart][y + yStart] == 1) obstacle_shortcut = 1;
                     }
                     if (obstacle_shortcut == 0) {
-                        if (Route.Tmp[2][index_shortcut + i_shortcut] == AvoidMode_Normal){
-                            if (Route.Tmp[2][index_shortcut + i_shortcut + 1] == AvoidMode_Corridor){
+                        if (Route.Tmp[2][index_shortcut + i_shortcut - 1] == AvoidMode_Normal){
+                            if (Route.Tmp[2][index_shortcut + i_shortcut] == AvoidMode_Corridor){
                                 // do not do shortcut
-                                index_shortcut = index_shortcut + i_shortcut;
+                                index_shortcut = index_shortcut + i_shortcut - 1;
                                 Route.shortCut[0][j_shortcut + 1] = Route.Tmp[0][index_shortcut];
                                 Route.shortCut[1][j_shortcut + 1] = Route.Tmp[1][index_shortcut];
                                 Route.shortCut[2][j_shortcut + 1] = Route.Tmp[2][index_shortcut];
@@ -472,7 +472,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                                 Route.shortCut[1][j_shortcut + 2] = Route.Tmp[1][index_shortcut];
                                 Route.shortCut[2][j_shortcut + 2] = Route.Tmp[2][index_shortcut];
                                 j_shortcut = j_shortcut + 1;
-                                i_shortcut = 1;
+                                i_shortcut = 2;
                                 flag_shortcut = 1;
                             }
                             else{
@@ -481,11 +481,11 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                         }
                         else{
                             // because of AvoidMode_Corridor, do not do shortcut
-                            index_shortcut = index_shortcut + i_shortcut;
+                            index_shortcut = index_shortcut + i_shortcut - 1;
                             Route.shortCut[0][j_shortcut + 1] = Route.Tmp[0][index_shortcut];
                             Route.shortCut[1][j_shortcut + 1] = Route.Tmp[1][index_shortcut];
                             Route.shortCut[2][j_shortcut + 1] = Route.Tmp[2][index_shortcut];
-                            i_shortcut = 1;
+                            i_shortcut = 2;
                             flag_shortcut = 1;
                         }
                         if (index_shortcut + i_shortcut > Route.TmpSize - 1) {
@@ -502,7 +502,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                         Route.shortCut[1][j_shortcut + 1] = Route.Tmp[1][index_shortcut];
                         Route.shortCut[2][j_shortcut + 1] = Route.Tmp[2][index_shortcut];
                         Route.shortCut[3][j_shortcut + 1] = Route.Tmp[3][index_shortcut];
-                        i_shortcut = 1;
+                        i_shortcut = 2;
                         flag_shortcut = 1;
                     }
                 }

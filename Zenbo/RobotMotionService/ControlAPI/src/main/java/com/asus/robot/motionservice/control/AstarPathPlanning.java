@@ -241,6 +241,8 @@ public class AstarPathPlanning {
             Log.i(TAG,String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", i, Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
 //            result = NativeGetCorrectedDoorOrientation(Start, Target, UriToMapTable(UriList, mArrSection.get(i).session, mArrSection.get(i).submap));
             result = NativeGetCorrectedDoorOrientation(Start, Target, BitmapToArray(UriToBitmap(UriList, mArrSection.get(i).session, mArrSection.get(i).submap)));
+            // if result equals zero that means no route in path-planning
+            Log.i(TAG,String.format("getCorrectedDoorOrientation result: %d", result));
             if(!ReviseDoorOrientation && i > 0){
                 mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta + Math.PI);
                 if(mArrSection.get(i).start.theta > 2*Math.PI){
@@ -298,7 +300,10 @@ public class AstarPathPlanning {
                 subTargetPosInner.shiftDoor(mSection.get(index).target, -AwayDoorDistance, 1);
                 subTargetPosOuter.shiftDoor(mSection.get(index).target, AwayDoorDistance,  1);
                 result = executeAstarAlgorithm(subStartPosInner, subTargetPosInner, mSection.get(index).submap, mSection.get(index).session);
-
+                // check there is a route or not
+                if(index == 0){
+                    if(result == e_rtn.NoRoute) result = e_rtn.NoRouteA;
+                }
                 if ( result>e_rtn.Initial ) {  // Check if the paths are found
                     Pose2D relPose = Pose2D.sub(subTargetPosOuter, subStartPosInner);
                     LocalSegPath.add(new Path2D(relPose.x, relPose.y, relPose.theta, e_AvoidMode.Door, mSection.get(index).session.ID, mSection.get(index).submap.ID));    // Pass through the door only if ( index != mSection.size()-1 )
@@ -308,6 +313,7 @@ public class AstarPathPlanning {
             } else {    // ( index == mSection.size()-1 ) , the last/target point, in which    subTargetPosInner = mSection.get(index).target
                 subTargetPosInner.setPose2D(mSection.get(index).target.x, mSection.get(index).target.y, mSection.get(index).target.theta);
                 result = executeAstarAlgorithm(subStartPosInner, subTargetPosInner, mSection.get(index).submap, mSection.get(index).session);
+                if(result == e_rtn.NoRoute) result = e_rtn.NoRouteB;
                 if ( result<=e_rtn.Initial ) {
                     break;
                 }

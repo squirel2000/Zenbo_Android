@@ -52,7 +52,7 @@ public class AstarPathPlanning {
     private native int NativeGetCorrectedDoorOrientation(int initPose[], int targetPose[], int table[][]);
     private native int[] NativeGoFromAToB3(int initPose[], int targetPose[], int table[][]);
 
-    private final static float AwayDoorDistance = 0.4f;     // (m)
+    private final static float AwayDoorDistance = 0.6f;     // (m)
     private final static float gridWidth = 0.05f;           // (m)
 
     private Pose2D start;
@@ -144,17 +144,22 @@ public class AstarPathPlanning {
                     RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
                     mRobotMap.loadMapCreatedBySLAMService();
                     List<Section> arrSection = PathSection2Section(mRobotMap.computePathSections(SessionA.ID, SubmapA.ID, Pose2D2Motion2DPose(start), SessionB.ID, SubmapB.ID, Pose2D2Motion2DPose(target)));
-                    for(int i = 0;i < arrSection.size(); i++){
-                        Log.i(TAG,String.format("CV DataStructure: StartPose: (%3.3f, %3.3f, %3.3f) and TargetPose: (%3.3f, %3.3f, %3.3f)", arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
-                                , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
+                    if(arrSection.isEmpty()){
+                        Log.i(TAG,String.format("Empty arrSection from CV"));
+                       result = e_rtn.NoSectionPath;
+                    }else{
+                        for(int i = 0;i < arrSection.size(); i++){
+                            Log.i(TAG,String.format("CV DataStructure: StartPose: (%3.3f, %3.3f, %3.3f) and TargetPose: (%3.3f, %3.3f, %3.3f)", arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
+                                    , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
+                        }
+                        //Modified arrSection here
+                        arrSection = getCorrectedDoorOrientation(arrSection);
+                        for(int i = 0;i < arrSection.size(); i++){
+                            Log.i(TAG,String.format("SubmapID: %d, StartPose: %3.3f, %3.3f, %3.3f and TargetPose: %3.3f, %3.3f, %3.3f", arrSection.get(i).submap.ID, arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
+                                    , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
+                        }
+                        result = calculateRelSegPath(arrSection);
                     }
-                    //Modified arrSection here
-                    arrSection = getCorrectedDoorOrientation(arrSection);
-                    for(int i = 0;i < arrSection.size(); i++){
-                        Log.i(TAG,String.format("SubmapID: %d, StartPose: %3.3f, %3.3f, %3.3f and TargetPose: %3.3f, %3.3f, %3.3f", arrSection.get(i).submap.ID, arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
-                                , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
-                    }
-                    result = calculateRelSegPath(arrSection);
                 }
             }
         }

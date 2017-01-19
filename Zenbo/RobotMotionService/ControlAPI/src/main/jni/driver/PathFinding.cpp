@@ -23,6 +23,8 @@
 #include "DriverInterface.h"
 #define Sign(x)  ((x>=0)?((x>0)?1:0):-1)
 #define CorridorPixelLength 12
+#define AvoidMode_Normal 1
+#define AvoidMode_Corridor 4
 //#include <android/log.h>
 #define LOG_TAG  "ASUS_PATH_FINDING"
 extern std::vector< std::vector<int> > Table;
@@ -93,7 +95,6 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     int i = 0, j = 0, x = 0, y = 0, xdx = 0, ydy = 0;
     char c;
     int gridPath[512], gridPoint = 0;
-    int AvoidMode_Normal = 1, AvoidMode_Corridor = 4;
     pqi = 0;
 
     std::vector <int> Tmp_x;

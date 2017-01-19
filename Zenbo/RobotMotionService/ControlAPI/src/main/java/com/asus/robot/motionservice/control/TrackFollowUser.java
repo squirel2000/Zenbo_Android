@@ -161,10 +161,10 @@ public class TrackFollowUser {
 
         // Log for collection and debug
         Log.i(TAG, String.format("followUser: %.3f; " + "%.3f, %.3f, %.3f; %.3f, %.3f, %.3f, %b; " +
-                "%.3f, %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f, %.3f, %.3f; " +
+                "%.3f, %.3f, %.3f, %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f, %.3f, %.3f; " +
                 "%.3f, %.3f, %.3f, %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f",
                 mSensorInfo.SensorData[e_Sensor.TimeStamp], cvRawPose3D.yaw, cvRawPose3D.pitch, cvRawPose3D.rho, cvAdjustPose3D.yaw, cvAdjustPose3D.pitch, cvAdjustPose3D.rho, PersonDetectFlag,
-                NeckJointSPD[0], NeckJointSPD[1], BaseTaskSPD[0], BaseTaskSPD[1],
+                NeckJointSPD[0], NeckJointSPD[1], BaseTaskSPD[0], BaseTaskSPD[1], Vel[e_Task_Vel], Vel[e_Task_Omega],
                 U_att[0], U_att[1], U_rep[0], U_rep[1], U_res[0], U_res[1],
                 mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right], mSensorInfo.SensorData[e_Sensor.Sonar_Rear],
                 mSensorInfo.SensorData[e_Sensor.NeckYawEnc], mSensorInfo.SensorData[e_Sensor.NeckPitchEnc], mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta],
@@ -253,7 +253,7 @@ public class TrackFollowUser {
     }
 
 
-    private final static float DIST_DRIVE = 1.2f, DIST_STOP = 1.0f;    // = Dist_Threshold
+    private final static float DIST_DRIVE = 1.0f, DIST_STOP = 0.8f;    // = Dist_Threshold
     private float DriveDistance_rho(float rho) {
         float dist = 0;
 

@@ -808,60 +808,57 @@ public class MotionAPI extends Thread implements SensorEventListener {
         LogOdometryOn = true;
         // RobotAvoidanceManager, enable vision-based obstacle detection
         cvRequest = true;
-        while ( result == e_rtn.Initial || result == e_rtn.FailObstacle ) {
-            result = mAstarPathPlanning.calculatePathFromAToB();
-            if ( result>e_rtn.Initial ) {
-                List<Path2D> RelSegPath = mAstarPathPlanning.getRelSegPath();
-                short Volume = (short) RelSegPath.size(); // remove the (0, 0)
-                Log.i(TAG, String.format("A* is calculated with volume = %d", Volume));
+        result = mAstarPathPlanning.calculatePathFromAToB();
+        if ( result>e_rtn.Initial ) {
+            List<Path2D> RelSegPath = mAstarPathPlanning.getRelSegPath();
+            short Volume = (short) RelSegPath.size(); // remove the (0, 0)
+            Log.i(TAG, String.format("A* is calculated with volume = %d", Volume));
 
-                if ( execute ) {   // If the flag is false, execute the motion.
-                    // Check the buffer size and feed the gridPath to the system
-                    for (int index = 0; index < Volume; index++) {      // interpolate points in unit : (m, m, rad)
-                        if (index == 0) {                               // Send the data size of the following relMoveTo()
-                            result = sendCommand(MoveToSize(Volume));
-                        }
-                        float[] mInterPose = {RelSegPath.get(index).x, RelSegPath.get(index).y, RelSegPath.get(index).theta};
-                        short AvoidMode = (short) Math.round(RelSegPath.get(index).Mode);      // Note that currently the mode is set as gAvoidMode. However, in the future the value should be calculated by getAstarPath.
-                        if ( gAvoidanceMode==e_AvoidMode.ByPass )   AvoidMode = e_AvoidMode.ByPass;
-
-                        if ( sendCommand(relMoveTo(Volume, (short) index, mInterPose, AvoidMode)) > 0 ) {
-                            Log.i(TAG,String.format("RelSegPath index: %d", index));
-                            result = checkLocomotionBuffer();
-                            getRobotLocation(RelSegPath, index);
-                            Log.i(TAG, String.format("result: %d", result));
-                            if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
-                                    || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
-                                result = recoverFromAntiDrop(result);
-                                break;
-                            }else if(result == e_rtn.Bumping){
-                                result = recoverFromBumping(result);
-                                break;
-                            }else if(result == e_rtn.FailTimeout){
-                                break;
-                            }
-                        } else {
-                            result = e_rtn.FailSendCmdData;    //
-                        }
+            if ( execute ) {   // If the flag is false, execute the motion.
+                // Check the buffer size and feed the gridPath to the system
+                for (int index = 0; index < Volume; index++) {      // interpolate points in unit : (m, m, rad)
+                    if (index == 0) {                               // Send the data size of the following relMoveTo()
+                        result = sendCommand(MoveToSize(Volume));
                     }
+                    float[] mInterPose = {RelSegPath.get(index).x, RelSegPath.get(index).y, RelSegPath.get(index).theta};
+                    short AvoidMode = (short) Math.round(RelSegPath.get(index).Mode);      // Note that currently the mode is set as gAvoidMode. However, in the future the value should be calculated by getAstarPath.
+                    if ( gAvoidanceMode==e_AvoidMode.ByPass )   AvoidMode = e_AvoidMode.ByPass;
 
-                    // Wait for the robot finishing the least five points
-                    if (result == e_rtn.Pass) {
-                        result = checkLocomotionStatus(RelSegPath);
-                        if (result == e_rtn.FailObstacle) {               // Go back to re-calculate the A* path-finding algorithm
-//                            initPose[0] = AvoidTargetX + ixA;  // rel. position (mm) to gridPoint
-//                            initPose[1] = AvoidTargetY + iyA;  //
-
-                        }else if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
+                    if ( sendCommand(relMoveTo(Volume, (short) index, mInterPose, AvoidMode)) > 0 ) {
+                        Log.i(TAG,String.format("RelSegPath index: %d", index));
+                        result = checkLocomotionBuffer();
+                        getRobotLocation(RelSegPath, index);
+                        Log.i(TAG, String.format("result: %d", result));
+                        if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
                                 || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
-                            Log.i(TAG,String.format("There is a cliff in front of me"));
                             result = recoverFromAntiDrop(result);
-                        }else if(result == e_rtn.Bumping) {
+                            break;
+                        }else if(result == e_rtn.Bumping){
                             result = recoverFromBumping(result);
+                            break;
+                        }else if(result == e_rtn.FailTimeout){
+                            break;
                         }
+                    } else {
+                        result = e_rtn.FailSendCmdData;    //
                     }
                 }
 
+                // Wait for the robot finishing the least five points
+                if (result == e_rtn.Pass) {
+                    result = checkLocomotionStatus(RelSegPath);
+                    if (result == e_rtn.FailObstacle) {               // Go back to re-calculate the A* path-finding algorithm
+//                            initPose[0] = AvoidTargetX + ixA;  // rel. position (mm) to gridPoint
+//                            initPose[1] = AvoidTargetY + iyA;  //
+
+                    }else if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
+                            || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
+                        Log.i(TAG,String.format("There is a cliff in front of me"));
+                        result = recoverFromAntiDrop(result);
+                    }else if(result == e_rtn.Bumping) {
+                        result = recoverFromBumping(result);
+                    }
+                }
             }
         }
         // RobotAvoidanceManager

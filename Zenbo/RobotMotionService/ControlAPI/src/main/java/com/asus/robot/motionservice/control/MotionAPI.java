@@ -193,7 +193,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private long timeStamp_Debug = 0;
     public int map_session = 0;
     public int map_submap = 0;
-    public int map_mode = e_AvoidMode.ByPass;
+    public int OldExecutedIndex = 0;
 
     // RobotAvoidanceManager
     public boolean cvRequest = false;
@@ -1150,10 +1150,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
         try {
             StopBridge(e_MotorNo.All, 0.1f);
             mTrackFollowUser.initFollowUser(mSensorInfo);
-        DataScienceDetectionStatus = e_BumpingStatus.Nothing;
-        followUserSafetyFlag = true;
-        setAvoidanceMode(e_AvoidMode.Normal);
-        clearProtection(true, true);    // Clear protection OCP, OLP and OTP flags of motors at both neck and base.
+            DataScienceDetectionStatus = e_BumpingStatus.Nothing;
+            followUserSafetyFlag = true;
+            setAvoidanceMode(e_AvoidMode.Normal);
+            clearProtection(true, true);    // Clear protection OCP, OLP and OTP flags of motors at both neck and base.
         } catch (RemoteException e) {
             e.printStackTrace();
             return e_rtn.RemoteException;
@@ -1868,13 +1868,13 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 // To check if the Drop IR sensor triggered is false alarm.
                 int OldDropIRFlag = SensorStatus[e_Status.DropIRFlag];
                 Thread.sleep(100);  // Since the update rate of drop IR sensors is 50 msec, so delay 100 msec and retrieve the status again for double confirm
-                Log.i(TAG, String.format("checkLocomotionStatus: status = %d, OldDropIRFlag = %d, NewDropIRFlag (100 msec) = %d", status, OldDropIRFlag, SensorStatus[e_Status.DropIRFlag]));
+                Log.i(TAG, String.format("checkBasePosCtrlStatus: status = %d, OldDropIRFlag = %d, NewDropIRFlag (100 msec) = %d", status, OldDropIRFlag, SensorStatus[e_Status.DropIRFlag]));
             }
         } catch (InterruptedException e) {
             e.printStackTrace();
         }
 
-        Log.i(TAG, String.format("checkLocoMotionStatus : BaseStatus = %d ; return = %d", SensorStatus[e_Status.BaseStatus], status));
+        Log.i(TAG, String.format("checkBasePosCtrlStatus : BaseStatus = %d ; return = %d", SensorStatus[e_Status.BaseStatus], status));
         return status;
     }
 
@@ -2086,11 +2086,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
         //for data science(P1)
         if(ExecutedIndex < Volume - 1 && ExecutedIndex > 0){
             if(arrayList.get(ExecutedIndex).Mode == e_AvoidMode.Door){
-                if(map_mode != arrayList.get(ExecutedIndex).Mode ){
+                Log.i(TAG,String.format("checkLocomotionStatus: arrayList.get(%d).Mode: %d", ExecutedIndex, arrayList.get(ExecutedIndex).Mode));
+                if(OldExecutedIndex != ExecutedIndex){
                     // To do
                     map_session = arrayList.get(ExecutedIndex).sessionID;
                     map_submap = arrayList.get(ExecutedIndex).submapID;
-                    map_mode = arrayList.get(ExecutedIndex).Mode;
+                    OldExecutedIndex = ExecutedIndex;
                     Intent intent = new Intent("com.asus.robot.motionservice.action.PREPARE_SUBMAP_CHANGED");
                     intent.putExtra("map_session", map_session);
                     intent.putExtra("map_submap", map_submap);
@@ -2147,13 +2148,13 @@ public class MotionAPI extends Thread implements SensorEventListener {
      */
     private int checkLocomotionBuffer() {
         int bufIndex, status = e_rtn.Initial;
-        Log.i(TAG,String.format("SensorStatus[e_Status.BaseStatus]>>5: %d", SensorStatus[e_Status.BaseStatus]>>5));
             do {
                 try {
                     Thread.sleep(time_Sleep);
                 } catch (InterruptedException e) {
                     e.printStackTrace();
                 }
+                Log.i(TAG,String.format("SensorStatus[e_Status.BaseStatus]>>5: %d", SensorStatus[e_Status.BaseStatus]>>5));
                 if ( DataScienceDetectionStatus != e_BumpingStatus.Nothing ) Log.i(TAG,String.format("DataScienceDetectionStatus: %d", DataScienceDetectionStatus));
                 bufIndex = SensorStatus[e_Status.BaseStatus]>>5 ;  // The 5th~7th bits indicate the index of the buffer in MCU
                 // Check if any dropIR is triggered

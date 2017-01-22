@@ -151,6 +151,9 @@ jintArray Java_com_asus_robot_motionservice_control_MotionAPI_NativeGoFromAToB
                 LOGI("NativeGoFromAToB: A(%d, %d) and B(%d, %d)", initPose[0], initPose[1], targetPose[0],
                      targetPose[1]);
                 LOGI("NativeGoFromAToB: Finish");
+                // release memory
+                env->ReleaseIntArrayElements(init, initPose, 0);
+                env->ReleaseIntArrayElements(target, targetPose, 0);
                 return gridPath;
             } else{
                 return NULL;
@@ -161,14 +164,14 @@ jintArray Java_com_asus_robot_motionservice_control_MotionAPI_NativeGoFromAToB
 
 jint Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrectedDoorOrientation
         (JNIEnv *env, jobject thiz, jintArray init, jintArray target, jobjectArray table) {
-       int row = env->GetArrayLength(table);
-       jintArray dim = (jintArray)env->GetObjectArrayElement(table, 0);
-       int col = env->GetArrayLength(dim);
-       int **localArray;
-       localArray = new int*[row];
-       std::vector <std::vector<int> > mArr;
-       // allocate localArray using row
-       for(int i = 0; i < row; i++){
+        int row = env->GetArrayLength(table);
+        jintArray dim = (jintArray)env->GetObjectArrayElement(table, 0);
+        int col = env->GetArrayLength(dim);
+        int **localArray;
+        localArray = new int*[row];
+        std::vector <std::vector<int> > mArr;
+        // allocate localArray using row
+        for(int i = 0; i < row; i++){
            std::vector <int> temp;
            jintArray oneDim = (jintArray)env->GetObjectArrayElement(table, i);
            jint *element = env->GetIntArrayElements(oneDim, 0);
@@ -180,17 +183,15 @@ jint Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrec
            }
            mArr.push_back(temp);
            env->DeleteLocalRef(oneDim);
-       }
-       Table = mArr;
-       env->DeleteLocalRef(dim);
-
-       /*
-       for(int i = 0; i < row; i++){
-               delete[] (*(localArray + i));
-           }
-       delete[] localArray;
-       */
-        // maybe check map here
+        }
+        Table = mArr;
+        env->DeleteLocalRef(dim);
+        // release memory
+        for(int i = 0; i < row; i++){
+           delete[] localArray[i];
+        }
+        delete[] localArray;
+        localArray = NULL;
         jint *initPose = (jint *) env->GetIntArrayElements(init, 0);
         jint *targetPose = (jint *) env->GetIntArrayElements(target, 0);
         //jintArray result = (env)->NewIntArray(3);
@@ -199,6 +200,9 @@ jint Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrec
         result = getCorrectedDoorOrientation(initPose, targetPose);
         LOGI("getCorrectedDoorOrientation result: %d", result);
         //(env)->SetIntArrayRegion(result, 0, 1 * 2, Dir);
+        // release memory
+        env->ReleaseIntArrayElements(init, initPose, 0);
+        env->ReleaseIntArrayElements(target, targetPose, 0);
         return result;
 }
 
@@ -229,12 +233,13 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFr
     }
     Table = mArr;
     env->DeleteLocalRef(dim);
-    /*
+    // release memory
     for(int i = 0; i < row; i++){
-        delete[] (*(localArray + i));
+        delete[] localArray[i];
     }
     delete[] localArray;
-    */
+    localArray = NULL;
+
     // Initial pose (xA, yA, thetaA) and target pose (xB, yB, thetaB)
     jint *initPose = (jint *) env->GetIntArrayElements(init, 0);
     jint *targetPose = (jint *) env->GetIntArrayElements(target, 0);
@@ -253,6 +258,9 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFr
          LOGI("NativeGoFromAToB: A(%d, %d) and B(%d, %d)", initPose[0], initPose[1], targetPose[0],
                                targetPose[1]);
          LOGI("NativeGoFromAToB: Finish");
+         // release memory
+         env->ReleaseIntArrayElements(init, initPose, 0);
+         env->ReleaseIntArrayElements(target, targetPose, 0);
          delete[] Array;
          return gridPath;
     }else{

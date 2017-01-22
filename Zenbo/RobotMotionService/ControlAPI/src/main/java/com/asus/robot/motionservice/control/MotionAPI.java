@@ -325,13 +325,18 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 StopBridge(e_MotorNo.All, 1.0f);
                 return result;
             } else if ( result == e_rtn.Trapping || result == e_rtn.Bumping) {      // Try to recover from the bumping state
-                if (RecoverBumpingFinish) {
-                    result = recoverFromBumping(result);
-                    if (result != e_rtn.Bumping_RecoverFail)
-                        RecoverBumpingFinish = true;
+                if (vx > 0) {
+                    if (RecoverBumpingFinish) {
+                        result = recoverFromBumping(result);
+                        if (result != e_rtn.Bumping_RecoverFail)
+                            RecoverBumpingFinish = true;
+                    }
+                    RemoteControlFrontSafety = false;
                 }
-                if (vx > 0) RemoteControlFrontSafety = false;
-                else if (vx < 0) RemoteControlRearSafety = false;
+                else if (vx < 0) {
+                    StopBridge(e_MotorNo.All, 1.0f);
+                    RemoteControlRearSafety = false;
+                }
                 return result;
             } else if ( result == e_rtn.Avoidance) {
                 if (vx > 0) RemoteControlFrontSafety = false;

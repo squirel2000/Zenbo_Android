@@ -152,34 +152,22 @@ public class SafetyManager {
         int Lifted_Flag = (e_Status.DropIR_Flag_B60 | e_Status.DropIR_Flag_R70 | e_Status.DropIR_Flag_L70);
         if ( (DropIRStatus & Lifted_Flag) == Lifted_Flag )
             result = e_rtn.FailDropIR_Lifted;           // All Drop_B60, Drop_L70 and Drop_R70 are detected.
-        else if ( (DropIRStatus & (e_Status.DropIR_Flag_R70 | e_Status.DropIR_Flag_L70)) > 0 )
+        else if ( (DropIRStatus & (e_Status.DropIR_Flag_R70 | e_Status.DropIR_Flag_L70)) == (e_Status.DropIR_Flag_R70 | e_Status.DropIR_Flag_L70) )
             result = e_rtn.FailDropIR_LR70;             // Both Drop_L70 and Drop_R70 are detected.
-        else if ( (DropIRStatus & e_Status.DropIR_Flag_B60)>0 )
+        else if ( (DropIRStatus & e_Status.DropIR_Flag_B60) > 0 )
             result = e_rtn.FailDropIR_B60;
         else if ( (DropIRStatus & e_Status.DropIR_Flag_R70) > 0 )
             result = e_rtn.FailDropIR_R70;
         else if ( (DropIRStatus & e_Status.DropIR_Flag_L70) > 0 )
             result = e_rtn.FailDropIR_L70;
         else if ( (DropIRStatus & e_Status.DropIR_Flag_RegionB) > 0 ) {
-            if ( (DropIRStatus & (e_Status.DropIR_Flag_R45 | e_Status.DropIR_Flag_L45)) > 0 )
+            if ( (DropIRStatus & (e_Status.DropIR_Flag_R45 | e_Status.DropIR_Flag_L45)) == (e_Status.DropIR_Flag_R45 | e_Status.DropIR_Flag_L45) )
                 result = e_rtn.FailDropIR_LR45;         // Both Drop_L45 and Drop_R45 are detected.
-            else if ( (DropIRStatus & e_Status.DropIR_Flag_R45)>0 )
+            else if ( (DropIRStatus & e_Status.DropIR_Flag_R45) > 0 )
                 result = e_rtn.FailDropIR_R45;
-            else if ( (DropIRStatus & e_Status.DropIR_Flag_L45)>0 )
+            else if ( (DropIRStatus & e_Status.DropIR_Flag_L45) > 0 )
                 result = e_rtn.FailDropIR_L45;
         }   // else , e_rtn.Pass;
-
-
-//        // To check if the Drop IR sensor triggered is false alarm.
-//        if ( result == e_rtn.FailDropIR_Lifted || result == e_rtn.FailDropIR_LR70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_L70 ) {
-//            int OldDropIRFlag = DropIRStatus;
-//            try {
-//                Thread.sleep(100);  // Since the update rate of drop IR sensors is 50 msec, so delay 100 msec and retrieve the status again for double confirm
-//            } catch (InterruptedException e) {
-//                e.printStackTrace();
-//            }
-//            Log.i(TAG, String.format("checkLocomotionStatus: status = %d, OldDropIRFlag = %d, NewDropIRFlag (100 msec) = %d", result, OldDropIRFlag, SensorStatus[e_Status.DropIRFlag]));
-//        }
 
         return result;
     }

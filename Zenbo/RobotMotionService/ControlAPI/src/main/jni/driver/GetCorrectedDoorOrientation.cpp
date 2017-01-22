@@ -347,7 +347,9 @@ int getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
     delete[] dir_map;
     delete[] open_nodes_map;
     delete[] closed_nodes_map;
-
+    dir_map = NULL;
+    open_nodes_map = NULL;
+    closed_nodes_map = NULL;
    // std::string path = "No route found!";
     return result;	// return (path.c_str()); // no route found
 }

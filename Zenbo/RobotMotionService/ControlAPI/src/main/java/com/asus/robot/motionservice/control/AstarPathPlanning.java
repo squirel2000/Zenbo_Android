@@ -160,6 +160,7 @@ public class AstarPathPlanning {
                         }
                         result = calculateRelSegPath(arrSection);
                     }
+                    mRobotMap.release();
                 }
             }
         }
@@ -490,6 +491,7 @@ public class AstarPathPlanning {
                 table[j][height-i-1] = value;
             }
         }
+        mRobotMap.release();
         return table;
     }
 
@@ -522,6 +524,7 @@ public class AstarPathPlanning {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        mRobotMap.release();
         return mBitmap;
     }
 

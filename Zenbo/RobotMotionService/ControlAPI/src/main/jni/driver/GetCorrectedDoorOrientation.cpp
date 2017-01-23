@@ -338,10 +338,9 @@ int getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
     }
     // Garbage collection
     for (int i = 0; i < n; i++) {
-        //delete[] map[i];
-        delete[] dir_map[i];			// dir_map[n][m] : map of directions
-        delete[] open_nodes_map[i];		// open_nodes_map[n][m] : map of open (not-yet-tried) nodes
-        delete[] closed_nodes_map[i];	// closed_nodes_map[n][m] : map of closed (tried-out) nodes
+        if(dir_map[i] != NULL) delete[] dir_map[i];			// dir_map[n][m] : map of directions
+        if(open_nodes_map[i] != NULL) delete[] open_nodes_map[i];		// open_nodes_map[n][m] : map of open (not-yet-tried) nodes
+        if(closed_nodes_map[i] != NULL) delete[] closed_nodes_map[i];	// closed_nodes_map[n][m] : map of closed (tried-out) nodes
     }
     //delete[] map;
     delete[] dir_map;

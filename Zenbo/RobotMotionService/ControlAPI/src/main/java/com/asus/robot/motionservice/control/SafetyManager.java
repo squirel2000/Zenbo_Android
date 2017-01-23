@@ -37,7 +37,7 @@ public class SafetyManager {
         if ( result < e_rtn.Initial )   return result;
 
         // Check the DropIR status
-        result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag]);
+        result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.DOCKING_HOME);
         if ( result < e_rtn.Initial )   return result;
 
         // Check the obstacle-avoidance status. Note this return value is only for warning the coordinator instead of stopping
@@ -65,7 +65,7 @@ public class SafetyManager {
         if ( result < e_rtn.Initial )   return result;
 
         // Check the DropIR status
-        result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag]);
+        result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.REMOTE_CTRL_BASE);
         if ( result < e_rtn.Initial )   return result;
 
         // Check the obstacle-avoidance status. Note this return value is only for warning the coordinator instead of stopping
@@ -93,7 +93,7 @@ public class SafetyManager {
         if ( result < e_rtn.Initial )   return result;
 
         // Check the DropIR status
-        result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag]);
+        result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.FOLLOW_USER);
         if ( result < e_rtn.Initial )   return result;
 
         // Check the obstacle-avoidance status. Note this return value is only for warning the coordinator instead of stopping
@@ -146,7 +146,7 @@ public class SafetyManager {
         * @param DropIRStatus
         * @return
         */
-    public int checkDropIR(int DropIRStatus) {      // DropIRStatus = mSensorInfo.SensorStatus[e_Status.DropIRFlag]
+    public int checkDropIR(int DropIRStatus, int MotionType) {      // DropIRStatus = mSensorInfo.SensorStatus[e_Status.DropIRFlag]
         int result = e_rtn.Pass;
 
         int Lifted_Flag = (e_Status.DropIR_Flag_B60 | e_Status.DropIR_Flag_R70 | e_Status.DropIR_Flag_L70);
@@ -160,7 +160,7 @@ public class SafetyManager {
             result = e_rtn.FailDropIR_R70;
         else if ( (DropIRStatus & e_Status.DropIR_Flag_L70) > 0 )
             result = e_rtn.FailDropIR_L70;
-        else if ( (DropIRStatus & e_Status.DropIR_Flag_RegionB) > 0 ) {
+        else if ( MotionType!=e_SafetyManager.DOCKING_HOME && (DropIRStatus & e_Status.DropIR_Flag_RegionB) > 0) {  // While docking backward to the station, the docking IR sensors L45/R45 could be ignored. Requested by Eric 2017/01/21.
             if ( (DropIRStatus & (e_Status.DropIR_Flag_R45 | e_Status.DropIR_Flag_L45)) == (e_Status.DropIR_Flag_R45 | e_Status.DropIR_Flag_L45) )
                 result = e_rtn.FailDropIR_LR45;         // Both Drop_L45 and Drop_R45 are detected.
             else if ( (DropIRStatus & e_Status.DropIR_Flag_R45) > 0 )

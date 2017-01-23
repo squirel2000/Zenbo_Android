@@ -332,18 +332,22 @@ public class Moderate_Frag extends Fragment {
                     float ixB = Float.parseFloat(mEdt_xB.getText().toString());
                     float iyB = Float.parseFloat(mEdt_yB.getText().toString());
                     float ithetaB = (float) Math.toRadians(Float.parseFloat(mEdt_thetaB.getText().toString()));
+                    int iGoCycle = Integer.parseInt(mEdt_goCycles.getText().toString());
                     boolean execute = false;
                     if ( mCB_Execute.isChecked() )  execute = true;
-
-                    try {
-                        msgs = String.format("PathFinding from (%3.1f, %3.1f, %3.1f) to (%3.1f, %3.1f, %3.1f) in (m, m, deg)", ixA, iyA, Math.toDegrees(ithetaA), ixB, iyB, Math.toDegrees(ithetaB));
-                        activity.runOnUiThread(updateThread);
-                        // mControlInterface.goFromAToB(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
-                        mControlInterface.goFromAToBSubmap(iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB, execute);
-                    } catch (RemoteException e) {
-                        msgs = "PathFindingOnClick" + "RemoteException! Please rebind the motion service";
-                        activity.runOnUiThread(updateThread);
-                        e.printStackTrace();
+                    int index = 0;
+                    while(index < iGoCycle){
+                        try {
+                            msgs = String.format("(%d/%d)PathFinding from (%3.1f, %3.1f, %3.1f) to (%3.1f, %3.1f, %3.1f) in (m, m, deg)", index +1, iGoCycle, ixA, iyA, Math.toDegrees(ithetaA), ixB, iyB, Math.toDegrees(ithetaB));
+                            activity.runOnUiThread(updateThread);
+                            // mControlInterface.goFromAToB(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
+                            mControlInterface.goFromAToBSubmap(iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB, execute);
+                        } catch (RemoteException e) {
+                            msgs = "PathFindingOnClick" + "RemoteException! Please rebind the motion service";
+                            activity.runOnUiThread(updateThread);
+                            e.printStackTrace();
+                        }
+                        index++;
                     }
                 }
             }).start();
@@ -397,7 +401,7 @@ public class Moderate_Frag extends Fragment {
     private Button mBtnNeck, mBtnRelMoveTo, mBtnRelMoveStop, mBtnAbsMoveTo, mBtnRunStory, mBtnStopStory;
     private EditText mEdt_relCycles, mEdt_relX, mEdt_relY, mEdt_relTheta, mEdt_relTime, mEdtYawAngle, mEdtYawTime, mEdtPitchAngle, mEdtPitchTime;
     private CheckBox mCB_Execute, mCB_AvoidMode, mCB_absAvoidMode;
-    private EditText mEdt_SessionA, mEdt_SubmapA, mEdt_xA, mEdt_yA, mEdt_thetaA, mEdt_SessionB, mEdt_SubmapB, mEdt_xB, mEdt_yB, mEdt_thetaB;
+    private EditText mEdt_SessionA, mEdt_SubmapA, mEdt_xA, mEdt_yA, mEdt_thetaA, mEdt_SessionB, mEdt_SubmapB, mEdt_xB, mEdt_yB, mEdt_thetaB, mEdt_goCycles;
     private ImageButton mBtnPathFinding, mPocketMon;
     private EditText mEdt_absX, mEdt_absY, mEdt_absTheta, mEdt_absTime;
     private Switch mSwt_dummyCoordinate;
@@ -448,7 +452,7 @@ public class Moderate_Frag extends Fragment {
         mEdt_yB = (EditText) mModerateView.findViewById(R.id.edt_yB);
         mEdt_thetaB = (EditText) mModerateView.findViewById(R.id.edt_thetaB);
         mBtnPathFinding = (ImageButton) mModerateView.findViewById(R.id.btnPathFinding);
-
+        mEdt_goCycles = (EditText) mModerateView.findViewById(R.id.edt_goCycle);
 
         // Sonar data display
         mProgressBar_SonarLeft = (ProgressBar) mModerateView.findViewById(R.id.progressBar_SonarLeft);

@@ -100,7 +100,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     std::vector <int> Tmp_x;
 	std::vector <int> Tmp_y;
 	std::vector <int> Tmp_mode;
-	std::vector <int>::iterator it;
+	//std::vector <int>::iterator it;
 
     // Load the map from a grip map file, map.txt, in which the number '1' indicates an obstacle and '0' is free space
     // std::vector< std::vector<int> > Table = readIn2dData( _FilePath );
@@ -601,9 +601,9 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     }
     // Garbage collection
     for (int i = 0; i < n; i++) {
-        delete[] dir_map[i];			// dir_map[n][m] : map of directions
-        delete[] open_nodes_map[i];		// open_nodes_map[n][m] : map of open (not-yet-tried) nodes
-        delete[] closed_nodes_map[i];	// closed_nodes_map[n][m] : map of closed (tried-out) nodes
+        if(dir_map[i] != NULL) delete[] dir_map[i];			// dir_map[n][m] : map of directions
+        if(open_nodes_map[i] != NULL) delete[] open_nodes_map[i];		// open_nodes_map[n][m] : map of open (not-yet-tried) nodes
+        if(closed_nodes_map[i] != NULL) delete[] closed_nodes_map[i];	// closed_nodes_map[n][m] : map of closed (tried-out) nodes
     }
     delete[] dir_map;
     delete[] open_nodes_map;
@@ -611,6 +611,9 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     dir_map = NULL;
     open_nodes_map = NULL;
     closed_nodes_map = NULL;
+    std::vector<int>().swap(Tmp_x);
+    std::vector<int>().swap(Tmp_y);
+    std::vector<int>().swap(Tmp_mode);
    // std::string path = "No route found!";
     return Route;	// return (path.c_str()); // no route found
 }

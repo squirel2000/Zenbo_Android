@@ -188,7 +188,7 @@ jint Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrec
         env->DeleteLocalRef(dim);
         // release memory
         for(int i = 0; i < row; i++){
-           delete[] localArray[i];
+           if(localArray[i] != NULL) delete[] localArray[i];
         }
         delete[] localArray;
         localArray = NULL;
@@ -235,7 +235,7 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFr
     env->DeleteLocalRef(dim);
     // release memory
     for(int i = 0; i < row; i++){
-        delete[] localArray[i];
+       if(localArray[i] != NULL) delete[] localArray[i];
     }
     delete[] localArray;
     localArray = NULL;

@@ -2097,19 +2097,19 @@ public class MotionService extends Service implements SensorEventListener {
         mRobotAvoidanceManager.setCallback(new RobotAvoidanceCallback() {
             @Override
             public void onError(RobotAvoidanceError robotAvoidanceError) {
-                Log.d(TAG_CV, "onError: " + robotAvoidanceError.toString());
+                Log.i(TAG_CV, "onError: " + robotAvoidanceError.toString());
             }
             @Override
             public void onVisualObstacleDetect(float[] floats, long timestamp) {
                 mMotionAPI.setObstacle(floats);
-                Log.d(TAG_CV, "onVisualObstacleDetect : " + Arrays.toString(floats));
+                Log.i(TAG_CV, "onVisualObstacleDetect : " + Arrays.toString(floats));
             }
         });
         if (mRobotAvoidanceManager != null) {
             RobotAvoidanceManagerStart = false;
-            Log.d(TAG_CV, "Init RobotAvoidanceManager success");
+            Log.i(TAG_CV, "Init RobotAvoidanceManager success");
         }else {
-            Log.d(TAG_CV, "Init RobotAvoidanceManager failed");
+            Log.i(TAG_CV, "Init RobotAvoidanceManager failed");
         }
     }
 
@@ -2123,19 +2123,19 @@ public class MotionService extends Service implements SensorEventListener {
                         if (RobotAvoidanceManagerStart == false) {
                             mRobotAvoidanceManager.start();
                             RobotAvoidanceManagerStart = true;
-                            Log.d(TAG_CV, "Start RobotAvoidanceManager");
+                            Log.i(TAG_CV, "Start RobotAvoidanceManager");
                         }
                     }else {
                         if (RobotAvoidanceManagerStart == true) {
                             mRobotAvoidanceManager.stop();
                             RobotAvoidanceManagerStart = false;
-                            Log.d(TAG_CV, "Stop RobotAvoidanceManager");
+                            Log.i(TAG_CV, "Stop RobotAvoidanceManager");
                         }
                     }
                 }else {
                     if (mMotionAPI.cvRequest == true) {
                         initRobotAvoidanceManager();
-                        Log.d(TAG_CV, "Attempt to init RobotAvoidanceManager success again");
+                        Log.i(TAG_CV, "Attempt to init RobotAvoidanceManager success again");
                     }
                 }
                 }

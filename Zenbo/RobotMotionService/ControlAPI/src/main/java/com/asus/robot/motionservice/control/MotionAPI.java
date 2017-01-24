@@ -817,6 +817,15 @@ public class MotionAPI extends Thread implements SensorEventListener {
         result = mAstarPathPlanning.calculatePathFromAToB();
         if ( result>e_rtn.Initial ) {
             List<Path2D> RelSegPath = mAstarPathPlanning.getRelSegPath();
+
+
+            // insert initial point
+            insertInitialPoint(RelSegPath);
+
+
+
+
+
             short Volume = (short) RelSegPath.size(); // remove the (0, 0)
             Log.i(TAG, String.format("A* is calculated with volume = %d", Volume));
 
@@ -2636,6 +2645,31 @@ public class MotionAPI extends Thread implements SensorEventListener {
             Log.d(TAG, "--sendCommand()--> failed: " + sendCommandPacket);
             return e_rtn.FailSendCmdData;
         }
+    }
+
+    /**
+     * Insert a initial point to let the robot face to the first target point
+     * Conditions
+     */
+    private boolean insertInitialPoint(List<Path2D> seg_path) {
+        if (seg_path.size() > 0) {
+            float dist = (float) Math.sqrt(seg_path.get(0).x * seg_path.get(0).x + seg_path.get(0).y * seg_path.get(0).y);
+            if (dist >= 0.4f) {
+                float pt_degree = (float) (Math.atan2(seg_path.get(0).y, seg_path.get(0).x) * 180.0 / Math.PI);
+                if (dist <= 0.9f && Math.abs(pt_degree) > 180.0f) {
+                    if(seg_path.size() > 1) {
+                        seg_path.add(0, new Path2D(0.0f, 0.0f, pt_degree, seg_path.get(0).Mode, seg_path.get(0).sessionID, seg_path.get(0).submapID));
+                        return true;
+                    }else {
+                        // do nothing, backward
+                    }
+                }else {
+                    seg_path.add(0, new Path2D(0.0f, 0.0f, pt_degree, seg_path.get(0).Mode, seg_path.get(0).sessionID, seg_path.get(0).submapID));
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**

@@ -178,8 +178,6 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
             LOGI("NativeGoFromAToB: start relPath");
             // Route.size, Route.relPathPt
             int grid = 1, seg = 1;    // How many grid in current segment
-            int *relPathPt = new int[2 * gridPoint];        // relative path in x- and y-axis (unit: grid point)
-            int *shortCut = new int[2 * gridPoint];
             for (int i = (gridPoint - 2); i >= 0; i--) {
                 if (i == 0 || (gridPath[i] != gridPath[i + 1])) {  // ith and (i+1)th have their own directions.
                     if (seg == 1) {
@@ -502,7 +500,6 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                         Route.shortCut[0][j_shortcut + 1] = Route.Tmp[0][index_shortcut];
                         Route.shortCut[1][j_shortcut + 1] = Route.Tmp[1][index_shortcut];
                         Route.shortCut[2][j_shortcut + 1] = Route.Tmp[2][index_shortcut];
-                        Route.shortCut[3][j_shortcut + 1] = Route.Tmp[3][index_shortcut];
                         i_shortcut = 2;
                         flag_shortcut = 1;
                     }
@@ -531,6 +528,11 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
             dir_map = NULL;
             open_nodes_map = NULL;
             closed_nodes_map = NULL;
+            Tmp_x.clear();
+            Tmp_y.clear();
+            Tmp_mode.clear();
+            Table.clear();
+            map.clear();
             std::vector<int>().swap(Tmp_x);
             std::vector<int>().swap(Tmp_y);
             std::vector<int>().swap(Tmp_mode);
@@ -630,6 +632,11 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     dir_map = NULL;
     open_nodes_map = NULL;
     closed_nodes_map = NULL;
+    Tmp_x.clear();
+    Tmp_y.clear();
+    Tmp_mode.clear();
+    Table.clear();
+    map.clear();
     std::vector<int>().swap(Tmp_x);
     std::vector<int>().swap(Tmp_y);
     std::vector<int>().swap(Tmp_mode);
@@ -637,4 +644,8 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     std::vector<std::vector<int> >().swap(map);
    // std::string path = "No route found!";
     return Route;	// return (path.c_str()); // no route found
+}
+
+_ROUTE AstarPathFinding(int initPose[], int targetPose[]){
+    return Route;
 }

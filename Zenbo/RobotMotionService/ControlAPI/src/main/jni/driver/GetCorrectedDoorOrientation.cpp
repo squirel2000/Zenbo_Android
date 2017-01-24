@@ -109,6 +109,8 @@ int getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
 
     Route.sizeSeg = 0;
     memset(Route.relPathPt, 0, sizeof(Route.relPathPt));
+    int size = sizeof(Route.relPathPt);
+    LOGI("sizeof(Route.relPathPt): %d", size);
     LOGI("NativeGetCorrectedDoorOrientation: initial");
     // fill in the data from vector::table[height][width]
 
@@ -162,8 +164,6 @@ int getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
             LOGI("NativeGoFromAToB: start relPath");
             // Route.size, Route.relPathPt
             int grid = 1, seg = 1;    // How many grid in current segment
-            int *relPathPt = new int[2 * gridPoint];        // relative path in x- and y-axis (unit: grid point)
-            int *shortCut = new int[2 * gridPoint];
             for (int i = (gridPoint - 2); i >= 0; i--) {
                 if (i == 0 || (gridPath[i] != gridPath[i + 1])) {  // ith and (i+1)th have their own directions.
                     if (seg == 1) {
@@ -260,6 +260,8 @@ int getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
             dir_map = NULL;
             open_nodes_map = NULL;
             closed_nodes_map = NULL;
+            Table.clear();
+            map.clear();
             std::vector<std::vector<int> >().swap(Table);
             std::vector<std::vector<int> >().swap(map);
             // empty the leftover nodes
@@ -357,6 +359,8 @@ int getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
     dir_map = NULL;
     open_nodes_map = NULL;
     closed_nodes_map = NULL;
+    Table.clear();
+    map.clear();
     std::vector<std::vector<int> >().swap(Table);
     std::vector<std::vector<int> >().swap(map);
    // std::string path = "No route found!";

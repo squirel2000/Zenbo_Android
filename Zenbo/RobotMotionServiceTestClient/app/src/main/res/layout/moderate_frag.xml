@@ -354,7 +354,7 @@
                     android:layout_height="wrap_content"
                     android:id="@+id/edt_yA"
                     android:inputType="numberDecimal|numberSigned"
-                    android:text="10.08"
+                    android:text="10.05"
                     android:textAlignment="center"
                     android:layout_weight="1" />
 
@@ -405,7 +405,7 @@
                     android:layout_height="wrap_content"
                     android:id="@+id/edt_yB"
                     android:inputType="numberDecimal|numberSigned"
-                    android:text="10.5"
+                    android:text="10.8"
                     android:textAlignment="center"
                     android:layout_weight="1" />
 

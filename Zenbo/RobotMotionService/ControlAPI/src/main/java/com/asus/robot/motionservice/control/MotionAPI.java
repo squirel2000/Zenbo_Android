@@ -2050,7 +2050,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }
         }
         //for data science(P1)
-        if(ExecutedIndex < arrayList.size() - 1 && index > 4){
+        if(ExecutedIndex < arrayList.size() - 1 && index > 4 && ExecutedIndex > 0){
             if(arrayList.get(ExecutedIndex).Mode == e_AvoidMode.Door){
                 // To do
                 map_session = arrayList.get(ExecutedIndex).sessionID;

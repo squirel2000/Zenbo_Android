@@ -21,6 +21,7 @@
 #include "include/DebugMessage.h"
 #include "include/bitmap_image.hpp"
 #include "DriverInterface.h"
+#define dir 8	// number of possible directions to go at any position
 #define Sign(x)  ((x>=0)?((x>0)?1:0):-1)
 #define CorridorPixelLength 12
 #define AvoidMode_Normal 1
@@ -75,7 +76,6 @@ bool operator<(const node & a, const node & b) {
 // A-star algorithm : The route returned is a string of direction digits.
 _ROUTE pathFind(int initPose[], int targetPose[]) {
     // if dir==8
-#define dir 8	// number of possible directions to go at any position
     int xStart = initPose[0], yStart = initPose[1];
     int xFinish = targetPose[0], yFinish = targetPose[1];
     int dx[dir] = {1, 1, 0, -1, -1, -1, 0, 1};
@@ -645,7 +645,14 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
    // std::string path = "No route found!";
     return Route;	// return (path.c_str()); // no route found
 }
-
+/*
 _ROUTE AstarPathFinding(int initPose[], int targetPose[]){
+    int xStart = initPose[0], yStart = initPose[1];
+    int xFinish = targetPose[0], yFinish = targetPose[1];
+    int dx[dir] = {1, 1, 0, -1, -1, -1, 0, 1};
+    int dy[dir] = {0, 1, 1, 1, 0, -1, -1, -1};
+    int di[3 * dir] = { 1, 1, 0, -1, -1, -1, 0, 1, 2, 2, 2, 1, 0, -1, -2, -2, -2, -2, -2, -1, 0, 1, 2, 2 };
+    int dj[3 * dir] = { 0, 1, 1, 1, 0, -1, -1, -1, 0, 1, 2, 2, 2, 2, 2, 1, 0, -1, -2, -2, -2, -2, -2, -1 };
     return Route;
 }
+*/

@@ -21,6 +21,7 @@
 #include "include/DebugMessage.h"
 #include "include/bitmap_image.hpp"
 #include "DriverInterface.h"
+#define dir 8	// number of possible directions to go at any position
 #define Sign(x)  ((x>=0)?((x>0)?1:0):-1)
 #define CorridorPixelLength 12
 #define AvoidMode_Normal 1
@@ -75,7 +76,6 @@ bool operator<(const node & a, const node & b) {
 // A-star algorithm : The route returned is a string of direction digits.
 _ROUTE pathFind(int initPose[], int targetPose[]) {
     // if dir==8
-#define dir 8	// number of possible directions to go at any position
     int xStart = initPose[0], yStart = initPose[1];
     int xFinish = targetPose[0], yFinish = targetPose[1];
     int dx[dir] = {1, 1, 0, -1, -1, -1, 0, 1};
@@ -107,7 +107,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     // Convert the vector table to a 2D array
     int m = Table.size();			// vertical size of the map (y-axis) row number
     int n = Table[0].size();		// horizontal size of the map (x-axis) column number
-
+    LOGI("PathFinding: m: %d, n: %d", m,n);
     // Allocate dynamic 2d map[width][height] [x,y]
     std::vector <std::vector<int> > map;
     map = Table;
@@ -178,8 +178,6 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
             LOGI("NativeGoFromAToB: start relPath");
             // Route.size, Route.relPathPt
             int grid = 1, seg = 1;    // How many grid in current segment
-            int *relPathPt = new int[2 * gridPoint];        // relative path in x- and y-axis (unit: grid point)
-            int *shortCut = new int[2 * gridPoint];
             for (int i = (gridPoint - 2); i >= 0; i--) {
                 if (i == 0 || (gridPath[i] != gridPath[i + 1])) {  // ith and (i+1)th have their own directions.
                     if (seg == 1) {
@@ -502,7 +500,6 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                         Route.shortCut[0][j_shortcut + 1] = Route.Tmp[0][index_shortcut];
                         Route.shortCut[1][j_shortcut + 1] = Route.Tmp[1][index_shortcut];
                         Route.shortCut[2][j_shortcut + 1] = Route.Tmp[2][index_shortcut];
-                        Route.shortCut[3][j_shortcut + 1] = Route.Tmp[3][index_shortcut];
                         i_shortcut = 2;
                         flag_shortcut = 1;
                     }
@@ -512,11 +509,35 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                 j_shortcut++;
             }
             Route.sizeNewSeg = j_shortcut;
-            Route.TmpSize = Tmp_x.size();
-            LOGI("Route.TmpSize: %d", Route.TmpSize);
             LOGI("NativeGoFromAToB:  j_shortcut = %d",j_shortcut);
+
+            int vector_x = Tmp_x.size();
+            int vector_y = Tmp_y.size();
+            int vector_mode = Tmp_mode.size();
+            LOGI("vector_x: %d, vector_y: %d, vector_mode: %d", vector_x, vector_y, vector_mode);
             // garbage collection
             delete n0;
+            for (int i = 0; i < n; i++) {
+                if(dir_map[i] != NULL) delete[] dir_map[i];			// dir_map[n][m] : map of directions
+                if(open_nodes_map[i] != NULL) delete[] open_nodes_map[i];		// open_nodes_map[n][m] : map of open (not-yet-tried) nodes
+                if(closed_nodes_map[i] != NULL) delete[] closed_nodes_map[i];	// closed_nodes_map[n][m] : map of closed (tried-out) nodes
+            }
+            delete[] dir_map;
+            delete[] open_nodes_map;
+            delete[] closed_nodes_map;
+            dir_map = NULL;
+            open_nodes_map = NULL;
+            closed_nodes_map = NULL;
+            Tmp_x.clear();
+            Tmp_y.clear();
+            Tmp_mode.clear();
+            Table.clear();
+            map.clear();
+            std::vector<int>().swap(Tmp_x);
+            std::vector<int>().swap(Tmp_y);
+            std::vector<int>().swap(Tmp_mode);
+            std::vector<std::vector<int> >().swap(Table);
+            std::vector<std::vector<int> >().swap(map);
             // empty the leftover nodes
             while (!pq[pqi].empty()) pq[pqi].pop();
 
@@ -611,9 +632,27 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     dir_map = NULL;
     open_nodes_map = NULL;
     closed_nodes_map = NULL;
+    Tmp_x.clear();
+    Tmp_y.clear();
+    Tmp_mode.clear();
+    Table.clear();
+    map.clear();
     std::vector<int>().swap(Tmp_x);
     std::vector<int>().swap(Tmp_y);
     std::vector<int>().swap(Tmp_mode);
+    std::vector<std::vector<int> >().swap(Table);
+    std::vector<std::vector<int> >().swap(map);
    // std::string path = "No route found!";
     return Route;	// return (path.c_str()); // no route found
 }
+/*
+_ROUTE AstarPathFinding(int initPose[], int targetPose[]){
+    int xStart = initPose[0], yStart = initPose[1];
+    int xFinish = targetPose[0], yFinish = targetPose[1];
+    int dx[dir] = {1, 1, 0, -1, -1, -1, 0, 1};
+    int dy[dir] = {0, 1, 1, 1, 0, -1, -1, -1};
+    int di[3 * dir] = { 1, 1, 0, -1, -1, -1, 0, 1, 2, 2, 2, 1, 0, -1, -2, -2, -2, -2, -2, -1, 0, 1, 2, 2 };
+    int dj[3 * dir] = { 0, 1, 1, 1, 0, -1, -1, -1, 0, 1, 2, 2, 2, 2, 2, 1, 0, -1, -2, -2, -2, -2, -2, -1 };
+    return Route;
+}
+*/

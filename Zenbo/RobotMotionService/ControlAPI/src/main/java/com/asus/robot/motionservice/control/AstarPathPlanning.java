@@ -111,9 +111,9 @@ public class AstarPathPlanning {
     private List<Section> shortestPath(SessionID sessionA, SubmapID submapA, Pose2D PoseA, SessionID sessionB, SubmapID submapB, Pose2D PoseB) {
         Log.i(TAG, "API, shortestPath, provided by CV team.");
         List<Section> arrSection = new ArrayList<>();
-        arrSection.add(new Section(new SessionID(1), new SubmapID(1), new Pose2D(3.00f, 3.00f, (float) Math.toRadians(0)), new Pose2D(2.55f, 0.35f, (float) Math.toRadians(-45))));
-        arrSection.add(new Section(new SessionID(1), new SubmapID(2), new Pose2D(0.55f, 2.00f, (float) Math.toRadians(90)), new Pose2D(5.45f, 2.00f, (float) Math.toRadians(90))));
-        arrSection.add(new Section(new SessionID(1), new SubmapID(3), new Pose2D(3.95f, 2.25f, (float) Math.toRadians(-60)), new Pose2D(2.00f, 2.00f, (float) Math.toRadians(0))));
+        arrSection.add(new Section(new SessionID(0), new SubmapID(0), new Pose2D(9.850f, 10.050f, 0.000f), new Pose2D(11.723f, 9.559f, -0.711f)));
+        arrSection.add(new Section(new SessionID(0), new SubmapID(1), new Pose2D(10.232f, 14.482f, -0.644f), new Pose2D(9.728f, 11.217f, 0.743f)));
+        arrSection.add(new Section(new SessionID(0), new SubmapID(2), new Pose2D(10.470f, 13.138f, 0.743f), new Pose2D(8.550f, 10.800f, 0.000f)));
         return arrSection;
     }
 
@@ -144,6 +144,7 @@ public class AstarPathPlanning {
                     RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
                     mRobotMap.loadMapCreatedBySLAMService();
                     List<Section> arrSection = PathSection2Section(mRobotMap.computePathSections(SessionA.ID, SubmapA.ID, Pose2D2Motion2DPose(start), SessionB.ID, SubmapB.ID, Pose2D2Motion2DPose(target)));
+//                    List<Section> arrSection = shortestPath(SessionA, SubmapA, start, SessionB, SubmapB, target);
                     if(arrSection.isEmpty()){
                         Log.i(TAG,String.format("Empty arrSection from CV"));
                        result = e_rtn.NoSectionPath;

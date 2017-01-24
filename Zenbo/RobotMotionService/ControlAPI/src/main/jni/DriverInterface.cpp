@@ -165,26 +165,30 @@ jintArray Java_com_asus_robot_motionservice_control_MotionAPI_NativeGoFromAToB
 jint Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrectedDoorOrientation
         (JNIEnv *env, jobject thiz, jintArray init, jintArray target, jobjectArray table) {
         int row = env->GetArrayLength(table);
+        LOGI("DriverInterface: table row: %d", row);
         jintArray dim = (jintArray)env->GetObjectArrayElement(table, 0);
         int col = env->GetArrayLength(dim);
+        LOGI("DriverInterface: table col: %d", col);
         int **localArray;
         localArray = new int*[row];
-        std::vector <std::vector<int> > mArr;
+        jintArray oneDim;
+        jint *element;
+        //std::vector <std::vector<int> > mArr;
         // allocate localArray using row
         for(int i = 0; i < row; i++){
            std::vector <int> temp;
-           jintArray oneDim = (jintArray)env->GetObjectArrayElement(table, i);
-           jint *element = env->GetIntArrayElements(oneDim, 0);
+           oneDim = (jintArray)env->GetObjectArrayElement(table, i);
+           element = env->GetIntArrayElements(oneDim, 0);
            //allocate localArray[i] using len2
            localArray[i] = new int[col];
            for(int j=0; j<col; ++j) {
               localArray[i][j]= element[j];
               temp.push_back(localArray[i][j]);
            }
-           mArr.push_back(temp);
+           Table.push_back(temp);
+           std::vector<int>().swap(temp);
            env->DeleteLocalRef(oneDim);
         }
-        Table = mArr;
         env->DeleteLocalRef(dim);
         // release memory
         for(int i = 0; i < row; i++){
@@ -216,22 +220,25 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFr
     int col = env->GetArrayLength(dim);
     int **localArray;
     localArray = new int*[row];
-    std::vector <std::vector<int> > mArr;
+    jintArray oneDim;
+    jint *element;
+    //std::vector <std::vector<int> > mArr;
     // allocate localArray using row
     for(int i = 0; i < row; i++){
         std::vector <int> temp;
-        jintArray oneDim = (jintArray)env->GetObjectArrayElement(table, i);
-        jint *element = env->GetIntArrayElements(oneDim, 0);
+        oneDim = (jintArray)env->GetObjectArrayElement(table, i);
+        element = env->GetIntArrayElements(oneDim, 0);
         //allocate localArray[i] using len2
         localArray[i] = new int[col];
         for(int j=0; j<col; j++) {
            localArray[i][j]= element[j];
            temp.push_back(localArray[i][j]);
         }
-        mArr.push_back(temp);
+        Table.push_back(temp);
+        std::vector<int>().swap(temp);
         env->DeleteLocalRef(oneDim);
     }
-    Table = mArr;
+    //Table = mArr;
     env->DeleteLocalRef(dim);
     // release memory
     for(int i = 0; i < row; i++){
@@ -244,7 +251,6 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFr
     jint *initPose = (jint *) env->GetIntArrayElements(init, 0);
     jint *targetPose = (jint *) env->GetIntArrayElements(target, 0);
     _ROUTE Route = pathFind(initPose, targetPose);
-    LOGI("Route.TmpSize: %d", Route.TmpSize);
     if(Route.sizeNewSeg > 0){
         jintArray gridPath = (env)->NewIntArray(Route.sizeNewSeg * 3);
         int *Array = new int[((Route.sizeNewSeg-1) * 3)];
@@ -252,7 +258,6 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFr
              Array[3 * i] = Route.shortCut[0][i + 1];    // x-axis
              Array[3 * i + 1] = Route.shortCut[1][i + 1];    // y-axis
              Array[3 * i + 2] = Route.shortCut[2][i + 1];
-             //LOGI("Tmp(%d, %d, %d)", Route.Tmp[0][i], Route.Tmp[1][i], Route.Tmp[2][i]);
          }
          (env)->SetIntArrayRegion(gridPath, 0, Route.sizeNewSeg * 3, Array);
          LOGI("NativeGoFromAToB: A(%d, %d) and B(%d, %d)", initPose[0], initPose[1], targetPose[0],

@@ -107,7 +107,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     // Convert the vector table to a 2D array
     int m = Table.size();			// vertical size of the map (y-axis) row number
     int n = Table[0].size();		// horizontal size of the map (x-axis) column number
-
+    LOGI("PathFinding: m: %d, n: %d", m,n);
     // Allocate dynamic 2d map[width][height] [x,y]
     std::vector <std::vector<int> > map;
     map = Table;
@@ -512,11 +512,30 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                 j_shortcut++;
             }
             Route.sizeNewSeg = j_shortcut;
-            Route.TmpSize = Tmp_x.size();
-            LOGI("Route.TmpSize: %d", Route.TmpSize);
             LOGI("NativeGoFromAToB:  j_shortcut = %d",j_shortcut);
+
+            int vector_x = Tmp_x.size();
+            int vector_y = Tmp_y.size();
+            int vector_mode = Tmp_mode.size();
+            LOGI("vector_x: %d, vector_y: %d, vector_mode: %d", vector_x, vector_y, vector_mode);
             // garbage collection
             delete n0;
+            for (int i = 0; i < n; i++) {
+                if(dir_map[i] != NULL) delete[] dir_map[i];			// dir_map[n][m] : map of directions
+                if(open_nodes_map[i] != NULL) delete[] open_nodes_map[i];		// open_nodes_map[n][m] : map of open (not-yet-tried) nodes
+                if(closed_nodes_map[i] != NULL) delete[] closed_nodes_map[i];	// closed_nodes_map[n][m] : map of closed (tried-out) nodes
+            }
+            delete[] dir_map;
+            delete[] open_nodes_map;
+            delete[] closed_nodes_map;
+            dir_map = NULL;
+            open_nodes_map = NULL;
+            closed_nodes_map = NULL;
+            std::vector<int>().swap(Tmp_x);
+            std::vector<int>().swap(Tmp_y);
+            std::vector<int>().swap(Tmp_mode);
+            std::vector<std::vector<int> >().swap(Table);
+            std::vector<std::vector<int> >().swap(map);
             // empty the leftover nodes
             while (!pq[pqi].empty()) pq[pqi].pop();
 
@@ -614,6 +633,8 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     std::vector<int>().swap(Tmp_x);
     std::vector<int>().swap(Tmp_y);
     std::vector<int>().swap(Tmp_mode);
+    std::vector<std::vector<int> >().swap(Table);
+    std::vector<std::vector<int> >().swap(map);
    // std::string path = "No route found!";
     return Route;	// return (path.c_str()); // no route found
 }

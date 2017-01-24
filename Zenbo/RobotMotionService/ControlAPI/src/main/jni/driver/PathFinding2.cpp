@@ -515,6 +515,25 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                     LOGI("NativeGoFromAToB:  j_shortcut = %d",j_shortcut);
                     // garbage collection
                     delete n0;
+                    // Garbage collection
+                    for (int i = 0; i < n; i++) {
+                        if(map[i] != NULL) delete[] map[i];
+                        if(dir_map[i] != NULL) delete[] dir_map[i];			// dir_map[n][m] : map of directions
+                        if(open_nodes_map[i] != NULL) delete[] open_nodes_map[i];		// open_nodes_map[n][m] : map of open (not-yet-tried) nodes
+                        if(closed_nodes_map[i] != NULL) delete[] closed_nodes_map[i];	// closed_nodes_map[n][m] : map of closed (tried-out) nodes
+                    }
+                    delete[] map;
+                    delete[] dir_map;
+                    delete[] open_nodes_map;
+                    delete[] closed_nodes_map;
+                    map = NULL;
+                    dir_map = NULL;
+                    open_nodes_map = NULL;
+                    closed_nodes_map = NULL;
+                    std::vector<int>().swap(Tmp_x);
+                    std::vector<int>().swap(Tmp_y);
+                    std::vector<int>().swap(Tmp_mode);
+                    std::vector<std::vector<int> >().swap(Table);
                     // empty the leftover nodes
                     while (!pq[pqi].empty()) pq[pqi].pop();
 
@@ -613,6 +632,9 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
     dir_map = NULL;
     open_nodes_map = NULL;
     closed_nodes_map = NULL;
+    std::vector<int>().swap(Tmp_x);
+    std::vector<int>().swap(Tmp_y);
+    std::vector<int>().swap(Tmp_mode);
    // std::string path = "No route found!";
     return Route;	// return (path.c_str()); // no route found
 }

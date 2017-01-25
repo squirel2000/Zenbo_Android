@@ -185,18 +185,16 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFr
     jint *initPose = (jint *) env->GetIntArrayElements(init, 0);
     jint *targetPose = (jint *) env->GetIntArrayElements(target, 0);
     _ROUTE Route = pathFind(initPose, targetPose);
-    int c = sizeof(Route);
-    LOGI("Route.TmpSize: %d, %d", Route.TmpSize, c);
     if(Route.sizeNewSeg > 0){
-        jintArray gridPath = (env)->NewIntArray(Route.sizeNewSeg * 3);
+        jintArray gridPath = (env)->NewIntArray((Route.sizeNewSeg-1) * 3);
         int *Array = new int[((Route.sizeNewSeg-1) * 3)];
-            for (int i = 0; i < Route.sizeNewSeg; i++) {
+            for (int i = 0; i < Route.sizeNewSeg-1; i++) {
                  Array[3 * i] = Route.shortCut[0][i + 1];    // x-axis
                  Array[3 * i + 1] = Route.shortCut[1][i + 1];    // y-axis
                  Array[3 * i + 2] = Route.shortCut[2][i + 1];
              //LOGI("Tmp(%d, %d, %d)", Route.Tmp[0][i], Route.Tmp[1][i], Route.Tmp[2][i]);
-             }
-             (env)->SetIntArrayRegion(gridPath, 0, Route.sizeNewSeg * 3, Array);
+            }
+             (env)->SetIntArrayRegion(gridPath, 0, (Route.sizeNewSeg-1) * 3, Array);
         LOGI("NativeGoFromAToB: A(%d, %d) and B(%d, %d)", initPose[0], initPose[1], targetPose[0],
                           targetPose[1]);
         LOGI("NativeGoFromAToB: Finish");

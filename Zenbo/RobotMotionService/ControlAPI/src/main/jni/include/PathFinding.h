@@ -19,8 +19,8 @@ typedef struct {
 	int relPathPt[3][100];   // each segment of the calculated path
 	int sizeNewSeg;          // size of the route
 	int shortCut[3][100];    // each segment of the calculated path
-	int TmpSize;             // size of the route
-	int Tmp[3][100];         // each segment of the calculated path
+	//int TmpSize;             // size of the route
+	//int Tmp[3][100];         // each segment of the calculated path
 }_ROUTE;
 
 class node {

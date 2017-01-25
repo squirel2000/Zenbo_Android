@@ -29,6 +29,7 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
@@ -53,7 +54,8 @@ public class AstarPathPlanning {
     private native int[] NativeGoFromAToB3(int initPose[], int targetPose[], int table[][]);
 
     private final static float AwayDoorDistance = 0.6f;     // (m)
-    private final static float gridWidth = 0.05f;           // (m)
+    private final static float gridWidth = 0.05f;           // (cm)
+    private final static int FactorM2CM = 100;
 
     private Pose2D start;
     private SubmapID SubmapA;
@@ -131,7 +133,7 @@ public class AstarPathPlanning {
             if(result > e_rtn.Initial){
                 if ( SubmapA.ID == SubmapB.ID ) {
                     if ((Math.abs(target.x - start.x) < gridWidth) && (Math.abs(target.y - start.y) < gridWidth)) {
-                        RelSegPath.add(rotateAxes(new Path2D(target.x, target.y, target.theta, e_AvoidMode.Normal, SessionA.ID, SubmapA.ID), start));
+                        RelSegPath.add(rotateAxes(new Path2D(target.x - start.x, target.y - start.y, target.theta - start.theta, e_AvoidMode.Normal, SessionA.ID, SubmapA.ID), start));
                         result = e_rtn.Pass;
                     } else {
                         result = executeAstarAlgorithm(start, target, SubmapA, SessionA);    // (mm, mm, 0.1 deg)
@@ -381,9 +383,13 @@ public class AstarPathPlanning {
         int[] Start, Target;
         int result = e_rtn.Initial;
         LocalSegPath.clear();
-
-        Start = new int[]{(int) Math.floor(mStart.x / gridWidth), (int) Math.floor(mStart.y / gridWidth)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
-        Target = new int[]{(int) Math.floor(mTarget.x / gridWidth), (int) Math.floor(mTarget.y / gridWidth)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
+        int startTemp_x = new BigDecimal(String.valueOf(mStart.x)).multiply(new BigDecimal(FactorM2CM)).intValue();
+        int startTemp_y = new BigDecimal(String.valueOf(mStart.y)).multiply(new BigDecimal(FactorM2CM)).intValue();
+        int targetTemp_x = new BigDecimal(String.valueOf(mTarget.x)).multiply(new BigDecimal(FactorM2CM)).intValue();
+        int targetTemp_y = new BigDecimal(String.valueOf(mTarget.y)).multiply(new BigDecimal(FactorM2CM)).intValue();
+        int SlamScale = new BigDecimal(String.valueOf(gridWidth)).multiply(new BigDecimal(FactorM2CM)).intValue();
+        Start = new int[]{ startTemp_x / SlamScale, startTemp_y / SlamScale};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
+        Target = new int[]{ targetTemp_x / SlamScale, targetTemp_y / SlamScale};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
         Log.i(TAG, String.format("getAstarPath From (%d, %d, %.3f deg) to (%d, %d, %.3f deg)", Start[0], Start[1], Math.toDegrees(mStart.theta), Target[0], Target[1], Math.toDegrees(mTarget.theta)) );
 
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
@@ -572,8 +578,13 @@ public class AstarPathPlanning {
 
     private int checkStartAndTargetPoint(Bitmap mBitmapA, Pose2D start, Bitmap mBitmapB, Pose2D target){
         int result = e_rtn.Pass;
-        int StartXPixel = (int) Math.floor(start.x/gridWidth), StartYPixel = (int) (mBitmapA.getHeight() - 1 - Math.floor(start.y/gridWidth));
-        int TargetXPixel = (int) Math.floor(target.x/gridWidth), TargetYPixel = (int) (mBitmapB.getHeight() - 1 - Math.floor(target.y/gridWidth));
+        int startTemp_x = new BigDecimal(String.valueOf(start.x)).multiply(new BigDecimal(FactorM2CM)).intValue();
+        int startTemp_y = new BigDecimal(String.valueOf(start.y)).multiply(new BigDecimal(FactorM2CM)).intValue();
+        int targetTemp_x = new BigDecimal(String.valueOf(target.x)).multiply(new BigDecimal(FactorM2CM)).intValue();
+        int targetTemp_y = new BigDecimal(String.valueOf(target.y)).multiply(new BigDecimal(FactorM2CM)).intValue();
+        int SlamScale = new BigDecimal(String.valueOf(gridWidth)).multiply(new BigDecimal(FactorM2CM)).intValue();
+        int StartXPixel = startTemp_x/SlamScale, StartYPixel = (mBitmapA.getHeight() - 1 - startTemp_y/SlamScale);
+        int TargetXPixel = targetTemp_x/SlamScale, TargetYPixel = (mBitmapB.getHeight() - 1 - targetTemp_y/SlamScale);
         int colorA = 0, colorB = 0;
         Log.i(TAG, String.format("BitmapA height: %d, BitmapB height: %d", mBitmapA.getHeight(), mBitmapB.getHeight()));
         Log.i(TAG,String.format("start point: (%3.3f, %3.3f) in meter to (%d, %d) in pixel", start.x, start.y, StartXPixel, StartYPixel));

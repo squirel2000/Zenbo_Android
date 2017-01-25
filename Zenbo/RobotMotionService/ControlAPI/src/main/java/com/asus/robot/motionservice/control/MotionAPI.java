@@ -249,6 +249,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 break;
             case e_MotorNo.AllWheel:
                 vx = wz = 0;
+                clearWheelProtectionFlag();
                 result = setTaskSpaceVel(0, 0, stopTime, 1);        // mRobotStatus.setBaseJointSPD(new float[] {0, 0});
                 break;
             default:
@@ -2072,7 +2073,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }
         }
         //for data science(P1)
-        if(ExecutedIndex < arrayList.size() - 1 && index > 4){
+        if(ExecutedIndex < arrayList.size() - 1 && index > 4 && ExecutedIndex > 0){
             if(arrayList.get(ExecutedIndex).Mode == e_AvoidMode.Door){
                 // To do
                 map_session = arrayList.get(ExecutedIndex).sessionID;

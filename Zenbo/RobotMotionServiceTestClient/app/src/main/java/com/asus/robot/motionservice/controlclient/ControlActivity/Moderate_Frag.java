@@ -341,10 +341,13 @@ public class Moderate_Frag extends Fragment {
                             msgs = String.format("(%d/%d)PathFinding from (%3.1f, %3.1f, %3.1f) to (%3.1f, %3.1f, %3.1f) in (m, m, deg)", index +1, iGoCycle, ixA, iyA, Math.toDegrees(ithetaA), ixB, iyB, Math.toDegrees(ithetaB));
                             activity.runOnUiThread(updateThread);
                             // mControlInterface.goFromAToB(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
+                            Thread.sleep(100);
                             mControlInterface.goFromAToBSubmap(iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB, execute);
                         } catch (RemoteException e) {
                             msgs = "PathFindingOnClick" + "RemoteException! Please rebind the motion service";
                             activity.runOnUiThread(updateThread);
+                            e.printStackTrace();
+                        } catch (InterruptedException e) {
                             e.printStackTrace();
                         }
                         index++;

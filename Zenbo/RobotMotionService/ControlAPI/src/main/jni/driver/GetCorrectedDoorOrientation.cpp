@@ -81,18 +81,12 @@ int getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
     int gridPath[512], gridPoint = 0;
     int result = 0;
     pqi = 0;
-
-    std::vector <int> Tmp_x;
-	std::vector <int> Tmp_y;
-	std::vector <int> Tmp_mode;
-	std::vector <int>::iterator it;
-
     // Load the map from a grip map file, map.txt, in which the number '1' indicates an obstacle and '0' is free space
     // std::vector< std::vector<int> > Table = readIn2dData( _FilePath );
     // Convert the vector table to a 2D array
     int m = Table.size();			// Table width
     int n = Table[0].size();		// Table height
-    LOGI("m: %d, n: %d", m,n);
+    LOGI("Door: m: %d, n: %d", m,n);
     // Allocate dynamic 2d map[width][height] [x,y]
     std::vector <std::vector<int> > map;
     map = Table;
@@ -115,6 +109,8 @@ int getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
 
     Route.sizeSeg = 0;
     memset(Route.relPathPt, 0, sizeof(Route.relPathPt));
+    int size = sizeof(Route.relPathPt);
+    LOGI("sizeof(Route.relPathPt): %d", size);
     LOGI("NativeGetCorrectedDoorOrientation: initial");
     // fill in the data from vector::table[height][width]
 
@@ -168,8 +164,6 @@ int getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
             LOGI("NativeGoFromAToB: start relPath");
             // Route.size, Route.relPathPt
             int grid = 1, seg = 1;    // How many grid in current segment
-            int *relPathPt = new int[2 * gridPoint];        // relative path in x- and y-axis (unit: grid point)
-            int *shortCut = new int[2 * gridPoint];
             for (int i = (gridPoint - 2); i >= 0; i--) {
                 if (i == 0 || (gridPath[i] != gridPath[i + 1])) {  // ith and (i+1)th have their own directions.
                     if (seg == 1) {
@@ -254,6 +248,22 @@ int getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
             else result = -1;
             // garbage collection
             delete n0;
+            for (int i = 0; i < n; i++) {
+                if(dir_map[i] != NULL) delete[] dir_map[i];			// dir_map[n][m] : map of directions
+                if(open_nodes_map[i] != NULL) delete[] open_nodes_map[i];		// open_nodes_map[n][m] : map of open (not-yet-tried) nodes
+                if(closed_nodes_map[i] != NULL) delete[] closed_nodes_map[i];	// closed_nodes_map[n][m] : map of closed (tried-out) nodes
+            }
+            //delete[] map;
+            delete[] dir_map;
+            delete[] open_nodes_map;
+            delete[] closed_nodes_map;
+            dir_map = NULL;
+            open_nodes_map = NULL;
+            closed_nodes_map = NULL;
+            Table.clear();
+            map.clear();
+            std::vector<std::vector<int> >().swap(Table);
+            std::vector<std::vector<int> >().swap(map);
             // empty the leftover nodes
             while (!pq[pqi].empty()) pq[pqi].pop();
 #ifdef DebugMode
@@ -349,6 +359,10 @@ int getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
     dir_map = NULL;
     open_nodes_map = NULL;
     closed_nodes_map = NULL;
+    Table.clear();
+    map.clear();
+    std::vector<std::vector<int> >().swap(Table);
+    std::vector<std::vector<int> >().swap(map);
    // std::string path = "No route found!";
     return result;	// return (path.c_str()); // no route found
 }

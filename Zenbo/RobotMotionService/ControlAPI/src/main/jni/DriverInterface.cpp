@@ -185,7 +185,7 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFr
     jint *initPose = (jint *) env->GetIntArrayElements(init, 0);
     jint *targetPose = (jint *) env->GetIntArrayElements(target, 0);
     _ROUTE Route = pathFind(initPose, targetPose);
-    if(Route.sizeNewSeg > 0){
+    if(Route.sizeNewSeg > 1){
         jintArray gridPath = (env)->NewIntArray((Route.sizeNewSeg-1) * 3);
         int *Array = new int[((Route.sizeNewSeg-1) * 3)];
             for (int i = 0; i < Route.sizeNewSeg-1; i++) {

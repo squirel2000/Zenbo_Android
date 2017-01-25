@@ -249,6 +249,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 break;
             case e_MotorNo.AllWheel:
                 vx = wz = 0;
+                clearWheelProtectionFlag();
                 result = setTaskSpaceVel(0, 0, stopTime, 1);        // mRobotStatus.setBaseJointSPD(new float[] {0, 0});
                 break;
             default:

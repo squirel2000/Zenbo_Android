@@ -8,6 +8,7 @@
 #include <string.h>
 #include <memory.h>
 #include <stdio.h>
+#include <vector>
 
 
 #define Android
@@ -53,10 +54,14 @@ public:
 
 // const char * pathFind( int xStart, int yStart, int xFinish, int yFinish );
 // _ROUTE pathFind( int init[], int target[] );
-_ROUTE pathFind( int init[], int target[] );
-_ROUTE pathFind2( int init[], int target[] );
+_ROUTE pathFind(int init[], int target[] );
+_ROUTE pathFind2(int init[], int target[] );
+_ROUTE AstarPathFinding(int xStart, int yStart, int xFinish, int yFinish);
 int getCorrectedDoorOrientation(int init[], int target[]);
 bool operator<(const node & a, const node & b);
-
-
+void release1DVector(std::vector<int> &InVector);
+void release2DVector(std::vector<std::vector<int> > &InVector);
+void fillDataIntoRouteMember(int indexA, int indexB);
+bool checkFreeSpace(int x, int y, int width, int height);
+void releaseGlobal2DVector();
 #endif //ASUSBOT_PATHFINDING_H

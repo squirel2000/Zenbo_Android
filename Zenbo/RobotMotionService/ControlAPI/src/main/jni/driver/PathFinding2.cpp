@@ -25,7 +25,7 @@
 #define CorridorPixelLength 12
 //#include <android/log.h>
 #define LOG_TAG  "ASUS_PATH_FINDING"
-extern std::vector< std::vector<int> > Table;
+extern std::vector< std::vector<int> > map;
 extern _ROUTE Route;
 
 // Functions for the path-finding algorithm
@@ -79,7 +79,7 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
     int xFinish = targetPose[0] - 1, yFinish = targetPose[1] - 1;
     int dx[dir] = {1, 1, 0, -1, -1, -1, 0, 1};
     int dy[dir] = {0, 1, 1, 1, 0, -1, -1, -1};
-    int di[2*dir] = { 2, 2 ,2, 1, 0, -1, -2, -2, -2, -2, -2, -1,  0,  1,  2,  2 };
+    int di[2*dir] = { 2, 2,2, 1, 0, -1, -2, -2, -2, -2, -2, -1,  0,  1,  2,  2 };
     int dj[2*dir] = { 0, 1, 2, 2, 2,  2,  2,  1,  0, -1, -2, -2, -2, -2, -2, -1 };
 //    static std::priority_queue<node> pq[2]; // list of open (not-yet-tried) nodes
 //    static int pqi; // pq index
@@ -99,23 +99,23 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
     pqi = 0;
 
     std::vector <int> Tmp_x;
-	std::vector <int> Tmp_y;
-	std::vector <int> Tmp_mode;
-	std::vector <int>::iterator it;
+    std::vector <int> Tmp_y;
+    std::vector <int> Tmp_mode;
+    std::vector <int>::iterator it;
 
     // Load the map from a grip map file, map.txt, in which the number '1' indicates an obstacle and '0' is free space
     // std::vector< std::vector<int> > Table = readIn2dData( _FilePath );
     // Convert the vector table to a 2D array
-    int m = Table.size();			// vertical size of the map (y-axis) row number
-    int n = Table[0].size();		// horizontal size of the map (x-axis) column number
+    int m = map.size();			// vertical size of the map (y-axis) row number
+    int n = map[0].size();		// horizontal size of the map (x-axis) column number
 
     // Allocate dynamic 2d map[width][height] [x,y]
-    int ** map = new int*[n];
+    int ** map_old = new int*[n];
     int ** dir_map = new int*[n];			// dir_map[n][m] : map of directions
     int ** open_nodes_map = new int*[n];	// open_nodes_map[n][m] : map of open (not-yet-tried) nodes
     int ** closed_nodes_map = new int*[n];	// closed_nodes_map[n][m] : map of closed (tried-out) nodes
     for (int x = 0; x < n; ++x) {			// n = width
-        map[x] = new int[m];				// m = height
+        map_old[x] = new int[m];				// m = height
         dir_map[x] = new int[m];
         open_nodes_map[x] = new int[m];
         closed_nodes_map[x] = new int[m];
@@ -133,7 +133,7 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
     // fill in the data from vector::table[height][width]
     for (int y = 0; y < m; ++y) {
         for (int x = 0; x < n; ++x) {
-            map[x][y] = Table[y][x];	// int map[n][m];
+            map_old[x][y] = map[y][x];	// int map[n][m];
             dir_map[x][y] = 0;
             open_nodes_map[x][y] = 0;
             closed_nodes_map[x][y] = 0;
@@ -149,8 +149,7 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
     open_nodes_map[x][y] = n0->getPriority(); // mark it on the open nodes map
 
     // A* search
-    while (!pq[pqi].empty())
-    {
+    while (!pq[pqi].empty()) {
         // Get the current node w/ the highest priority from the list of open nodes
         n0 = new node(pq[pqi].top().getxPos(), pq[pqi].top().getyPos(),
                       pq[pqi].top().getLevel(), pq[pqi].top().getPriority());
@@ -164,19 +163,19 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
         closed_nodes_map[x][y] = 1;
         // quit searching when the goal state is reached
         //LOGI("NativeGoFromAToB: Check point");
-        if( xStart > n || yStart > m || xStart < 0 || yStart < 0){
+        if( xStart > n || yStart > m || xStart < 0 || yStart < 0) {
             Route.sizeNewSeg = StartPointOutOfMap;
             return Route;
-        }else if( xFinish > n || yFinish > m || xFinish < 0 || yFinish < 0){
+        } else if( xFinish > n || yFinish > m || xFinish < 0 || yFinish < 0) {
             Route.sizeNewSeg = EndPointOutOfMap;
             return Route;
-        }else if(map[xStart][yStart] == 1) {
+        } else if(map_old[xStart][yStart] == 1) {
             Route.sizeNewSeg = ResetStartPoint;
             return Route;
-        }else if(map[xFinish][yFinish] == 1){
+        } else if(map[xFinish][yFinish] == 1) {
             Route.sizeNewSeg = ResetEndPoint;
             return Route;
-        }else {
+        } else {
             if (x == xFinish && y == yFinish) {
                 // Extract the path from finish to start by following the directions
                 std::string path = "";
@@ -198,15 +197,13 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                         if (seg == 1) {
                             Route.relPathPt[0][0] = grid * dx[gridPath[i + 1]];    // direction along x-axis direction
                             Route.relPathPt[1][0] = grid * dy[gridPath[i + 1]];    // direction along y-axis direction
-                        }
-                        else {
+                        } else {
                             Route.relPathPt[0][seg - 1] = grid * dx[gridPath[i + 1]] + Route.relPathPt[0][seg - 2];
                             Route.relPathPt[1][seg - 1] = grid * dy[gridPath[i + 1]] + Route.relPathPt[1][seg - 2];        // direction along x-axis direction
                         }
                         grid = 1;
                         seg++;
-                    }
-                    else {    // ( gridPath[i] == gridPath[i+1]	)
+                    } else {  // ( gridPath[i] == gridPath[i+1]	)
                         grid++;
                     }
                 }
@@ -215,7 +212,7 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                 Route.sizeSeg = seg;
                 LOGI("NativeGoFromAToB: seg: %d",seg);
 
-                for (int i = 0; i < Route.sizeSeg - 1; i++){
+                for (int i = 0; i < Route.sizeSeg - 1; i++) {
                     Route.relPathPt[2][i] = AvoidMode_Normal;
                 }
 
@@ -225,24 +222,24 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                     int y_abs = Route.relPathPt[1][i] + yStart;
                     Route.relPathPt[2][seg - 1] = 1;
                     int temp_x = 0, temp_y = 0, unit_pixel = 1;
-                    while (unit_pixel < 5 && i < seg - 1){
-                        if (x_abs + unit_pixel < n){
-                            if (map[x_abs + unit_pixel][y_abs] == 0){
+                    while (unit_pixel < 5 && i < seg - 1) {
+                        if (x_abs + unit_pixel < n) {
+                            if (map_old[x_abs + unit_pixel][y_abs] == 0) {
                                 temp_x++;
                             }
                         }
-                        if (x_abs - unit_pixel > 0){
-                            if (map[x_abs - unit_pixel][y_abs] == 0){
+                        if (x_abs - unit_pixel > 0) {
+                            if (map_old[x_abs - unit_pixel][y_abs] == 0) {
                                 temp_x--;
                             }
                         }
-                        if (y_abs + unit_pixel < m){
-                            if (map[x_abs][y_abs + unit_pixel] == 0){
+                        if (y_abs + unit_pixel < m) {
+                            if (map_old[x_abs][y_abs + unit_pixel] == 0) {
                                 temp_y++;
                             }
                         }
-                        if (y_abs - unit_pixel > 0){
-                            if (map[x_abs][y_abs - unit_pixel] == 0){
+                        if (y_abs - unit_pixel > 0) {
+                            if (map_old[x_abs][y_abs - unit_pixel] == 0) {
                                 temp_y--;
                             }
                         }
@@ -276,19 +273,17 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                     int count_R_flag, count_L_flag, count_Up_flag, count_Down_flag;
                     int delta_temp = 0;
                     k_Start = 0, k_End = 0, flag_Start = 0, flag_EndCor = 0, flag_StartCor = 0, flag_TmpX = 0, flag_TmpY = 0;
-                    if (delta_x_Tmp != 0){
+                    if (delta_x_Tmp != 0) {
                         slope_Tmp = ((float)delta_y_Tmp / delta_x_Tmp);
                         delta_temp = delta_x_Tmp;
-                    }
-                    else{
+                    } else {
                         slope_Tmp = 1;
                         delta_temp = delta_y_Tmp;
                     }
-                    for (int k = 0; k < abs(delta_temp) + 1; k++){
-                        if (delta_x_Tmp != 0){
+                    for (int k = 0; k < abs(delta_temp) + 1; k++) {
+                        if (delta_x_Tmp != 0) {
                             x_Tmp = Route.relPathPt[0][index_Tmp] + Sign(delta_temp)*k;
-                        }
-                        else{
+                        } else {
                             x_Tmp = Route.relPathPt[0][index_Tmp];
                         }
                         y_Tmp = Route.relPathPt[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k;
@@ -296,34 +291,30 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                         count_R_flag = 0, count_L_flag = 0, count_Up_flag = 0, count_Down_flag = 0;
                         while (pixel_Tmp < 20) {
                             if (x_Tmp + xStart + pixel_Tmp < n) {
-                                if (map[x_Tmp + xStart + pixel_Tmp][y_Tmp + yStart] == 0 && count_R_flag == 0) {
+                                if (map_old[x_Tmp + xStart + pixel_Tmp][y_Tmp + yStart] == 0 && count_R_flag == 0) {
                                     count_R++;
-                                }
-                                else{
+                                } else {
                                     count_R_flag = 1;
                                 }
                             }
                             if (x_Tmp + xStart - pixel_Tmp > 0) {
-                                if (map[x_Tmp + xStart - pixel_Tmp][y_Tmp + yStart] == 0 && count_L_flag == 0) {
+                                if (map_old[x_Tmp + xStart - pixel_Tmp][y_Tmp + yStart] == 0 && count_L_flag == 0) {
                                     count_L++;
-                                }
-                                else{
+                                } else {
                                     count_L_flag = 1;
                                 }
                             }
                             if (y_Tmp + yStart + pixel_Tmp < m) {
-                                if (map[x_Tmp + xStart][y_Tmp + yStart + pixel_Tmp] == 0 && count_Up_flag == 0) {
+                                if (map_old[x_Tmp + xStart][y_Tmp + yStart + pixel_Tmp] == 0 && count_Up_flag == 0) {
                                     count_Up++;
-                                }
-                                else{
+                                } else {
                                     count_Up_flag = 1;
                                 }
                             }
                             if (y_Tmp + yStart - pixel_Tmp > 0) {
-                                if (map[x_Tmp + xStart][y_Tmp + yStart - pixel_Tmp] == 0 && count_Down_flag == 0) {
+                                if (map_old[x_Tmp + xStart][y_Tmp + yStart - pixel_Tmp] == 0 && count_Down_flag == 0) {
                                     count_Down++;
-                                }
-                                else{
+                                } else {
                                     count_Down_flag = 1;
                                 }
                             }
@@ -332,7 +323,7 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                         if ((((count_L + count_R) <= CorridorPixelLength) || ((count_Up + count_Down) <= CorridorPixelLength))) {
                             if (count_L + count_R <= CorridorPixelLength) flag_TmpX = 1;
                             if (count_Up + count_Down <= CorridorPixelLength) flag_TmpY = 1;
-                            if (flag_Start == 0){
+                            if (flag_Start == 0) {
                                 k_Start = k;
                                 if (k_Start < 2) flag_StartCor = 1;
                                 flag_Start = 1;
@@ -349,34 +340,32 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                             if (count_Down_min > count_Down) count_Down_min = count_Down;
                             Mode_Tmp = 1;
                             //break;
-                        }
-                        else {
+                        } else {
                             if (flag_Start == 0) Mode_Tmp = 0;
                         }
                     }
                     if (Mode_Tmp > 0) {
                         if (flag_TmpX == 1) {
                             // If start and target point are in corridor, no way-point! Let mode of next point is corridor
-                            if (flag_StartCor == 1 && flag_EndCor == 1){
+                            if (flag_StartCor == 1 && flag_EndCor == 1) {
                                 //Tmp_x[index_Tmp + count_Insert] = Route.Tmp[0][index_Tmp + 1] + (count_R_min - count_L_min) / 2;
                                 Tmp_mode[index_Tmp + count_Insert + 1] = AvoidMode_Corridor;
                             }
                             // If the start point is far from corridor less than 10cm, no way-point in front of corridor!
-                            else if (flag_StartCor == 1){
+                            else if (flag_StartCor == 1) {
                                 Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.relPathPt[0][index_Tmp] + (count_R_min - count_L_min) / 2);
                                 Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.relPathPt[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_End);
                                 Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, AvoidMode_Corridor);
                                 count_Insert = count_Insert + 1;
                             }
                             // If target point is still in corridor, no way-point in corridor
-                            else if (flag_EndCor == 1){
+                            else if (flag_EndCor == 1) {
                                 Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.relPathPt[0][index_Tmp + 1] + (count_R_min - count_L_min) / 2);
                                 Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.relPathPt[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_Start);
                                 Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, AvoidMode_Normal);
                                 Tmp_mode[index_Tmp + count_Insert + 2] = AvoidMode_Corridor;
                                 count_Insert = count_Insert + 1;
-                            }
-                            else{
+                            } else {
                                 Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.relPathPt[0][index_Tmp] + (count_R_min - count_L_min) / 2);
                                 Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.relPathPt[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k_Start);
                                 Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 2, 1, Route.relPathPt[0][index_Tmp + 1] + (count_R_min - count_L_min) / 2);
@@ -389,26 +378,25 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                         }
                         if (flag_TmpY == 1) {
                             // If start and target point are in corridor, no way-point! Let mode of next point is corridor
-                            if (flag_StartCor == 1 && flag_EndCor == 1){
+                            if (flag_StartCor == 1 && flag_EndCor == 1) {
                                 //Tmp_y[index_Tmp + count_Insert] = Route.Tmp[1][index_Tmp + 1] + (count_Up_min - count_Down_min) / 2;
                                 Tmp_mode[index_Tmp + count_Insert + 1] = AvoidMode_Corridor;
                             }
                             // If the start point is far from corridor less than 10cm, no way-point in front of corridor!
-                            else if (flag_StartCor == 1){
+                            else if (flag_StartCor == 1) {
                                 Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.relPathPt[0][index_Tmp] + Sign(delta_temp)*k_End);
                                 Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.relPathPt[1][index_Tmp] + (count_Up_min - count_Down_min) / 2);
                                 Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, AvoidMode_Corridor);
                                 count_Insert = count_Insert + 1;
                             }
                             // If target point is still in corridor, no way-point in corridor
-                            else if (flag_EndCor == 1){
+                            else if (flag_EndCor == 1) {
                                 Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.relPathPt[0][index_Tmp] + Sign(delta_temp)*k_Start);
                                 Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.relPathPt[1][index_Tmp + 1] + (count_Up_min - count_Down_min) / 2);
                                 Tmp_mode.insert(Tmp_mode.begin() + index_Tmp + count_Insert + 1, AvoidMode_Normal);
                                 Tmp_mode[index_Tmp + count_Insert + 2] = AvoidMode_Corridor;
                                 count_Insert = count_Insert + 1;
-                            }
-                            else{
+                            } else {
                                 Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.relPathPt[0][index_Tmp] + Sign(delta_temp)*k_Start);
                                 Tmp_y.insert(Tmp_y.begin() + index_Tmp + count_Insert + 1, 1, Route.relPathPt[1][index_Tmp] + (count_Up_min - count_Down_min) / 2);
                                 Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 2, 1, Route.relPathPt[0][index_Tmp] + Sign(delta_temp)*k_End);
@@ -423,12 +411,12 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                 }
                 // Check every point is free space
                 int xdi = 0, ydj = 0;
-                for (int i = 0; i < Tmp_x.size(); i++){
-                    if (map[Tmp_x[i] + xStart][Tmp_y[i] + yStart] == 1){
-                        for (int k = 0; k < 3*dir; k++){
+                for (int i = 0; i < Tmp_x.size(); i++) {
+                    if (map_old[Tmp_x[i] + xStart][Tmp_y[i] + yStart] == 1) {
+                        for (int k = 0; k < 3*dir; k++) {
                             xdi = Tmp_x[i] + di[k];
                             ydj = Tmp_y[i] + dj[k];
-                            if (map[xdi + xStart][ydj + yStart] == 0) {
+                            if (map_old[xdi + xStart][ydj + yStart] == 0) {
                                 Tmp_x[i] = xdi;
                                 Tmp_y[i] = ydj;
                                 break;
@@ -436,7 +424,7 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                         }
                     }
                 }
-                for (int i = 0; i < Tmp_x.size(); i++){
+                for (int i = 0; i < Tmp_x.size(); i++) {
                     Route.relPathPt[0][i] = Tmp_x[i];
                     Route.relPathPt[1][i] = Tmp_y[i];
                     Route.relPathPt[2][i] = Tmp_mode[i];
@@ -454,27 +442,25 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                         int delta_x_shortcut = Route.relPathPt[0][index_shortcut + i_shortcut] - Route.shortCut[0][j_shortcut];
                         int delta_y_shortcut = Route.relPathPt[1][index_shortcut + i_shortcut] - Route.shortCut[1][j_shortcut];
                         int C_L_shortcut, C_R_shortcut, C_Up_shortcut, C_Down_shortcut, pixel_shortcut;
-                        if (delta_x_shortcut != 0){
+                        if (delta_x_shortcut != 0) {
                             slope_shortcut = (float)delta_y_shortcut / delta_x_shortcut;
                             delta_temp_shortcut = delta_x_shortcut;
-                        }
-                        else{
+                        } else {
                             slope_shortcut = 1;
                             delta_temp_shortcut = delta_y_shortcut;
                         }
-                        for (int k = 0; k < abs(delta_temp_shortcut); k++){
-                            if (delta_x_shortcut != 0){
+                        for (int k = 0; k < abs(delta_temp_shortcut); k++) {
+                            if (delta_x_shortcut != 0) {
                                 x = Route.shortCut[0][j_shortcut] + Sign(delta_temp_shortcut)*k;
-                            }
-                            else{
+                            } else {
                                 x = Route.shortCut[0][j_shortcut];
                             }
                             y = Route.shortCut[1][j_shortcut] + Sign(delta_temp_shortcut)*slope_shortcut*k;
-                            if (map[x + xStart][y + yStart] == 1) obstacle_shortcut = 1;
+                            if (map_old[x + xStart][y + yStart] == 1) obstacle_shortcut = 1;
                         }
                         if (obstacle_shortcut == 0) {
-                            if (Route.relPathPt[2][index_shortcut + i_shortcut - 1] == AvoidMode_Normal){
-                                if (Route.relPathPt[2][index_shortcut + i_shortcut] == AvoidMode_Corridor){
+                            if (Route.relPathPt[2][index_shortcut + i_shortcut - 1] == AvoidMode_Normal) {
+                                if (Route.relPathPt[2][index_shortcut + i_shortcut] == AvoidMode_Corridor) {
                                     // do not do shortcut
                                     index_shortcut = index_shortcut + i_shortcut - 1;
                                     Route.shortCut[0][j_shortcut + 1] = Route.relPathPt[0][index_shortcut];
@@ -487,12 +473,10 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                                     j_shortcut = j_shortcut + 1;
                                     i_shortcut = 2;
                                     flag_shortcut = 1;
-                                }
-                                else{
+                                } else {
                                     i_shortcut++;
                                 }
-                            }
-                            else{
+                            } else {
                                 // because of AvoidMode_Corridor, do not do shortcut
                                 index_shortcut = index_shortcut + i_shortcut - 1;
                                 Route.shortCut[0][j_shortcut + 1] = Route.relPathPt[0][index_shortcut];
@@ -507,8 +491,7 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                                 Route.shortCut[2][j_shortcut + 1] = Route.relPathPt[2][Route.sizeSeg - 1];
                                 stop_shortcut = 1;
                             }
-                        }
-                        else {
+                        } else {
                             // go back to previous point
                             index_shortcut = index_shortcut + i_shortcut - 1;
                             Route.shortCut[0][j_shortcut + 1] = Route.relPathPt[0][index_shortcut];
@@ -528,58 +511,55 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                 delete n0;
                 // Garbage collection
                 for (int i = 0; i < n; i++) {
-                    if(map[i] != NULL) delete[] map[i];
+                    if(map_old[i] != NULL) delete[] map_old[i];
                     if(dir_map[i] != NULL) delete[] dir_map[i];			// dir_map[n][m] : map of directions
                     if(open_nodes_map[i] != NULL) delete[] open_nodes_map[i];		// open_nodes_map[n][m] : map of open (not-yet-tried) nodes
                     if(closed_nodes_map[i] != NULL) delete[] closed_nodes_map[i];	// closed_nodes_map[n][m] : map of closed (tried-out) nodes
                 }
-                delete[] map;
+                delete[] map_old;
                 delete[] dir_map;
                 delete[] open_nodes_map;
                 delete[] closed_nodes_map;
-                map = NULL;
+                map_old = NULL;
                 dir_map = NULL;
                 open_nodes_map = NULL;
                 closed_nodes_map = NULL;
                 std::vector<int>().swap(Tmp_x);
                 std::vector<int>().swap(Tmp_y);
                 std::vector<int>().swap(Tmp_mode);
-                std::vector<std::vector<int> >().swap(Table);
+                std::vector<std::vector<int> >().swap(map);
                 // empty the leftover nodes
                 while (!pq[pqi].empty()) pq[pqi].pop();
 
 #ifdef DebugMode
                 std::ofstream LogFile;
                 LogFile.open( _LogFile, std::ios::out | std::ios::app); //write and append the data
-                if (LogFile.is_open())
-                {
+                if (LogFile.is_open()) {
                     LogFile << path.data() << "\n";
                     LogFile.close();
                 }
 
                 std::ofstream LogPath;
                 LogPath.open( _LogPath );
-                if (LogPath.is_open())
-                {
+                if (LogPath.is_open()) {
                     for (int i = 0; i < (Route.sizeNewSeg); i++) {
                         LogPath << Route.shortCut[0][i] << " ";
                         LogPath << Route.shortCut[1][i] << "\n";
                     }
                     LogPath.close();
                 }
-        #endif
+#endif
                 return Route; // return (path.c_str());
             }
         }
         // generate moves (child nodes) in all possible directions
 
-        for( i=0; i<dir; i++ ){
-        //LOGI("NativeGoFromAToB: for( i=0; i<dir; i++ )");
+        for( i=0; i<dir; i++ ) {
+            //LOGI("NativeGoFromAToB: for( i=0; i<dir; i++ )");
             xdx = x + dx[i];
             ydy = y + dy[i];
-            if(!(xdx<0 || xdx>n-1 || ydy<0 || ydy>m-1 || map[xdx][ydy]==1
-                 || closed_nodes_map[xdx][ydy]==1))
-            {
+            if(!(xdx<0 || xdx>n-1 || ydy<0 || ydy>m-1 || map_old[xdx][ydy]==1
+                 || closed_nodes_map[xdx][ydy]==1)) {
                 // generate a child node
                 m0=new node( xdx, ydy, n0->getLevel(),
                              n0->getPriority());
@@ -587,16 +567,13 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                 m0->updatePriority(xFinish, yFinish);
 
                 // if it is not in the open list then add into that
-                if(open_nodes_map[xdx][ydy]==0)
-                {
+                if(open_nodes_map[xdx][ydy]==0) {
 //                    LOGI("NativeGoFromAToB: pathFind if(open_nodes_map[xdx][ydy]==0)");
                     open_nodes_map[xdx][ydy]=m0->getPriority();
                     pq[pqi].push(*m0);
                     // mark its parent node direction
                     dir_map[xdx][ydy]=(i+dir/2)%dir;
-                }
-                else if(open_nodes_map[xdx][ydy]>m0->getPriority())
-                {
+                } else if(open_nodes_map[xdx][ydy]>m0->getPriority()) {
                     // update the priority info
                     open_nodes_map[xdx][ydy]=m0->getPriority();
                     // update the parent direction info
@@ -606,8 +583,7 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
                     // except the node to be replaced will be ignored
                     // and the new node will be pushed in instead
                     while(!(pq[pqi].top().getxPos()==xdx &&
-                            pq[pqi].top().getyPos()==ydy))
-                    {
+                            pq[pqi].top().getyPos()==ydy)) {
                         pq[1-pqi].push(pq[pqi].top());
                         pq[pqi].pop();
                     }
@@ -615,37 +591,35 @@ _ROUTE pathFind2(int initPose[], int targetPose[]) {
 
                     // empty the larger size pq to the smaller one
                     if(pq[pqi].size()>pq[1-pqi].size()) pqi=1-pqi;
-                    while(!pq[pqi].empty())
-                    {
+                    while(!pq[pqi].empty()) {
                         pq[1-pqi].push(pq[pqi].top());
                         pq[pqi].pop();
                     }
                     pqi=1-pqi;
                     pq[pqi].push(*m0); // add the better node instead
-                }
-                else delete m0; // garbage collection
+                } else delete m0; // garbage collection
             }
         }
         delete n0; // garbage collection
     }
     // Garbage collection
     for (int i = 0; i < n; i++) {
-        if(map[i] != NULL) delete[] map[i];
+        if(map_old[i] != NULL) delete[] map_old[i];
         if(dir_map[i] != NULL) delete[] dir_map[i];			// dir_map[n][m] : map of directions
         if(open_nodes_map[i] != NULL) delete[] open_nodes_map[i];		// open_nodes_map[n][m] : map of open (not-yet-tried) nodes
         if(closed_nodes_map[i] != NULL) delete[] closed_nodes_map[i];	// closed_nodes_map[n][m] : map of closed (tried-out) nodes
     }
-    delete[] map;
+    delete[] map_old;
     delete[] dir_map;
     delete[] open_nodes_map;
     delete[] closed_nodes_map;
-    map = NULL;
+    map_old = NULL;
     dir_map = NULL;
     open_nodes_map = NULL;
     closed_nodes_map = NULL;
     std::vector<int>().swap(Tmp_x);
     std::vector<int>().swap(Tmp_y);
     std::vector<int>().swap(Tmp_mode);
-   // std::string path = "No route found!";
+    // std::string path = "No route found!";
     return Route;	// return (path.c_str()); // no route found
 }

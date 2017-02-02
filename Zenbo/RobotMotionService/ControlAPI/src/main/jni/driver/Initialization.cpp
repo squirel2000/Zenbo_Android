@@ -29,7 +29,7 @@ int SpecificActionTable[][3];
 
 
 //
-int loadSpecificAction(const char* filepath ){
+int loadSpecificAction(const char* filepath ) {
     // Load the map from a grip map file, map.txt, in which the number '1' indicates an obstacle and '0' is free space
     std::vector< std::vector<int> > table = readIn2dData( filepath );
     // Convert the vector table to a 2D array
@@ -54,16 +54,14 @@ void writeTextToFile(const char* filepath, int Width, int Height) {
     static int value = 0;
 
     FILE* file = fopen(filepath, "w+b");
-    if (file != NULL)
-    {
+    if (file != NULL) {
         fputs("# Width = 100; Height = 100 \n", file);
         for (int y = 1; y <= Height; y++) {
             for (int x = 1; x <= Width; x++) {
                 if ((x > Width * 3 / 8 && x < Width * 4 / 8 && y >= Height * 1 / 8 && y <= Height * 6 / 8) ||
                     (x > Width * 5 / 8 && x < Width * 6 / 8 && y >= Height * 3 / 8 && y <= Height * 8 / 8)) {
                     fputc('1', file);
-                }
-                else {
+                } else {
                     fputc('0', file);
                 }
                 fputc(' ', file);
@@ -79,8 +77,7 @@ void writeTextToFile(const char* filepath, int Width, int Height) {
         cout << "WriteTextToFile success! " << endl;
 #endif
 #endif
-    }
-    else {
+    } else {
 #ifdef DebugMode
 #ifdef Android
         LOGI("WriteTextToFile Fail!");
@@ -134,8 +131,7 @@ void writeTextToFile(const char* filepath, int Width, int Height) {
 //
 //    return table;
 //}
-std::vector< std::vector<int> > readIn2dData(const char* filename)
-{
+std::vector< std::vector<int> > readIn2dData(const char* filename) {
     /* Function takes a char* filename argument and returns a 2D dynamic array containing the data
     */
     std::vector< std::vector<int> > table;
@@ -151,15 +147,14 @@ std::vector< std::vector<int> > readIn2dData(const char* filename)
 //        LOGI("NativeGoFromAToB: mapFail");
 #ifdef DebugMode
 #ifdef Android
-		LOGI("Failed to open the map file: %s", filename);
+        LOGI("Failed to open the map file: %s", filename);
 #else	// Visual
-		cout << "Failed to open the map file: ./sdcard/map.bmp!" << endl;
+        cout << "Failed to open the map file: ./sdcard/map.bmp!" << endl;
 #endif
 #endif
 
 //        table[0][1] = -123456789;
-    }
-    else {
+    } else {
         LOGI("NativeGoFromAToB: mapOpen, FilePath is %s", filename);
         unsigned char red;
         unsigned char green;
@@ -178,8 +173,7 @@ std::vector< std::vector<int> > readIn2dData(const char* filename)
                 image.get_pixel(x, y, red, green, blue);
                 if (red > 200 || green > 200 || blue > 200) {
                     ptr[y][x] = 0;
-                }
-                else {
+                } else {
                     ptr[y][x] = 1;
                 }
                 row.push_back(ptr[y][x]);

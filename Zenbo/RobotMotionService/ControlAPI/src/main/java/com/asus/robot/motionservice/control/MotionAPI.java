@@ -445,7 +445,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         Log.i(TAG,String.format("Neck before action(%.3f, %.3f)",Math.toDegrees(SensorData[e_Sensor.NeckYawEnc]), Math.toDegrees(SensorData[e_Sensor.NeckPitchEnc])));
         Log.i(TAG, String.format("ctrlNeckJoint(yaw, yawTime, pitch, pitchTime) = (%3.3f, %3.3f, %3.3f, %3.3f)", Math.toDegrees(yawAngle), yawTime, Math.toDegrees(pitchAngle), pitchTime));
         long startTimeStamp1 = System.currentTimeMillis();
-
         // clear over current, temperature, and load flag
         clearNeckProtectionFlag();
 

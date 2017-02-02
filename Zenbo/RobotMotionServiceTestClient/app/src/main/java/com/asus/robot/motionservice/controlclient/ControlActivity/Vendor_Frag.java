@@ -323,6 +323,11 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
             final float rel_time = 0.0f;
             // avoidance type
             final int avoid_mode = 1;
+            try {
+                mControlInterface.enableDataScienceService(true);
+            } catch (RemoteException e) {
+                e.printStackTrace();
+            }
             // start test cycles
             new Thread(new Runnable() {
                 @Override

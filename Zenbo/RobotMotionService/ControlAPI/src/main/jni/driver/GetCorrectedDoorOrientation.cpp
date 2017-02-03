@@ -186,9 +186,11 @@ int getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
             Route.sizeSeg = seg;
             LOGI("NativeGoFromAToB: seg: %d",seg);
             // calculate startPose.theta
+            /*
             for(int i = 0; i < seg; i++){
                 LOGI("Route.relPathPtX: %d, Route.relPathPtY: %d", Route.relPathPt[0][i], Route.relPathPt[1][i]);
             }
+            */
             /*
             int delta_x_start = (Route.relPathPt[0][0] + xStart) - xStart;
             int delta_y_start = (Route.relPathPt[1][0] + yStart) - yStart;

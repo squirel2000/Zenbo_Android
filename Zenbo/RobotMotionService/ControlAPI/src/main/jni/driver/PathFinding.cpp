@@ -177,15 +177,12 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
             }
             LOGI("NativeGoFromAToB: start relPath");
             // Route.size, Route.relPathPt
-            int grid = 1, seg = 1;    // How many grid in current segment
+            int grid = 1, seg = 2;    // How many grid in current segment
             for (int i = (gridPoint - 2); i >= 0; i--) {
                 if (i == 0 || (gridPath[i] != gridPath[i + 1])) {  // ith and (i+1)th have their own directions.
-                    if (seg == 1) {
-                        Route.relPathPt[0][0] = 0;    // direction along x-axis direction
-                        Route.relPathPt[1][0] = 0;    // direction along y-axis direction
+                    if (seg == 2) {
                         Route.relPathPt[0][1] = grid * dx[gridPath[i + 1]];    // direction along x-axis direction
                         Route.relPathPt[1][1] = grid * dy[gridPath[i + 1]];    // direction along y-axis direction
-                        seg = seg + 1;
                     }
                     else {
                         Route.relPathPt[0][seg - 1] = grid * dx[gridPath[i + 1]] + Route.relPathPt[0][seg - 2];
@@ -198,16 +195,19 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                     grid++;
                 }
             }
+            Route.relPathPt[0][0] = 0;
+            Route.relPathPt[1][0] = 0;
             Route.relPathPt[0][seg - 1] = xFinish - xStart; // distance relative to start point
             Route.relPathPt[1][seg - 1] = yFinish - yStart;
             Route.sizeSeg = seg;
             LOGI("NativeGoFromAToB: seg: %d",seg);
 
-            for (int i = 0; i < Route.sizeSeg - 1; i++){
+            for (int i = 0; i < Route.sizeSeg; i++){
+                LOGI("Route.relPathPtX: %d, Route.relPathPtY: %d", Route.relPathPt[0][i], Route.relPathPt[1][i]);
                 Route.relPathPt[2][i] = AvoidMode_Normal;
             }
             // Shift the points from the obstacles and determine the mode
-            for (int i = 1; i < seg; i++) {
+            for (int i = 0; i < seg; i++) {
                 int x_abs = Route.relPathPt[0][i] + xStart;
                 int y_abs = Route.relPathPt[1][i] + yStart;
                 Route.relPathPt[2][seg - 1] = 1;
@@ -428,13 +428,22 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
             }
             Route.sizeSeg = Tmp_x.size();
             LOGI("Route.TmpSize: %d", Route.sizeSeg);
-
+            // to avoid
+            if(Route.sizeSeg <= 2){
+                for(int i = 0; i < Route.sizeSeg; i++){
+                    Route.shortCut[0][i] = Route.relPathPt[0][i];
+                    Route.shortCut[1][i] = Route.relPathPt[1][i];
+                    Route.shortCut[2][i] = Route.relPathPt[2][i];
+                }
+                Route.sizeNewSeg = Route.sizeSeg;
+                return Route;
+            }
             // Calculate the shortcut
 
             int i_shortcut = 2, stop_shortcut = 0, j_shortcut = 0, obstacle_shortcut = 0, temp_shortcut = 0, index_shortcut = 0, flag_shortcut = 0;
             int x, y, delta_temp_shortcut;
             float slope_shortcut;
-            while (index_shortcut < Route.sizeSeg - 1 && stop_shortcut == 0) {
+            while (index_shortcut < Route.sizeSeg - 2 && stop_shortcut == 0) {
                 while (stop_shortcut == 0 && flag_shortcut == 0) {
                     int delta_x_shortcut = Route.relPathPt[0][index_shortcut + i_shortcut] - Route.shortCut[0][j_shortcut];
                     int delta_y_shortcut = Route.relPathPt[1][index_shortcut + i_shortcut] - Route.shortCut[1][j_shortcut];
@@ -486,7 +495,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                             i_shortcut = 2;
                             flag_shortcut = 1;
                         }
-                        if (index_shortcut + i_shortcut > Route.sizeSeg - 1) {
+                        if (index_shortcut + i_shortcut >= Route.sizeSeg - 2) {
                             Route.shortCut[0][j_shortcut + 1] = Route.relPathPt[0][Route.sizeSeg - 1];
                             Route.shortCut[1][j_shortcut + 1] = Route.relPathPt[1][Route.sizeSeg - 1];
                             Route.shortCut[2][j_shortcut + 1] = Route.relPathPt[2][Route.sizeSeg - 1];

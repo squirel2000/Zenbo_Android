@@ -818,6 +818,15 @@ public class MotionAPI extends Thread implements SensorEventListener {
         result = mAstarPathPlanning.calculatePathFromAToB();
         if ( result>e_rtn.Initial ) {
             List<Path2D> RelSegPath = mAstarPathPlanning.getRelSegPath();
+
+            // insert initial point
+            int rtn_insertInitialPointSubmap = insertInitialPointSubmap(RelSegPath);
+            if(rtn_insertInitialPointSubmap == 1) {
+                Log.i(TAG, String.format("Insert an initial point = %.3f, %.3f, %.3f", RelSegPath.get(0).x, RelSegPath.get(0).y, RelSegPath.get(0).theta));
+            }else {
+                Log.i(TAG,  String.format("Skip insert-point procedure: %d", rtn_insertInitialPointSubmap));
+            }
+
             short Volume = (short) RelSegPath.size(); // remove the (0, 0)
             Log.i(TAG, String.format("A* is calculated with volume = %d", Volume));
 
@@ -2637,6 +2646,40 @@ public class MotionAPI extends Thread implements SensorEventListener {
             Log.d(TAG, "--sendCommand()--> failed: " + sendCommandPacket);
             return e_rtn.FailSendCmdData;
         }
+    }
+
+    /**
+     * Insert a initial point to let the robot face to the first target point (for submap function)
+     * Conditions that don't insert initial point
+     * 1. Distance of target point is shorter than 0.04 m
+     * 2. Volume is 1, distance is shorter than 0.09 m, and angle is larger than 90 degree
+     */
+    private float MOVE_BACKWARD_ANGLE = 90.0f;
+    private float MOVE_BACKWARD_DIST = 0.09f;
+    private float STOP_CONDITION_DIST = 0.04f;
+    private int insertInitialPointSubmap(List<Path2D> rel_seg_path) {
+        if (rel_seg_path.size() > 0) {
+            float dist = (float) Math.sqrt(rel_seg_path.get(0).x * rel_seg_path.get(0).x + rel_seg_path.get(0).y * rel_seg_path.get(0).y);
+            if (dist >= STOP_CONDITION_DIST) {
+                float pt_degree = (float) (Math.atan2(rel_seg_path.get(0).y, rel_seg_path.get(0).x) * 180.0 / Math.PI);
+                if (dist <= MOVE_BACKWARD_DIST && Math.abs(pt_degree) > MOVE_BACKWARD_ANGLE) {
+                    if(rel_seg_path.size() > 1) {
+                        rel_seg_path.add(0, new Path2D(0.0f, 0.0f, pt_degree * 10.0f, rel_seg_path.get(0).Mode, rel_seg_path.get(0).sessionID, rel_seg_path.get(0).submapID));
+                        return 1;
+                    }else {
+                        // Condition 2
+                        return -2;
+                    }
+                }else {
+                    rel_seg_path.add(0, new Path2D(0.0f, 0.0f, pt_degree * 10.0f, rel_seg_path.get(0).Mode, rel_seg_path.get(0).sessionID, rel_seg_path.get(0).submapID));
+                    return 1;
+                }
+            } else {
+                // Condition 1
+                return -1;
+            }
+        }
+        return 0;
     }
 
     /**

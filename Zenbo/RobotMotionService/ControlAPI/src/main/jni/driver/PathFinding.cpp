@@ -89,28 +89,30 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     int dj[3 * dir] = { 0, 1, 1, 1, 0, -1, -1, -1, 0, 1, 2, 2, 2, 2, 2, 1, 0, -1, -2, -2, -2, -2, -2, -1 };
     AstarPathFinding(xStart, yStart, xFinish, yFinish);
     LOGI("Route.sizeSeg: %d", Route.sizeSeg);
-    if(Route.sizeSeg <= 0) {
+    // to avoid size is less than 2 to make path-planning null route
+    if(Route.sizeSeg <= 2) {
+        for(int i = 0; i < Route.sizeSeg; i++){
+            Route.shortCut[0][i] = Route.relPathPt[0][i];
+            Route.shortCut[1][i] = Route.relPathPt[1][i];
+            Route.shortCut[2][i] = Route.relPathPt[2][i];
+        }
+        Route.sizeNewSeg = Route.sizeSeg;
         return Route;
     }
     std::vector<int> Tmp_x;
     std::vector<int> Tmp_y;
     std::vector<int> Tmp_mode;
     /*
-    int vector_x = Tmp_x.size();
-    int vector_y = Tmp_y.size();
-    int vector_mode = Tmp_mode.size();
-    LOGI("vector_x: %d, vector_y: %d, vector_mode: %d", vector_x, vector_y, vector_mode);
-    */
     for(int i = 0; i < Route.sizeSeg; i++) {
         LOGI("relPathPt(%d, %d, %d)", Route.relPathPt[0][i], Route.relPathPt[1][i], Route.relPathPt[2][i]);
     }
-
+    */
     // Shift the points from the obstacles and determine the mode
-    for (int i = 1; i < Route.sizeSeg; i++) {
+    for (int i = 0; i < Route.sizeSeg; i++) {
         int x_abs = Route.relPathPt[0][i] + xStart;
         int y_abs = Route.relPathPt[1][i] + yStart;
         int temp_x = 0, temp_y = 0, unit_pixel = 1;
-        while (unit_pixel < 5 && i < Route.sizeSeg - 1) {
+        while (unit_pixel < 5 && i < Route.sizeSeg - 1 && i > 0) {
             if (checkFreeSpace(x_abs + unit_pixel, y_abs, width, height)) {
                 temp_x++;
             }
@@ -211,6 +213,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
         }
         if (Mode_Tmp) {
             if(!corridor_end) {
+                // add way-point in end of corridor
                 if(narrow_x) {
                     // adjust x-direction
                     Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.relPathPt[0][index_Tmp] + (count_R_min - count_L_min) / 2);
@@ -227,6 +230,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                 count_Insert = count_Insert + 1;
             }
             if(!corridor_start) {
+                // add way-point in beginning of corridor
                 if(narrow_x) {
                     // adjust x-direction
                     Tmp_x.insert(Tmp_x.begin() + index_Tmp + count_Insert + 1, 1, Route.relPathPt[0][index_Tmp + 1] + (count_R_min - count_L_min) / 2);
@@ -273,7 +277,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     int i_shortcut = 2, j_shortcut = 0, index_shortcut = 0, x, y, delta_temp_shortcut;
     bool stop_shortcut = false, flag_shortcut = false, obstacle_shortcut = false;
     float slope_shortcut;
-    while (index_shortcut < Route.sizeSeg - 1 && !stop_shortcut) {
+    while (index_shortcut < Route.sizeSeg - 2 && !stop_shortcut) {
         while (!stop_shortcut && !flag_shortcut) {
             int delta_x_shortcut = Route.relPathPt[0][index_shortcut + i_shortcut] - Route.shortCut[0][j_shortcut];
             int delta_y_shortcut = Route.relPathPt[1][index_shortcut + i_shortcut] - Route.shortCut[1][j_shortcut];
@@ -418,17 +422,13 @@ _ROUTE AstarPathFinding(int xStart, int yStart, int xFinish, int yFinish) {
             }
             LOGI("start relPath");
             // Route.size, Route.relPathPt
-            int grid = 1, seg = 1;    // How many grid in current segment
+            int grid = 1, seg = 2;    // How many grid in current segment
             for (int i = (gridPoint - 2); i >= 0; i--) {
                 if (i == 0 || (gridPath[i] != gridPath[i + 1])) {  // ith and (i+1)th have their own directions.
-                    if (seg == 1) {
-                        Route.relPathPt[0][0] = 0;    // direction along x-axis direction
-                        Route.relPathPt[1][0] = 0;    // direction along y-axis direction
-                        Route.relPathPt[2][0] = AvoidMode_Normal;
+                    if (seg == 2) {
                         Route.relPathPt[0][1] = grid * dx[gridPath[i + 1]];    // direction along x-axis direction
                         Route.relPathPt[1][1] = grid * dy[gridPath[i + 1]];    // direction along y-axis direction
                         Route.relPathPt[2][1] = AvoidMode_Normal;
-                        seg = seg + 1;
                     } else {
                         Route.relPathPt[0][seg - 1] = grid * dx[gridPath[i + 1]] + Route.relPathPt[0][seg - 2];
                         Route.relPathPt[1][seg - 1] = grid * dy[gridPath[i + 1]] + Route.relPathPt[1][seg - 2];  // direction along x-axis direction
@@ -440,7 +440,10 @@ _ROUTE AstarPathFinding(int xStart, int yStart, int xFinish, int yFinish) {
                     grid++;
                 }
             }
-            Route.relPathPt[0][seg - 1] = xFinish - xStart; // distance relative to start point
+            Route.relPathPt[0][0] = 0;
+            Route.relPathPt[1][0] = 0;
+            Route.relPathPt[2][0] = AvoidMode_Normal;
+            Route.relPathPt[0][seg - 1] = xFinish - xStart;
             Route.relPathPt[1][seg - 1] = yFinish - yStart;
             Route.relPathPt[2][seg - 1] = AvoidMode_Normal;
             Route.sizeSeg = seg;

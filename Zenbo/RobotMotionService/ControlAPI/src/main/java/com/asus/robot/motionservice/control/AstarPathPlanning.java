@@ -235,7 +235,7 @@ public class AstarPathPlanning {
         for(int i = 0; i < mArrSection.size(); i++){
             // maybe check points in here
             if(i == 0){
-                Start = new int[]{(int) Math.floor(mArrSection.get(i).start.x / gridWidth), (int) Math.floor(mArrSection.get(i).start.y / gridWidth), Math.round(mArrSection.get(i).start.theta*1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
+                Start = new int[]{ mMotionUtil.FloatDiv(mArrSection.get(i).start.x, gridWidth, FactorM2CM), mMotionUtil.FloatDiv(mArrSection.get(i).start.y, gridWidth, FactorM2CM), Math.round(mArrSection.get(i).start.theta*1000)};
             }else{
                 // check previous orientation of connected door is revised or not.
                 // find the start point inside the sub-map
@@ -244,9 +244,9 @@ public class AstarPathPlanning {
                 }else{
                     subStartPosInner.shiftDoor(mArrSection.get(i).start, AwayDoorDistance, 1);
                 }
-                Start = new int[]{ Math.round(subStartPosInner.x / gridWidth), Math.round(subStartPosInner.y / gridWidth), Math.round(subStartPosInner.theta*1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
+                Start = new int[]{ mMotionUtil.FloatDiv(subStartPosInner.x, gridWidth, FactorM2CM), mMotionUtil.FloatDiv(subStartPosInner.y, gridWidth, FactorM2CM), Math.round(subStartPosInner.theta*1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
             }
-            Target = new int[]{Math.round(mArrSection.get(i).target.x / gridWidth), Math.round(mArrSection.get(i).target.y / gridWidth), Math.round(mArrSection.get(i).target.theta*1000)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
+            Target = new int[]{mMotionUtil.FloatDiv(mArrSection.get(i).target.x, gridWidth, FactorM2CM), mMotionUtil.FloatDiv(mArrSection.get(i).target.y, gridWidth, FactorM2CM), Math.round(mArrSection.get(i).target.theta*1000)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
             Log.i(TAG,String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", i, Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
 //            result = NativeGetCorrectedDoorOrientation(Start, Target, UriToMapTable(UriList, mArrSection.get(i).session, mArrSection.get(i).submap));
             result = NativeGetCorrectedDoorOrientation(Start, Target, BitmapToArray(UriToBitmap(UriList, mArrSection.get(i).session, mArrSection.get(i).submap)));
@@ -387,7 +387,6 @@ public class AstarPathPlanning {
         Start = new int[]{ StartXPixel, StartYPixel};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
         Target = new int[]{ TargetXPixel, TargetYPixel};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
         Log.i(TAG, String.format("getAstarPath From (%d, %d, %.3f deg) to (%d, %d, %.3f deg)", Start[0], Start[1], Math.toDegrees(mStart.theta), Target[0], Target[1], Math.toDegrees(mTarget.theta)) );
-
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
         int[] gridPath = NativeGoFromAToB3(Start, Target, BitmapToArray(UriToBitmap(UriList, mSession, mSubmap)));
 

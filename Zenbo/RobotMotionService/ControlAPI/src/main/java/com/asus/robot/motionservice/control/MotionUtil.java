@@ -1,5 +1,6 @@
 package com.asus.robot.motionservice.control;
 
+
 import java.math.BigDecimal;
 import java.nio.ByteBuffer;
 
@@ -8,7 +9,6 @@ import java.nio.ByteBuffer;
  */
 
 public class MotionUtil {
-
 
     private final static char[] hexArray = "0123456789ABCDEF".toCharArray();
 

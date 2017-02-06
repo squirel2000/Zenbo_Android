@@ -45,17 +45,7 @@ int getCorrectedDoorOrientation(int initPose[], int targetPose[]) {
     LOGI("abs(angle_target - thetaFinish): %3.3f", (float)(fabs(angle_target - thetaFinish)));
     // there are three cases about line, vertical, horizontal, and normal line, if the condition fit following cases, it should use last third pose and calculate again
     // thetaFinish is float type and cos(thetaFinish) does not equal 0 or 1 accurately
-    if (cos(thetaFinish) == 0) {
-        if(delta_y_target == 0) {
-            delta_x_target = xFinish - (Route.relPathPt[0][Route.sizeSeg - 3] + xStart);
-            delta_y_target = yFinish - (Route.relPathPt[1][Route.sizeSeg - 3] + yStart);
-        }
-    } else if(cos(thetaFinish) == 1 || cos(thetaFinish) == -1) {
-        if(delta_x_target == 0) {
-            delta_x_target = xFinish - (Route.relPathPt[0][Route.sizeSeg - 3] + xStart);
-            delta_y_target = yFinish - (Route.relPathPt[1][Route.sizeSeg - 3] + yStart);
-        }
-    } else if(fabs(angle_target - thetaFinish) >= 1.1*M_PI_2) {
+    if(fabs(angle_target - thetaFinish) >= 1.1*M_PI_2) {
         delta_x_target = xFinish - (Route.relPathPt[0][Route.sizeSeg - 3] + xStart);
         delta_y_target = yFinish - (Route.relPathPt[1][Route.sizeSeg - 3] + yStart);
     }

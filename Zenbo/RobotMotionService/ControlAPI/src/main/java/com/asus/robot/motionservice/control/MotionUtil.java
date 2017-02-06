@@ -1,5 +1,7 @@
 package com.asus.robot.motionservice.control;
 
+
+import java.math.BigDecimal;
 import java.nio.ByteBuffer;
 
 /**
@@ -7,7 +9,6 @@ import java.nio.ByteBuffer;
  */
 
 public class MotionUtil {
-
 
     private final static char[] hexArray = "0123456789ABCDEF".toCharArray();
 
@@ -130,6 +131,19 @@ public class MotionUtil {
         while ( angle <= base )             angle += 2 * Math.PI;
 
         return angle;
+    }
+
+    /**
+     * This function is to solve the float / float problem and return int type
+     * @param a dividend
+     * @param b divisor
+     * @param multiple multiple factor
+     * @return
+     */
+    public int FloatDiv(float a, float b, int multiple){
+        int Dividend = new BigDecimal(String.valueOf(a)).multiply(new BigDecimal(multiple)).intValue();
+        int divisor = new BigDecimal(String.valueOf(b)).multiply(new BigDecimal(multiple)).intValue();
+        return Dividend/divisor;
     }
 
 }

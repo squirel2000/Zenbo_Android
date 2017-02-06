@@ -66,7 +66,7 @@ public class AstarPathPlanning {
     private List<Path2D> LocalSegPath = new ArrayList<>();
     private List<Path2D> RelSegPath = new ArrayList<>();
     private ArrayList<Uri> UriList = new ArrayList<>();
-
+    MotionUtil mMotionUtil = new MotionUtil();
     public Context getContext() {
         return context;
     }
@@ -235,7 +235,7 @@ public class AstarPathPlanning {
         for(int i = 0; i < mArrSection.size(); i++){
             // maybe check points in here
             if(i == 0){
-                Start = new int[]{(int) Math.floor(mArrSection.get(i).start.x / gridWidth), (int) Math.floor(mArrSection.get(i).start.y / gridWidth), Math.round(mArrSection.get(i).start.theta*1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
+                Start = new int[]{ mMotionUtil.FloatDiv(mArrSection.get(i).start.x, gridWidth, FactorM2CM), mMotionUtil.FloatDiv(mArrSection.get(i).start.y, gridWidth, FactorM2CM), Math.round(mArrSection.get(i).start.theta*1000)};
             }else{
                 // check previous orientation of connected door is revised or not.
                 // find the start point inside the sub-map
@@ -244,9 +244,9 @@ public class AstarPathPlanning {
                 }else{
                     subStartPosInner.shiftDoor(mArrSection.get(i).start, AwayDoorDistance, 1);
                 }
-                Start = new int[]{ Math.round(subStartPosInner.x / gridWidth), Math.round(subStartPosInner.y / gridWidth), Math.round(subStartPosInner.theta*1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
+                Start = new int[]{ mMotionUtil.FloatDiv(subStartPosInner.x, gridWidth, FactorM2CM), mMotionUtil.FloatDiv(subStartPosInner.y, gridWidth, FactorM2CM), Math.round(subStartPosInner.theta*1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
             }
-            Target = new int[]{Math.round(mArrSection.get(i).target.x / gridWidth), Math.round(mArrSection.get(i).target.y / gridWidth), Math.round(mArrSection.get(i).target.theta*1000)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
+            Target = new int[]{mMotionUtil.FloatDiv(mArrSection.get(i).target.x, gridWidth, FactorM2CM), mMotionUtil.FloatDiv(mArrSection.get(i).target.y, gridWidth, FactorM2CM), Math.round(mArrSection.get(i).target.theta*1000)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
             Log.i(TAG,String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", i, Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
 //            result = NativeGetCorrectedDoorOrientation(Start, Target, UriToMapTable(UriList, mArrSection.get(i).session, mArrSection.get(i).submap));
             result = NativeGetCorrectedDoorOrientation(Start, Target, BitmapToArray(UriToBitmap(UriList, mArrSection.get(i).session, mArrSection.get(i).submap)));
@@ -379,55 +379,27 @@ public class AstarPathPlanning {
 
     private int executeAstarAlgorithm(Pose2D mStart, Pose2D mTarget, SubmapID mSubmap, SessionID mSession) {
         // For the A* path-finding, the basic unit used in algorithm is (grid, grid) instead of (mm, mm)
-//        int FailMap = -4452, ResetStartPoint = 123456789, EndPointOutOfMap = 135792468, ResetEndPoint = -123456789, StartPointOutOfMap = -135792468;
         int[] Start, Target;
         int result = e_rtn.Initial;
         LocalSegPath.clear();
-        int startTemp_x = new BigDecimal(String.valueOf(mStart.x)).multiply(new BigDecimal(FactorM2CM)).intValue();
-        int startTemp_y = new BigDecimal(String.valueOf(mStart.y)).multiply(new BigDecimal(FactorM2CM)).intValue();
-        int targetTemp_x = new BigDecimal(String.valueOf(mTarget.x)).multiply(new BigDecimal(FactorM2CM)).intValue();
-        int targetTemp_y = new BigDecimal(String.valueOf(mTarget.y)).multiply(new BigDecimal(FactorM2CM)).intValue();
-        int SlamScale = new BigDecimal(String.valueOf(gridWidth)).multiply(new BigDecimal(FactorM2CM)).intValue();
-        Start = new int[]{ startTemp_x / SlamScale, startTemp_y / SlamScale};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
-        Target = new int[]{ targetTemp_x / SlamScale, targetTemp_y / SlamScale};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
+        int StartXPixel = mMotionUtil.FloatDiv(mStart.x, gridWidth, FactorM2CM), StartYPixel = mMotionUtil.FloatDiv(mStart.y, gridWidth, FactorM2CM);
+        int TargetXPixel = mMotionUtil.FloatDiv(mTarget.x, gridWidth, FactorM2CM), TargetYPixel = mMotionUtil.FloatDiv(mTarget.y, gridWidth, FactorM2CM);
+        Start = new int[]{ StartXPixel, StartYPixel};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
+        Target = new int[]{ TargetXPixel, TargetYPixel};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
         Log.i(TAG, String.format("getAstarPath From (%d, %d, %.3f deg) to (%d, %d, %.3f deg)", Start[0], Start[1], Math.toDegrees(mStart.theta), Target[0], Target[1], Math.toDegrees(mTarget.theta)) );
-
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
         int[] gridPath = NativeGoFromAToB3(Start, Target, BitmapToArray(UriToBitmap(UriList, mSession, mSubmap)));
-
 
         // Check the points if not in the map or in the obstacle
         if (gridPath == null) {
             Log.i(TAG, String.format("No route found from (%d, %d, %3.3f) to (%d, %d, %3.3f)!", Start[0], Start[1], mStart.theta, Target[0], Target[1], mTarget.theta));
             result = e_rtn.NoRoute;
-        }
-        /*else if ( gridPath[0] == FailMap ) {
-            result = e_rtn.FailLoadMap;
-        } else if ( gridPath[0] == ResetStartPoint ) {
-            result = e_rtn.ResetStartPoint;
-        } else if ( gridPath[0] == ResetEndPoint ) {
-            result = e_rtn.ResetEndPoint;
-        } else if ( gridPath[0] == EndPointOutOfMap ) {
-            result = e_rtn.EndPointOutOfMap;
-        } else if ( gridPath[0] == StartPointOutOfMap ) {
-            result = e_rtn.StartPointOutOfMap;
-        }*/
-        else {
+        } else {
             for (int index = 0; index < (gridPath.length/3); index++) {
                 LocalSegPath.add(index, new Path2D( gridWidth * gridPath[index * 3], gridWidth * gridPath[index * 3 + 1], mTarget.theta, gridPath[index * 3 + 2], mSession.ID, mSubmap.ID) );   // gridPath*0.05m))
                 Log.i(TAG, String.format("X = %.3f(m), Y = %.3f(m), Theta = %.3f(rad), AvoidMode = %d, Session: %d, Submap: %d", LocalSegPath.get(index).x, LocalSegPath.get(index).y, LocalSegPath.get(index).theta, (int) LocalSegPath.get(index).Mode, LocalSegPath.get(index).sessionID, LocalSegPath.get(index).submapID));
             }
             result = e_rtn.Pass;
-
-//                int Volume = (gridPath.length) / 3;
-//                float[][] gridPathArray = new float[Volume][4];     // (x, y, theta, AvoidMode)
-//                for (int index = 0; index < Volume; index++) {
-//                    gridPathArray[index][0] = (float) (gridWidth * ( gridPath[index * 3] * Math.cos(mStart[2]) + gridPath[index * 3 + 1] * Math.sin(mStart[2])));   // gridPath*0.05m
-//                    gridPathArray[index][1] = (float) (gridWidth * (-gridPath[index * 3] * Math.sin(mStart[2]) + gridPath[index * 3 + 1] * Math.cos(mStart[2])));
-//                    gridPathArray[index][2] = mTarget[2] - mStart[2];    // radian
-//                    gridPathArray[index][3] = (float) gridPath[index * 3 + 2];
-//                    Log.i(TAG, String.format("X = %3.3f(mm), Y = %3.3f(mm), Theta = %3.3f(0.1deg), AvoidMode = %d", gridPathArray[index][0] * 1000, gridPathArray[index][1] * 1000, Math.toDegrees(gridPathArray[index][2]) * 10, (short) gridPathArray[index][3]));
-//                }
         }
         return result;
     }
@@ -578,13 +550,8 @@ public class AstarPathPlanning {
 
     private int checkStartAndTargetPoint(Bitmap mBitmapA, Pose2D start, Bitmap mBitmapB, Pose2D target){
         int result = e_rtn.Pass;
-        int startTemp_x = new BigDecimal(String.valueOf(start.x)).multiply(new BigDecimal(FactorM2CM)).intValue();
-        int startTemp_y = new BigDecimal(String.valueOf(start.y)).multiply(new BigDecimal(FactorM2CM)).intValue();
-        int targetTemp_x = new BigDecimal(String.valueOf(target.x)).multiply(new BigDecimal(FactorM2CM)).intValue();
-        int targetTemp_y = new BigDecimal(String.valueOf(target.y)).multiply(new BigDecimal(FactorM2CM)).intValue();
-        int SlamScale = new BigDecimal(String.valueOf(gridWidth)).multiply(new BigDecimal(FactorM2CM)).intValue();
-        int StartXPixel = startTemp_x/SlamScale, StartYPixel = (mBitmapA.getHeight() - 1 - startTemp_y/SlamScale);
-        int TargetXPixel = targetTemp_x/SlamScale, TargetYPixel = (mBitmapB.getHeight() - 1 - targetTemp_y/SlamScale);
+        int StartXPixel = mMotionUtil.FloatDiv(start.x, gridWidth, FactorM2CM), StartYPixel = (mBitmapA.getHeight() - 1 - mMotionUtil.FloatDiv(start.y, gridWidth, FactorM2CM));
+        int TargetXPixel = mMotionUtil.FloatDiv(target.x, gridWidth, FactorM2CM), TargetYPixel = (mBitmapB.getHeight() - 1 - mMotionUtil.FloatDiv(target.y, gridWidth, FactorM2CM));
         int colorA = 0, colorB = 0;
         Log.i(TAG, String.format("BitmapA height: %d, BitmapB height: %d", mBitmapA.getHeight(), mBitmapB.getHeight()));
         Log.i(TAG,String.format("start point: (%3.3f, %3.3f) in meter to (%d, %d) in pixel", start.x, start.y, StartXPixel, StartYPixel));

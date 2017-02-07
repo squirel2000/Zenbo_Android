@@ -78,10 +78,8 @@ bool operator<(const node & a, const node & b) {
 _ROUTE pathFind(int initPose[], int targetPose[]) {
     Route.sizeNewSeg = 0;
     memset(Route.shortCut, 0, sizeof(Route.shortCut));
-    //std::vector< std::vector<int> > map;
-    //map = Table;
-    int height = map.size();			// vertical size of the map (y-axis) row number
-    int width = map[0].size();		// horizontal size of the map (x-axis) column number
+    int height = map.size();	    // map height (y-axis)
+    int width = map[0].size();		// map width (x-axis)
     int xStart = initPose[0], yStart = initPose[1];
     int xFinish = targetPose[0], yFinish = targetPose[1];
     // to check pixel in 5x5 is free space
@@ -107,24 +105,16 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
         LOGI("relPathPt(%d, %d, %d)", Route.relPathPt[0][i], Route.relPathPt[1][i], Route.relPathPt[2][i]);
     }
     */
-    // Shift the points from the obstacles and determine the mode
+    // keep distance from obstacle
     for (int i = 0; i < Route.sizeSeg; i++) {
         int x_abs = Route.relPathPt[0][i] + xStart;
         int y_abs = Route.relPathPt[1][i] + yStart;
         int temp_x = 0, temp_y = 0, unit_pixel = 1;
         while (unit_pixel < 5 && i < Route.sizeSeg - 1 && i > 0) {
-            if (checkFreeSpace(x_abs + unit_pixel, y_abs, width, height)) {
-                temp_x++;
-            }
-            if (checkFreeSpace(x_abs - unit_pixel, y_abs, width, height)) {
-                temp_x--;
-            }
-            if (checkFreeSpace(x_abs, y_abs + unit_pixel, width, height)) {
-                temp_y++;
-            }
-            if (checkFreeSpace(x_abs, y_abs - unit_pixel, width, height)) {
-                temp_y--;
-            }
+            if (checkFreeSpace(x_abs + unit_pixel, y_abs, width, height)) temp_x++;
+            if (checkFreeSpace(x_abs - unit_pixel, y_abs, width, height)) temp_x--;
+            if (checkFreeSpace(x_abs, y_abs + unit_pixel, width, height)) temp_y++;
+            if (checkFreeSpace(x_abs, y_abs - unit_pixel, width, height)) temp_y--;
             unit_pixel++;
         }
         Route.relPathPt[0][i] = Route.relPathPt[0][i] + temp_x;
@@ -139,6 +129,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     float slope_Tmp;
     bool narrow_x, narrow_y, corridor_start, corridor_end, flag_start, Mode_Tmp;
     while (index_Tmp < Route.sizeSeg - 1) {
+        // calculate linear formula between two points
         int delta_x_Tmp = Route.relPathPt[0][index_Tmp + 1] - Route.relPathPt[0][index_Tmp];
         int delta_y_Tmp = Route.relPathPt[1][index_Tmp + 1] - Route.relPathPt[1][index_Tmp];
         int x_Tmp = 0, y_Tmp = 0, pixel_Tmp, count_L, count_R, count_Up, count_Down;
@@ -163,34 +154,24 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
             y_Tmp = Route.relPathPt[1][index_Tmp] + Sign(delta_temp)*slope_Tmp*k + yStart;
             count_L = 0, count_R = 0, count_Up = 0, count_Down = 0, pixel_Tmp = 1;
             count_R_flag = true, count_L_flag = true, count_Up_flag = true, count_Down_flag = true;
-            // try to detect free space and keep distance from obstacle
+            // accumulate free space(four direction) to determine the mode
             while (pixel_Tmp < 20) {
-                if (checkFreeSpace(x_Tmp + pixel_Tmp, y_Tmp, width, height) && count_R_flag) {
-                    count_R++;
-                } else {
-                    count_R_flag = false;
-                }
-                if (checkFreeSpace(x_Tmp - pixel_Tmp, y_Tmp, width, height) && count_L_flag) {
-                    count_L++;
-                } else {
-                    count_L_flag = false;
-                }
-                if (checkFreeSpace(x_Tmp, y_Tmp + pixel_Tmp, width, height) && count_Up_flag) {
-                    count_Up++;
-                } else {
-                    count_Up_flag = false;
-                }
-                if (checkFreeSpace(x_Tmp, y_Tmp - pixel_Tmp, width, height) && count_Down_flag) {
-                    count_Down++;
-                } else {
-                    count_Down_flag = false;
-                }
+                if (checkFreeSpace(x_Tmp + pixel_Tmp, y_Tmp, width, height) && count_R_flag) count_R++;
+                else count_R_flag = false;
+                if (checkFreeSpace(x_Tmp - pixel_Tmp, y_Tmp, width, height) && count_L_flag) count_L++;
+                else count_L_flag = false;
+                if (checkFreeSpace(x_Tmp, y_Tmp + pixel_Tmp, width, height) && count_Up_flag) count_Up++;
+                else count_Up_flag = false;
+                if (checkFreeSpace(x_Tmp, y_Tmp - pixel_Tmp, width, height) && count_Down_flag) count_Down++;
+                else count_Down_flag = false;
                 pixel_Tmp++;
             }
+            // determine the corridor mode by count_L + count_R and count_Up + count_Down
             if ((((count_L + count_R) <= CorridorPixelLength) || ((count_Up + count_Down) <= CorridorPixelLength))) {
                 if (count_L + count_R <= CorridorPixelLength) narrow_x = true;
                 if (count_Up + count_Down <= CorridorPixelLength) narrow_y = true;
                 if (!flag_start) {
+                    // record position way-point which adds before going into corridor
                     k_Start = k;
                     if (k_Start < 2) corridor_start = true;
                     flag_start = true;
@@ -199,14 +180,15 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                     count_Up_min = count_Up;
                     count_Down_min = count_Down;
                 }
+                // record position way-point which add after going out corridor
                 k_End = k;
                 if (k_End >= abs(delta_temp)) corridor_end = true;
+                // make sure the minimum count, because the following calculation is going to use these. Avoid to a becoming wide environment
                 if (count_L_min > count_L) count_L_min = count_L;
                 if (count_R_min > count_R) count_R_min = count_R;
                 if (count_Up_min > count_Up) count_Up_min = count_Up;
                 if (count_Down_min > count_Down) count_Down_min = count_Down;
                 Mode_Tmp = true;
-                //break;
             } else {
                 if (!flag_start) Mode_Tmp = false;
             }
@@ -250,7 +232,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
         }
         index_Tmp++;
     }
-    // Check every point is free space
+    // because add way-point, check every point is on the free space
     int xdi = 0, ydj = 0;
     for (int i = 0; i < Tmp_x.size(); i++) {
         if (!checkFreeSpace(Tmp_x[i] + xStart, Tmp_y[i] + yStart, width, height)) {
@@ -279,6 +261,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     float slope_shortcut;
     while (index_shortcut < Route.sizeSeg - 2 && !stop_shortcut) {
         while (!stop_shortcut && !flag_shortcut) {
+            // calculate linear formula between two points
             int delta_x_shortcut = Route.relPathPt[0][index_shortcut + i_shortcut] - Route.shortCut[0][j_shortcut];
             int delta_y_shortcut = Route.relPathPt[1][index_shortcut + i_shortcut] - Route.shortCut[1][j_shortcut];
             int C_L_shortcut, C_R_shortcut, C_Up_shortcut, C_Down_shortcut, pixel_shortcut;
@@ -296,9 +279,11 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                     x = Route.shortCut[0][j_shortcut] + xStart;
                 }
                 y = Route.shortCut[1][j_shortcut] + Sign(delta_temp_shortcut)*slope_shortcut*k + yStart;
+                // check every point on the line is on the obstacle or not
                 if (!checkFreeSpace(x, y, width, height)) obstacle_shortcut = true;
             }
             if (!obstacle_shortcut) {
+                // add a way-point before going into corridor, so it cannot be deleted
                 if (Route.relPathPt[2][index_shortcut + i_shortcut - 1] == AvoidMode_Normal) {
                     if (Route.relPathPt[2][index_shortcut + i_shortcut] == AvoidMode_Corridor) {
                         // do not do shortcut, keep the next two point
@@ -363,8 +348,6 @@ _ROUTE AstarPathFinding(int xStart, int yStart, int xFinish, int yFinish) {
     int n = map[0].size();		// horizontal size of the map (x-axis) column number
     LOGI("m: %d, n: %d", m,n);
     // Allocate dynamic 2d map[width][height] [x,y]
-    //std::vector <std::vector<int> > map;
-    //map = Table;
     LOGI("map[%d][%d]: %d", xStart, yStart, map[xStart][yStart]);
     LOGI("map[%d][%d]: %d", xFinish, yFinish, map[xFinish][yFinish]);
     map[xStart][yStart] = 0;
@@ -526,7 +509,7 @@ _ROUTE AstarPathFinding(int xStart, int yStart, int xFinish, int yFinish) {
     closed_nodes_map = NULL;
     return Route;
 }
-
+// fill data from relPathPt into shortCut
 void fillDataIntoRouteMember(int indexA, int indexB) {
     for(int i = 0; i < 3; i++) {
         Route.shortCut[i][indexA] = Route.relPathPt[i][indexB];

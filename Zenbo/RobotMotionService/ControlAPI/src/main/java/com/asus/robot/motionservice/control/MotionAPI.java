@@ -817,7 +817,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         result = mAstarPathPlanning.calculatePathFromAToB();
         if ( result>e_rtn.Initial ) {
             List<Path2D> RelSegPath = mAstarPathPlanning.getRelSegPath();
-
             // insert initial point
             int rtn_insertInitialPointSubmap = insertInitialPointSubmap(RelSegPath);
             if(rtn_insertInitialPointSubmap == 1) {
@@ -825,7 +824,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }else {
                 Log.i(TAG,  String.format("Skip insert-point procedure: %d", rtn_insertInitialPointSubmap));
             }
-
             short Volume = (short) RelSegPath.size(); // remove the (0, 0)
             Log.i(TAG, String.format("A* is calculated with volume = %d", Volume));
 

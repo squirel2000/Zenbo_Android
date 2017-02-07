@@ -133,7 +133,7 @@ public class AstarPathPlanning {
             if(result > e_rtn.Initial){
                 if ( SubmapA.ID == SubmapB.ID ) {
                     if ((Math.abs(target.x - start.x) < gridWidth) && (Math.abs(target.y - start.y) < gridWidth)) {
-                        RelSegPath.add(rotateAxes(new Path2D(target.x - start.x, target.y - start.y, target.theta - start.theta, e_AvoidMode.Normal, SessionA.ID, SubmapA.ID), start));
+                        RelSegPath.add(rotateAxes(new Path2D(target.x - start.x, target.y - start.y, target.theta, e_AvoidMode.Normal, SessionA.ID, SubmapA.ID), start));
                         result = e_rtn.Pass;
                     } else {
                         result = executeAstarAlgorithm(start, target, SubmapA, SessionA);    // (mm, mm, 0.1 deg)

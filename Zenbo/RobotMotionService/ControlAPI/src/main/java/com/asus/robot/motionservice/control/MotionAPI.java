@@ -535,7 +535,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
      */
     private String relMoveTo(short Volume, short Index, float[] target, short AvoidMode) {
         short targetPose[] = {Index, (short) (target[0] * 1000), (short) (target[1] * 1000), (short) (Math.toDegrees(target[2]) * 10), AvoidMode};
-        Log.i(TAG, String.format("Send to MCU relMoveTo(Volume, Index, iRelX, iRelY, iRelTheta, Mode) = (%d, %d, %d, %d, %d, %d)", Volume, targetPose[0], targetPose[1], targetPose[2], targetPose[3], targetPose[4]));
+        Log.i(TAG, String.format("relMoveTo(Volume, Index, iRelX, iRelY, iRelTheta, Mode) = (%d, %d, %d, %d, %d, %d)", Volume, targetPose[0], targetPose[1], targetPose[2], targetPose[3], targetPose[4]));
         return cmdBytesToHex(e_CmdID.BaseTaskData, targetPose);
     }
 
@@ -602,7 +602,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     private String ctrlBasePosition(short[] targetPose) {
-        Log.i(TAG, String.format("Send to MCU ctrlBasePosition(X, Y, Theta, Time, Mode) = (%d, %d, %d, %d, %d)", targetPose[0], targetPose[1], targetPose[2], targetPose[3], targetPose[4]));
+        Log.i(TAG, String.format("ctrlBasePosition(X, Y, Theta, Time, Mode) = (%d, %d, %d, %d, %d)", targetPose[0], targetPose[1], targetPose[2], targetPose[3], targetPose[4]));
 
         String cmdHex = cmdBytesToHex(e_CmdID.BasePosCtrl, targetPose);
         return cmdHex;
@@ -822,7 +822,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             // insert initial point
             int rtn_insertInitialPointSubmap = insertInitialPointSubmap(RelSegPath);
             if(rtn_insertInitialPointSubmap == 1) {
-                Log.i(TAG, String.format("Insert an initial point = %.3f, %.3f, %.3f", RelSegPath.get(0).x, RelSegPath.get(0).y, Math.toDegrees(RelSegPath.get(0).theta)));
+                Log.i(TAG, String.format("Insert an initial point = %.3f, %.3f, %.3f", RelSegPath.get(0).x, RelSegPath.get(0).y, RelSegPath.get(0).theta));
             }else {
                 Log.i(TAG,  String.format("Skip insert-point procedure: %d", rtn_insertInitialPointSubmap));
             }
@@ -2057,7 +2057,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     // for goFromAToBSubmap to detect which map the robot is in
     private void getRobotLocation(List<Path2D> arrayList, int index){
         int bufIndex = SensorStatus[e_Status.BaseStatus] >> 5; // The 5th~7th bits indicate the index of the buffer in MCU
-        int ExecutedIndex = index - bufIndex; // executing command index in MCU, actually ExecutedIndex will be index +1 - bufIndex - 1
+        int ExecutedIndex = index - bufIndex; // executed command index in MCU, actually ExecutedIndex will be index +1 - bufIndex - 1
         // for cv and data science(P2)
         if(ExecutedIndex > 1){
             if(arrayList.get(ExecutedIndex - 1).Mode == e_AvoidMode.Door) {
@@ -2653,24 +2653,24 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * 1. Distance of target point is shorter than 0.04 m
      * 2. Volume is 1, distance is shorter than 0.09 m, and angle is larger than 90 degree
      */
-    private float MOVE_BACKWARD_ANGLE = (float) Math.toRadians(90.0f);
+    private float MOVE_BACKWARD_ANGLE = 90.0f;
     private float MOVE_BACKWARD_DIST = 0.09f;
     private float STOP_CONDITION_DIST = 0.04f;
     private int insertInitialPointSubmap(List<Path2D> rel_seg_path) {
         if (rel_seg_path.size() > 0) {
             float dist = (float) Math.sqrt(rel_seg_path.get(0).x * rel_seg_path.get(0).x + rel_seg_path.get(0).y * rel_seg_path.get(0).y);
             if (dist >= STOP_CONDITION_DIST) {
-                float pt_angle = (float) (Math.atan2(rel_seg_path.get(0).y, rel_seg_path.get(0).x));
-                if (dist <= MOVE_BACKWARD_DIST && Math.abs(pt_angle) > MOVE_BACKWARD_ANGLE) {
+                float pt_degree = (float) (Math.atan2(rel_seg_path.get(0).y, rel_seg_path.get(0).x) * 180.0 / Math.PI);
+                if (dist <= MOVE_BACKWARD_DIST && Math.abs(pt_degree) > MOVE_BACKWARD_ANGLE) {
                     if(rel_seg_path.size() > 1) {
-                        rel_seg_path.add(0, new Path2D(0.0f, 0.0f, pt_angle, rel_seg_path.get(0).Mode, rel_seg_path.get(0).sessionID, rel_seg_path.get(0).submapID));
+                        rel_seg_path.add(0, new Path2D(0.0f, 0.0f, pt_degree * 10.0f, rel_seg_path.get(0).Mode, rel_seg_path.get(0).sessionID, rel_seg_path.get(0).submapID));
                         return 1;
                     }else {
                         // Condition 2
                         return -2;
                     }
                 }else {
-                    rel_seg_path.add(0, new Path2D(0.0f, 0.0f, pt_angle, rel_seg_path.get(0).Mode, rel_seg_path.get(0).sessionID, rel_seg_path.get(0).submapID));
+                    rel_seg_path.add(0, new Path2D(0.0f, 0.0f, pt_degree * 10.0f, rel_seg_path.get(0).Mode, rel_seg_path.get(0).sessionID, rel_seg_path.get(0).submapID));
                     return 1;
                 }
             } else {

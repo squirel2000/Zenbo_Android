@@ -75,11 +75,11 @@ bool operator<(const node & a, const node & b) {
 _ROUTE pathFind2(int initPose[], int targetPose[]) {
     // if dir==8
 #define dir 8	// number of possible directions to go at any position
-    int xStart = initPose[0] - 1, yStart = initPose[1] - 1;
-    int xFinish = targetPose[0] - 1, yFinish = targetPose[1] - 1;
+    int xStart = initPose[0], yStart = initPose[1];		// thetaStart = initPose[2];
+    int xFinish = targetPose[0], yFinish = targetPose[1];	// thetaFinish = targetPose[2];
     int dx[dir] = {1, 1, 0, -1, -1, -1, 0, 1};
     int dy[dir] = {0, 1, 1, 1, 0, -1, -1, -1};
-    int di[2*dir] = { 2, 2,2, 1, 0, -1, -2, -2, -2, -2, -2, -1,  0,  1,  2,  2 };
+    int di[2*dir] = { 2, 2 ,2, 1, 0, -1, -2, -2, -2, -2, -2, -1,  0,  1,  2,  2 };
     int dj[2*dir] = { 0, 1, 2, 2, 2,  2,  2,  1,  0, -1, -2, -2, -2, -2, -2, -1 };
 //    static std::priority_queue<node> pq[2]; // list of open (not-yet-tried) nodes
 //    static int pqi; // pq index

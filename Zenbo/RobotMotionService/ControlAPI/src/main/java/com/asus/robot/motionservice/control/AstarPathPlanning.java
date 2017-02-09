@@ -167,43 +167,6 @@ public class AstarPathPlanning {
                 }
             }
         }
-        /*
-        else if ( SubmapA.ID == SubmapB.ID ) {
-
-            if(result > e_rtn.Initial){
-                if ((Math.abs(target.x - start.x) < gridWidth) && (Math.abs(target.y - start.y) < gridWidth)) {
-                RelSegPath.add( rotateAxes(new Path2D(target.x, target.y, target.theta, e_AvoidMode.Normal, SessionA.ID, SubmapA.ID), start) );
-                    result = e_rtn.Pass;
-                } else {
-                    result = executeAstarAlgorithm(start, target, SubmapA, SessionA);    // (mm, mm, 0.1 deg)
-                    if ( result>e_rtn.Initial ) {
-                        for (int i = 0; i<LocalSegPath.size(); i++)
-                            RelSegPath.add( rotateAxes(LocalSegPath.get(i), start) );
-                    }
-                }
-            }
-        } else {    // Pass through more than 2 sub-maps
-			
-//            List<Section> arrSection = shortestPath(SessionA, SubmapA, start, SessionB, SubmapB, target);
-            RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
-            mRobotMap.loadMapCreatedBySLAMService();
-            List<Section> arrSection = PathSection2Section(mRobotMap.computePathSections(SessionA.ID, SubmapA.ID, Pose2D2Motion2DPose(start), SessionB.ID, SubmapB.ID, Pose2D2Motion2DPose(target)));
-            for(int i = 0;i < arrSection.size(); i++){
-                Log.i(TAG,String.format("CV DataStructure: StartPose: (%3.3f, %3.3f, %3.3f) and TargetPose: (%3.3f, %3.3f, %3.3f)", arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
-                        , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
-            }
-            //Modified arrSection here
-            arrSection = getCorrectedDoorOrientation(arrSection);
-            if(arrSection == null) result = e_rtn.CheckDoorLabel;
-            else {
-                for(int i = 0;i < arrSection.size(); i++){
-                    Log.i(TAG,String.format("SubmapID: %d, StartPose: %3.3f, %3.3f, %3.3f and TargetPose: %3.3f, %3.3f, %3.3f", arrSection.get(i).submap.ID, arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
-                            , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
-                }
-                result = calculateRelSegPath(arrSection);
-            }
-        }
-        */
         return result;
     }
 
@@ -404,75 +367,13 @@ public class AstarPathPlanning {
         return result;
     }
 
-    private int[][] UriToMapTable(ArrayList<Uri> UriList, SessionID mSessionID, SubmapID mSubmapID){
-        RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
-        mRobotMap.loadMapCreatedBySLAMService();
-        // calculate the start map index in specific sessionID
-        int index = 0;
-        if(mSessionID.ID > 0){
-            for(int i = 0; i < mSessionID.ID; i++){
-                index += mRobotMap.getAllSubmapIds(i).size();
-            }
-        }else{
-            index = mSubmapID.ID;
-        }
-        Log.i(TAG,String.format("UriToMapTable"));
-        Uri uri = UriList.get(index);
-        Log.i(TAG,String.format("Uri: %s", uri));
-        ParcelFileDescriptor mFileDescriptor = null;
-        try {
-            mFileDescriptor = context.getContentResolver().openFileDescriptor(uri, "r");
-        } catch (FileNotFoundException e) {
-            e.printStackTrace();
-        }
-        FileDescriptor fd = mFileDescriptor.getFileDescriptor();
-        FileInputStream mFileInputStream = new FileInputStream(fd);
-        Bitmap mBitmap;
-        mBitmap = BitmapFactory.decodeStream(mFileInputStream);
-//        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "test.png";
-//        File file = new File(FilePath);
-//        try {
-//            FileOutputStream out = new FileOutputStream(file);
-//            mBitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
-//        } catch (FileNotFoundException e) {
-//            e.printStackTrace();
-//        }
-        try {
-            mFileInputStream.close();
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-        int width = mBitmap.getWidth();
-        int height = mBitmap.getHeight();
-        int[] pixels = new int[width * height];
-        int[][] table = new int[width][height];
-        int pixelsIndex = 0;
-        mBitmap.getPixels(pixels, 0, width, 0, 0, width, height);
-        // fill bitmap raw data into array
-        for(int i = 0; i < height; i++){
-            for(int j = 0; j < width; j++){
-                String color = Integer.toHexString(pixels[pixelsIndex]);
-                if(color.equals("ffffffff")){
-                    // white
-                    table[j][i] = 0;
-                }else {
-                    // grey or black
-                    table[j][i] = 1;
-                }
-                pixelsIndex++;
-            }
-        }
-        // let origin in left-bottom
-        for (int i = 0; i < height/2; i++) {
-            for (int j = 0; j < width; j++) {
-                char value = (char) table[j][i];
-                table[j][i] = table[j][height-i-1];
-                table[j][height-i-1] = value;
-            }
-        }
-        mRobotMap.release();
-        return table;
-    }
+    /**
+     * transfer uri to bitmap
+     * @param UriList map info in uri form from sampling
+     * @param mSessionID map sessionID
+     * @param mSubmapID map submapID
+     * @return
+     */
 
     private Bitmap UriToBitmap(ArrayList<Uri> UriList, SessionID mSessionID, SubmapID mSubmapID){
         RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
@@ -506,6 +407,12 @@ public class AstarPathPlanning {
         mRobotMap.release();
         return mBitmap;
     }
+
+    /**
+     * Check color of the every pixel(white is 0, non-white is 1) and fill into 2D array
+     * @param mBitmap
+     * @return
+     */
 
     private int[][] BitmapToArray(Bitmap mBitmap){
         int width = mBitmap.getWidth();
@@ -541,10 +448,10 @@ public class AstarPathPlanning {
 
     /** check start and target point is reachable and reasonable in sub-map
      *
-     * @param mBitmapA
-     * @param start
-     * @param mBitmapB
-     * @param target
+     * @param mBitmapA map which start point in
+     * @param start start point
+     * @param mBitmapB map which target point in
+     * @param target target point
      * @return
      */
 

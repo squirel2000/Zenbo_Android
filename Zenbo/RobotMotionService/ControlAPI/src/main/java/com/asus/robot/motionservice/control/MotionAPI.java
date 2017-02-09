@@ -2534,14 +2534,16 @@ public class MotionAPI extends Thread implements SensorEventListener {
         int CmdID = e_CmdID.Vendor;
 
         try {
-            for ( byte i = 0; i < 3; i++) {     // OCP, OLP, OTP
-                if (NeckFlag) {
-                    byte[] CmdData = {0, 3, 0, 1, 2, i, 3, 0, 0, 0};    // 3 for neck
-                    directSendBridge(CmdID, CmdData.length, CmdData);
-                }
-                if (BaseFlag) {
-                    byte[] CmdData = {0, 3, 0, 1, 2, i, 12, 0, 0, 0};   // 12 for base
-                    directSendBridge(CmdID, CmdData.length, CmdData);
+            if ( mSensorInfo.SensorStatus[e_Status.CurrentFlag]>0 || mSensorInfo.SensorStatus[e_Status.TempFlag]>0 ) {      // Only execute while any OCP/OLP/OTP flag at neck or base is raised.
+                for ( byte type = 0; type < 3; type++) {                                            // type = 0 (OCP), 1 (OLP), 2 (OTP)
+                    if (NeckFlag) {
+                        byte[] CmdData = {0, 3, 0, 1, 2, type, 3, 0, 0, 0};                         // 0x03 for yaw and pitch bits (0x01 and 0x02)
+                        directSendBridge(CmdID, CmdData.length, CmdData);
+                    }
+                    if (BaseFlag) {
+                        byte[] CmdData = {0, 3, 0, 1, 2, type, 12, 0, 0, 0};                        // 0x12 for left- and right-wheel bits (0x04 and 0x08)
+                        directSendBridge(CmdID, CmdData.length, CmdData);
+                    }
                 }
             }
         }catch (RemoteException e) {

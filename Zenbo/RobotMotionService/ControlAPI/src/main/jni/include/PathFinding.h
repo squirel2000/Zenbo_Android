@@ -64,4 +64,5 @@ void release2DVector(std::vector<std::vector<int> > &InVector);
 void fillDataIntoRouteMember(int indexA, int indexB);
 bool checkFreeSpace(int x, int y, int width, int height);
 void releaseGlobal2DVector();
+float normalAngle(float angle);
 #endif //ASUSBOT_PATHFINDING_H

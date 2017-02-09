@@ -26,6 +26,7 @@
 #define CorridorPixelLength 12
 #define AvoidMode_Normal 1
 #define AvoidMode_Corridor 4
+#define _USE_MATH_DEFINES
 //#include <android/log.h>
 #define LOG_TAG  "ASUS_PATH_FINDING"
 extern std::vector< std::vector<int> > map;
@@ -534,5 +535,11 @@ bool checkFreeSpace(int x, int y, int width, int height) {
     if(map[x][y] == 0 && x < width && y < height
         && x > 0 && y > 0) return true;
     else return false;
+}
+
+float normalAngle(float angle){
+    if(angle >= 2*M_PI) angle -= 2*M_PI;
+    if(angle <= 0) angle += 2*M_PI;
+    return angle;
 }
 

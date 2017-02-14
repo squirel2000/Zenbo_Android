@@ -90,7 +90,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     LOGI("Route.sizeSeg: %d", Route.sizeSeg);
     // to avoid size is less than 2 to make path-planning null route
     if(Route.sizeSeg <= 2) {
-        for(int i = 0; i < Route.sizeSeg; i++){
+        for(int i = 0; i < Route.sizeSeg; i++) {
             Route.shortCut[0][i] = Route.relPathPt[0][i];
             Route.shortCut[1][i] = Route.relPathPt[1][i];
             Route.shortCut[2][i] = Route.relPathPt[2][i];
@@ -537,7 +537,7 @@ bool checkFreeSpace(int x, int y, int width, int height) {
     else return false;
 }
 
-float normalAngle(float angle){
+float normalAngle(float angle) {
     if(angle >= 2*M_PI) angle -= 2*M_PI;
     if(angle <= 0) angle += 2*M_PI;
     return angle;

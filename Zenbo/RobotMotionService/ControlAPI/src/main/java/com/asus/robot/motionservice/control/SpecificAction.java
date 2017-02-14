@@ -6,14 +6,16 @@ import android.util.Log;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
-import java.util.List;
+import java.util.Arrays;
 import java.util.Scanner;
+
 import com.asus.control.R;
 
 /**
  * Created on 2/3/16.
  */
 public class SpecificAction {
+    private final static String TAG = "SpecificAction";
     //  ++ Benjamin Tsai ++
     private Context context;
 
@@ -24,96 +26,63 @@ public class SpecificAction {
     public void setContext(Context context) {
         this.context = context;
     }
-    //  -- Benjamin Tsai --
-    private final static String TAG = "SpecificAction";
-    private String filePath_Neck = "/sdcard/NeckSpecificAction.txt";
-    private String filePath_Base = "/sdcard/BaseSpecificAction.txt";
-    private StringBuffer sb = new StringBuffer();
 
-    List<ArrayList<Integer>> NeckList = new ArrayList<ArrayList<Integer>>();
-    private StringBuffer neck = new StringBuffer();
-    public int[] loadNeckFile(int ItemNo){
-        NeckList.clear();
-        // Load file, SpecificAction.txt, and insert into the array
+    /**
+     * Load the specific-action file, /sdcard/NeckSpecificAction.txt or specific_action_neck, and transfer the data as integers and insert them into a 1D array
+     *
+     * @param ItemNo Number of the specific action
+     * @param Type   "Neck" or "Base"
+     * @return
+     */
+    public int[] loadSpecificFile(int ItemNo, String Type) {
+        String filePath = "/sdcard/" + Type + "SpecificAction.txt";
+
         try {
             Scanner inFile;
             try {
-                inFile = new Scanner(new File(filePath_Neck)); // point to the directory
+                inFile = new Scanner(new File(filePath)); // point to the directory
             } catch (FileNotFoundException e) {
-                inFile = new Scanner( this.getContext().getResources().openRawResource(R.raw.specific_action_neck)); // point to the default res dir file
-                Log.i(TAG, "Default NeckSpecificAction file.");
+                if (Type == "Neck")
+                    inFile = new Scanner(this.getContext().getResources().openRawResource(R.raw.specific_action_neck)); // point to the default res dir file
+                else
+                    inFile = new Scanner(this.getContext().getResources().openRawResource(R.raw.specific_action_base)); // point to the default res dir file
+                Log.i(TAG, "Load the default file: " + "specific_action_" + Type.toLowerCase() + ".txt");
             }
-            while (inFile.hasNextLine()) {    // Is there more data to process? return true if there is a line terminator in the input
-                ArrayList<Integer> aDataList = new ArrayList<>();
+
+            // Acquire the data from a specific ItemNo of line, and transfer these strings as integers
+            ArrayList<Integer> aDataList = new ArrayList<>();
+            int counter = 0;
+            while (inFile.hasNextLine()) {
                 String Line = inFile.nextLine();
-                Scanner inLine = new Scanner(Line);
-                while (inLine.hasNextInt()) {
-                    aDataList.add(inLine.nextInt());
+                if (counter == ItemNo) {
+                    Scanner inLine = new Scanner(Line);
+                    while (inLine.hasNextInt()) aDataList.add(inLine.nextInt());
+                    break;
                 }
-                NeckList.add(aDataList);
-                neck.append("\n");
+                counter++;  // Note that the index of the txt file start from "1" instead of "0".
             }
-            Log.i(TAG, String.format("Successfully load action from the Neck Specific Action file with size: %d ", NeckList.size()));
             inFile.close();
 
-            if ( ItemNo < NeckList.size() ) {
-                Log.i(TAG, String.format("NeckList.get(ItemNo).size(): %d",NeckList.get(ItemNo).size()));
-                int[] ActionArray1D = new int[NeckList.get(ItemNo).size()];
-                for(int i = 0;i<NeckList.get(ItemNo).size();i++){
-                    ActionArray1D[i] = NeckList.get(ItemNo).get(i);
-                }
+            // Assign these integers to a 1D array and return it.
+            int[] ActionArray1D = {};
+            if (counter < ItemNo) {
+                Log.i(TAG, String.format("Fail: ItemNo = %d, but the max. row is %d in specific_action_neck.txt", ItemNo, counter));
+                return ActionArray1D;
+            } else if (aDataList.isEmpty()) {
+                Log.i(TAG, String.format("No data at this line, ItemNo = %d", ItemNo));
                 return ActionArray1D;
             } else {
-                return null;        // ItemNo is out of definition.
-            }
+                ActionArray1D = new int[aDataList.size()];
+                for (int i = 0; i < aDataList.size(); i++) ActionArray1D[i] = aDataList.get(i);
 
+                Log.i(TAG, "Success: Load " + Type + String.format(" (#%d) = ", ItemNo) + Arrays.toString(ActionArray1D));
+                return ActionArray1D;
+            }
         } catch (Exception e) {
-            Log.i(TAG, "Fail to open the file, NeckSpecificAction.txt!");
+            Log.i(TAG, "Fail to open the file: " + "specific_action_" + Type.toLowerCase() + ".txt");
             e.printStackTrace();
             return null;
         }
     }
 
-    List<ArrayList<Integer>> BaseList = new ArrayList<ArrayList<Integer>>();
-    private StringBuffer base = new StringBuffer();
-    public int[] loadBaseFile(int ItemNo){
-        BaseList.clear();
-        // Load file, SpecificAction.txt, and insert into the array
-        try {
-            Scanner inFile;
-            try {
-                inFile = new Scanner(new File(filePath_Base)); // point to the directory
-            } catch (FileNotFoundException e) {
-                inFile = new Scanner( this.getContext().getResources().openRawResource(R.raw.specific_action_base)); // point to the default res dir file
-                Log.i(TAG, "Default BaseSpecificAction file.");
-            }
-            while (inFile.hasNextLine()) {    // Is there more data to process? return true if there is a line terminator in the input
-                ArrayList<Integer> aDataList = new ArrayList<>();
-                String Line = inFile.nextLine();
-                Scanner inLine = new Scanner(Line);
-                while (inLine.hasNextInt()) {
-                    aDataList.add(inLine.nextInt());
-                }
-                BaseList.add(aDataList);
-                base.append("\n");
-            }
-            Log.i(TAG, String.format("Successfully load action from the base Specific Action file with size: %d ", BaseList.size()));
-            inFile.close();
-
-            if ( ItemNo < BaseList.size() ) {
-                Log.i(TAG,String.format("BaseList.get(ItemNo).size(): %d",BaseList.get(ItemNo).size()));
-                int[] ActionArray1D = new int[BaseList.get(ItemNo).size()];
-                for(int i = 0;i<BaseList.get(ItemNo).size();i++){
-                    ActionArray1D[i] = BaseList.get(ItemNo).get(i);
-                }
-                return ActionArray1D;
-            } else {
-                return null;
-            }
-        } catch (Exception e) {
-            Log.i(TAG, "Fail to open the file, BaseSpecificAction.txt!");
-            e.printStackTrace();
-            return null;
-        }
-    }
 }

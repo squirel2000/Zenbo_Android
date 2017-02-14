@@ -630,7 +630,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
      */
     private int goFromAToB(float ixA, float iyA, float ithetaA, float ixB, float iyB, float ithetaB) throws RemoteException {
         int result = e_rtn.Initial;
-        float[] initPose = {ixA, iyA, ithetaA}, targetPose= {ixB, iyB, ithetaB};   // (m, m, rad)
+        float[] initPose = {ixA, iyA, ithetaA}, targetPose = {ixB, iyB, ithetaB};   // (m, m, rad)
         if ((Math.abs(targetPose[0] - initPose[0]) < gridWidth) && (Math.abs(targetPose[1] - initPose[1]) < gridWidth)) {
             result = relMoveToBridge(targetPose[0] - initPose[0], targetPose[1] - initPose[1], ithetaB - ithetaA, gAvoidMode);
         }
@@ -1172,7 +1172,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     cvPose3D cvRawPose3D = new cvPose3D(0, 0, 0);
-
     /**
      * Follow a user by inputting the speed commands for joints at yaw, pitch and both wheels,
      * in which the obstacle-avoidance algorithm based on APF is only relied on five ultrasonic sensors.

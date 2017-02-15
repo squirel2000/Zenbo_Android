@@ -65,4 +65,6 @@ void fillDataIntoRouteMember(int indexA, int indexB);
 bool checkFreeSpace(int x, int y, int width, int height);
 void releaseGlobal2DVector();
 float normalAngle(float angle);
+void eliminateSamePoint();
+void eliminateCorridorPoint();
 #endif //ASUSBOT_PATHFINDING_H

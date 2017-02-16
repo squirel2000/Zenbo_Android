@@ -850,16 +850,17 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }else {
                 Log.i(TAG,  String.format("Skip insert-point procedure: %d", rtn_insertInitialPointSubmap));
             }
-            Log.i(TAG, String.format("A* is calculated with volume = %d", RelSegPath.size()));
+            Log.i(TAG, String.format("After insertInitialPointSubmap volume = %d", RelSegPath.size()));
             // check and remove the command under the mcu tolerance
             for(int i = 0; i < RelSegPath.size(); i++){
                 int rtn_blockNonsenseCommand = blockNonsenseCommand(RelSegPath.get(i).x, RelSegPath.get(i).y, RelSegPath.get(i).theta);
                 if( rtn_blockNonsenseCommand == e_rtn.BlockCommand){
+                    Log.i(TAG,String.format("remove under closing local condition pose(%3.3f, %3.3f, %3.3f)", RelSegPath.get(i).x, RelSegPath.get(i).y, Math.toDegrees(RelSegPath.get(i).theta)));
                     RelSegPath.remove(i);
                 }
             }
             short Volume = (short) RelSegPath.size(); // remove the (0, 0)
-            Log.i(TAG, String.format("A* is calculated with volume = %d", Volume));
+            Log.i(TAG, String.format("After blockNonsenseCommand A* is calculated with volume = %d", Volume));
 
             if ( execute ) {   // If the flag is false, execute the motion.
                 // Check the buffer size and feed the gridPath to the system
@@ -875,7 +876,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
                         Log.i(TAG,String.format("RelSegPath index: %d", index));
                         result = checkLocomotionBuffer();
                         getRobotLocation(RelSegPath, index);
-                        Log.i(TAG, String.format("result: %d", result));
                         if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
                                 || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
                             result = recoverFromAntiDrop(result);
@@ -2098,7 +2098,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     // for goFromAToBSubmap to detect which map the robot is in
     private void getRobotLocation(List<Path2D> arrayList, int index){
         int bufIndex = SensorStatus[e_Status.BaseStatus] >> 5; // The 5th~7th bits indicate the index of the buffer in MCU
-        int ExecutedIndex = index - bufIndex; // executing command index in MCU, actually ExecutedIndex will be (index +1 - bufIndex) - 1
+        int ExecutedIndex = index - bufIndex + 1; // executing command index in MCU, actually ExecutedIndex will be (index +1 - bufIndex)
         Log.i(TAG,String.format("checkLocomotionBuffer ExecutedIndex: %d",ExecutedIndex));
         // for cv and data science(P2)
         if(ExecutedIndex > 0){

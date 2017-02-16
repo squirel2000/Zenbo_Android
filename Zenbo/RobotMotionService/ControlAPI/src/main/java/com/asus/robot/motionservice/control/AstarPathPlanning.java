@@ -156,7 +156,7 @@ public class AstarPathPlanning {
                                     , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
                         }
                         //Modified arrSection here
-                        arrSection = getCorrectedDoorOrientation(arrSection);
+                        getCorrectedDoorOrientation(arrSection);
                         for(int i = 0;i < arrSection.size(); i++){
                             Log.i(TAG,String.format("SubmapID: %d, StartPose: %3.3f, %3.3f, %3.3f and TargetPose: %3.3f, %3.3f, %3.3f", arrSection.get(i).submap.ID, arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
                                     , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
@@ -190,7 +190,7 @@ public class AstarPathPlanning {
         return arrSection;
     }
 
-    private List<Section> getCorrectedDoorOrientation(List<Section> mArrSection){
+    private void getCorrectedDoorOrientation(List<Section> mArrSection){
         int result = 0;
         int[] Start, Target;
         boolean ReviseDoorOrientation = false;
@@ -217,23 +217,30 @@ public class AstarPathPlanning {
             Log.i(TAG,String.format("getCorrectedDoorOrientation result: %d", result));
             if(!ReviseDoorOrientation && i > 0){
                 mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta + Math.PI);
+                // Normalize the angle in (-pi, pi]
+                mArrSection.get(i).start.theta = mMotionUtil.normAngle(mArrSection.get(i).start.theta, (float)(-Math.PI));
+                /*
                 if(mArrSection.get(i).start.theta > 2*Math.PI){
                     mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta - 2*Math.PI);
                 }
+                */
                 Log.i(TAG,String.format("Submap_%d_%d: StartPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).start.theta));
             }
             if(result != 1 && i < mArrSection.size()-1){
                 mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta + Math.PI);
+                // Normalize the angle in (-pi, pi]
+                mArrSection.get(i).target.theta = mMotionUtil.normAngle(mArrSection.get(i).target.theta, (float)(-Math.PI));
+                /*
                 if(mArrSection.get(i).target.theta > 2*Math.PI){
                     mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta - 2*Math.PI);
                 }
+                */
                 ReviseDoorOrientation = true;
                 Log.i(TAG,String.format("Submap_%d_%d: TargetPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).target.theta));
             }else{
                 ReviseDoorOrientation = false;
             }
         }
-        return mArrSection;
     }
 
 

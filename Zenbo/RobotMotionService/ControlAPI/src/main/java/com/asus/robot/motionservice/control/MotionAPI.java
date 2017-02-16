@@ -57,9 +57,6 @@ import java.util.concurrent.ThreadFactory;
 import java.util.List;
 import java.util.concurrent.locks.ReadWriteLock;
 
-//import java.io.BufferedReader;
-//import java.io.FileInputStream;
-//import java.io.InputStreamReader;
 /**
  * Created by Ting-Ying on 1/27/16.
  * Input data unit table:
@@ -122,9 +119,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public final static int BUMP_MSG = 1;
     public final static int BUMP_SENSOR = 2;
     public static final int sampleTime = 100;   // Sampling Time for the sensor updated rate : 20 msec
-    File dir_follow = Environment.getExternalStorageDirectory();
-    File mapFile = new File(dir_follow, "followUser.txt");
-    public BufferedWriter bufw_follow;
+
     private static final int FailMap = -4452, ResetStartPoint = 123456789, EndPointOutOfMap = 135792468, ResetEndPoint = -123456789, StartPointOutOfMap = -135792468;
 
 
@@ -159,7 +154,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
 
 	
-    // Glabal value for changing the avoidance mode by int AvoidMode = (gAvoidMode ? e_AvoidMode.Normal : e_AvoidMode.ByPass);        // Turn on the avoidance and anti-dropping mechanisms as default
+    // Global value for changing the avoidance mode by int AvoidMode = (gAvoidMode ? e_AvoidMode.Normal : e_AvoidMode.ByPass);        // Turn on the avoidance and anti-dropping mechanisms as default
     private final static int gAvoidMode = (int) e_AvoidMode.Normal;		// Only for remoteCtrlBase, basePosCtrl. For 12/21 demo, this value is set as ByPass as default; For product, this should be Normal.
     private static short gAvoidanceMode = e_AvoidMode.Normal;	// Only for relMoveTo, goFromAToB
     private final static float gridWidth = 0.05f;          		// The width of each grid in the SLAM map (50 mm)
@@ -919,6 +914,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         Log.i(TAG, String.format("goFromAToBSubmap result: %d", result));
         Log.i(TAG, String.format("goFromAToBSubmap Odometry after action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
         LogOdometryOn = false;
+        OldExecutedIndex = 0; // reset OldExecutedIndex
         return result;
     }
 
@@ -2102,9 +2098,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
     // for goFromAToBSubmap to detect which map the robot is in
     private void getRobotLocation(List<Path2D> arrayList, int index){
         int bufIndex = SensorStatus[e_Status.BaseStatus] >> 5; // The 5th~7th bits indicate the index of the buffer in MCU
-        int ExecutedIndex = index - bufIndex; // executing command index in MCU, actually ExecutedIndex will be index +1 - bufIndex - 1
+        int ExecutedIndex = index - bufIndex; // executing command index in MCU, actually ExecutedIndex will be (index +1 - bufIndex) - 1
+        Log.i(TAG,String.format("checkLocomotionBuffer ExecutedIndex: %d",ExecutedIndex));
         // for cv and data science(P2)
-        if(ExecutedIndex > 1){
+        if(ExecutedIndex > 0){
             if(arrayList.get(ExecutedIndex - 1).Mode == e_AvoidMode.Door) {
                 // To do
                 map_session = arrayList.get(ExecutedIndex).sessionID;
@@ -2117,7 +2114,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }
         }
         //for data science(P1)
-        if(ExecutedIndex < arrayList.size() - 1 && index > 4 && ExecutedIndex > 0){
+        if(ExecutedIndex < arrayList.size() - 1 && ExecutedIndex > 0){
             if(arrayList.get(ExecutedIndex).Mode == e_AvoidMode.Door){
                 // To do
                 map_session = arrayList.get(ExecutedIndex).sessionID;
@@ -2134,7 +2131,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private void getRobotLocation(List<Path2D> arrayList){
         int bufIndex = SensorStatus[e_Status.BaseStatus] >> 5; // The 5th~7th bits indicate the index of the buffer in MCU
         int Volume = arrayList.size();
-        int ExecutedIndex = Volume - bufIndex - 1;  //array index is start with 0
+        int ExecutedIndex = Volume - bufIndex;  //array index is start with 0
+        Log.i(TAG,String.format("checkLocomotionStatus ExecutedIndex: %d",ExecutedIndex));
         // for cv and data science(P2)
         if(ExecutedIndex > 0){
             if(arrayList.get(ExecutedIndex - 1).Mode == e_AvoidMode.Door){
@@ -2151,9 +2149,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }
         }
         //for data science(P1)
-        if(ExecutedIndex < Volume - 1 && ExecutedIndex > 0){
+        if(ExecutedIndex < Volume && ExecutedIndex > 0){
             if(arrayList.get(ExecutedIndex).Mode == e_AvoidMode.Door){
-                Log.i(TAG,String.format("checkLocomotionStatus: arrayList.get(%d).Mode: %d", ExecutedIndex, arrayList.get(ExecutedIndex).Mode));
                 if(OldExecutedIndex != ExecutedIndex){
                     // To do
                     map_session = arrayList.get(ExecutedIndex).sessionID;

@@ -98,10 +98,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
         Route.sizeNewSeg = Route.sizeSeg;
         return Route;
     }
-    for(int i = 0; i < Route.sizeSeg; i++) {
-        LOGI("relPathPt(%d, %d, %d)", Route.relPathPt[0][i], Route.relPathPt[1][i], Route.relPathPt[2][i]);
-    }
-
+    
     // keep distance from obstacle
     for (int i = 0; i < Route.sizeSeg; i++) {
         int x_abs = Route.relPathPt[0][i] + xStart;
@@ -443,6 +440,10 @@ _ROUTE AstarPathFinding(int xStart, int yStart, int xFinish, int yFinish) {
             Route.relPathPt[2][seg - 1] = AvoidMode_Normal;
             Route.sizeSeg = seg;
 
+            for(int i = 0; i < Route.sizeSeg; i++) {
+                LOGI("A* relPathPt(%d, %d, %d)", Route.relPathPt[0][i], Route.relPathPt[1][i], Route.relPathPt[2][i]);
+            }
+
             // Garbage collection
             delete n0;
             for (int i = 0; i < n; i++) {
@@ -550,7 +551,7 @@ bool checkFreeSpace(int x, int y, int width, int height) {
 
 float normalAngle(float angle) {
     if(angle >= 2*M_PI) angle -= 2*M_PI;
-    if(angle <= 0) angle += 2*M_PI;
+    if(angle < 0) angle += 2*M_PI;
     return angle;
 }
 

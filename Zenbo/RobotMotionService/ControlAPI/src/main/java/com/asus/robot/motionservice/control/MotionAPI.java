@@ -857,6 +857,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 if( rtn_blockNonsenseCommand == e_rtn.BlockCommand){
                     Log.i(TAG,String.format("remove under closing local condition pose(%3.3f, %3.3f, %3.3f)", RelSegPath.get(i).x, RelSegPath.get(i).y, Math.toDegrees(RelSegPath.get(i).theta)));
                     RelSegPath.remove(i);
+                    // after removing element of list, system will copy the other elements and move in order.
+                    // therefore, the index have to minus 1 to check all the element.
+                    i--;
                 }
             }
             short Volume = (short) RelSegPath.size(); // remove the (0, 0)
@@ -894,7 +897,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 // Wait for the robot finishing the least five points
                 if (result == e_rtn.Pass) {
                     result = checkLocomotionStatus(RelSegPath);
-                    if (result == e_rtn.FailObstacle) {               // Go back to re-calculate the A* path-finding algorithm
+                    if (result == e_rtn.FailObstacle) {          // Go back to re-calculate the A* path-finding algorithm
 //                            initPose[0] = AvoidTargetX + ixA;  // rel. position (mm) to gridPoint
 //                            initPose[1] = AvoidTargetY + iyA;  //
 

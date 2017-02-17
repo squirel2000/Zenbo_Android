@@ -98,7 +98,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
         Route.sizeNewSeg = Route.sizeSeg;
         return Route;
     }
-    
+
     // keep distance from obstacle
     for (int i = 0; i < Route.sizeSeg; i++) {
         int x_abs = Route.relPathPt[0][i] + xStart;

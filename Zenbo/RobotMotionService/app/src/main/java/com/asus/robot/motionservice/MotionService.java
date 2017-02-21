@@ -136,14 +136,18 @@ public class MotionService extends Service implements SensorEventListener {
 
             //Add a CallBack
             public void registerCallback(ICallBack cb) {
-                Log.i(TAG, "registerCallback() - service");
+            	
+                Log.i(TAG, "registerCallback() -- add a callback");
                 if (cb != null) mServerCallBacks.register(cb);
+                
             }
 
             //Remove a CallBack
             public void unregisterCallback(ICallBack cb) {
-                Log.i(TAG, "unregisterCallback() - service");
+            	
+                Log.i(TAG, "unregisterCallback() -- remove a callback");
                 if (cb != null) mServerCallBacks.unregister(cb);
+                
             }
 
             /**
@@ -155,10 +159,14 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int Stop(int motorNo, float stopTime) throws RemoteException {
+            	
+                Log.i(TAG, String.format("Start -- Stop(int motorNo, float stopTime) motorNo: %d stopTime: %3.5f ACFlag: %b", motorNo, stopTime, ACFlag));
                 int returnValue = mMotionAPI.StopBridge(motorNo, stopTime);
-                if (motorNo == 4) { dbLockBaseWheel();  Log.i(TAG, "Stop - dbLockBaseWheel()");  }
-                if (motorNo == -4) { dbUnlockBaseWheel(); Log.i(TAG, "Stop - dbUnlockBaseWheel()");  }
+                if (motorNo == 4) dbLockBaseWheel();
+                if (motorNo == -4) dbUnlockBaseWheel();
+                Log.i(TAG, String.format("End -- Stop(int motorNo, float stopTime) motorNo: %d stopTime: %3.5f returnValue: %d ACFlag: %b", motorNo, stopTime, returnValue, ACFlag));
                 return returnValue;
+                
             }
 
             /**
@@ -173,20 +181,22 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public int ctrlNeckJoint(float yawAngle, float yawTime, float pitchAngle, float pitchTime) {
 
+                Log.i(TAG, String.format("Start -- ctrlNeckJoint(float yawAngle, float yawTime, float pitchAngle, float pitchTime) yawAngle: %3.5f yawTime: %3.5f pitchAngle: %3.5f pitchTime: %3.5f ACFlag: %b", yawAngle, yawTime, pitchAngle, pitchTime, ACFlag)); 
+               
                 if ((yawAngle > neckCtrlYawLeftMax) || (yawAngle < neckCtrlYawRightMax))
                 {
-                    Log.i(TAG, String.format("ctrlNeckJoint FailOutOfBounds: yawAngle", yawAngle));
+                    Log.i(TAG, String.format("ctrlNeckJoint FailOutOfBounds -- yawAngle: %3.5f", yawAngle));
                     return e_rtn.FailOutOfBounds;
                 }
 
                 if ((pitchAngle > neckCtrlPitchUpMax) || (pitchAngle < neckCtrlPitchDownMax))
                 {
-                    Log.i(TAG, String.format("ctrlNeckJoint FailOutOfBounds: pitchAngle", pitchAngle));
+                    Log.i(TAG, String.format("ctrlNeckJoint FailOutOfBounds -- pitchAngle: %3.5f", pitchAngle));
                     return e_rtn.FailOutOfBounds;
                 }
 
                 float[] jointAngle = new float[]{(float) SensorData[e_Sensor.NeckYawEnc], (float) SensorData[e_Sensor.NeckPitchEnc]};
-                Log.i(TAG, String.format("ctrlNeckJoint jointAngle[0]  jointAngle[1] :  %3.5f %3.5f  ", jointAngle[0] ,jointAngle[1]));
+                Log.i(TAG, String.format("ctrlNeckJoint -- jointAngle[0]: %3.5f jointAngle[1]: %3.5f", jointAngle[0] ,jointAngle[1]));
 
                 float yawAngleRadiansDiff = yawAngle - jointAngle[0] ;
                 yawAngleRadiansDiff = Math.abs(yawAngleRadiansDiff);
@@ -195,25 +205,29 @@ public class MotionService extends Service implements SensorEventListener {
                 float neckCtrlYawSpeedUser = yawAngleRadiansDiff / yawTime,
                         neckCtrlPitchSpeedUser = pitchAngleRadiansDiff / pitchTime;
 
-                Log.i(TAG, String.format("ctrlNeckJoint: neckCtrlYawSpeedUser neckCtrlYawSpeedMax  neckCtrlYawSpeedMin : %3.5f %3.5f %3.5f ",
-                        neckCtrlYawSpeedUser, neckCtrlYawSpeedMax, neckCtrlYawSpeedMin));
+                // Log.i(TAG, String.format("ctrlNeckJoint: neckCtrlYawSpeedUser neckCtrlYawSpeedMax  neckCtrlYawSpeedMin : %3.5f %3.5f %3.5f ",
+                        // neckCtrlYawSpeedUser, neckCtrlYawSpeedMax, neckCtrlYawSpeedMin));
 
-                Log.i(TAG, String.format("ctrlNeckJoint: neckCtrlPitchSpeedUser neckCtrlPitchSpeedMax  neckCtrlPitchSpeedMin : %3.5f %3.5f %3.5f ",
-                        neckCtrlPitchSpeedUser, neckCtrlPitchSpeedMax, neckCtrlPitchSpeedMin));
+                // Log.i(TAG, String.format("ctrlNeckJoint: neckCtrlPitchSpeedUser neckCtrlPitchSpeedMax  neckCtrlPitchSpeedMin : %3.5f %3.5f %3.5f ",
+                        // neckCtrlPitchSpeedUser, neckCtrlPitchSpeedMax, neckCtrlPitchSpeedMin));
 
                 if (neckCtrlYawSpeedUser > neckCtrlYawSpeedMax)
                 {
-                    Log.i(TAG, String.format("ctrlNeckJoint FailOutOfBounds: neckCtrlYawSpeedUser", neckCtrlYawSpeedUser));
+                    Log.i(TAG, String.format("ctrlNeckJoint FailOutOfBounds -- neckCtrlYawSpeedUser: %3.5f ", neckCtrlYawSpeedUser));
                     return e_rtn.FailOutOfBounds;
                 }
 
                 if (neckCtrlPitchSpeedUser > neckCtrlPitchSpeedMax)
                 {
-                    Log.i(TAG, String.format("ctrlNeckJoint FailOutOfBounds: neckCtrlPitchSpeedUser", neckCtrlPitchSpeedUser));
+                    Log.i(TAG, String.format("ctrlNeckJoint FailOutOfBounds -- neckCtrlPitchSpeedUser: %3.5f", neckCtrlPitchSpeedUser));
                     return e_rtn.FailOutOfBounds;
                 }
 
-                return mMotionAPI.ctrlNeckJointBridge(yawAngle, yawTime, pitchAngle, pitchTime);
+                Log.i(TAG, String.format("Invoking -- mMotionAPI.ctrlNeckJointBridge(yawAngle, yawTime, pitchAngle, pitchTime) yawAngle: %3.5f yawTime: %3.5f pitchAngle: %3.5f pitchTime: %3.5f ACFlag: %b", yawAngle, yawTime, pitchAngle, pitchTime, ACFlag));   
+                int returnValue = mMotionAPI.ctrlNeckJointBridge(yawAngle, yawTime, pitchAngle, pitchTime);
+                Log.i(TAG, String.format("End -- ctrlNeckJoint(float yawAngle, float yawTime, float pitchAngle, float pitchTime) yawAngle: %3.5f yawTime: %3.5f pitchAngle: %3.5f pitchTime: %3.5f returnValue: %d ACFlag: %b", yawAngle, yawTime, pitchAngle, pitchTime, returnValue, ACFlag));   
+                return returnValue;
+                
             }
 
             /**
@@ -225,7 +239,12 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int ctrlNeckVel(float yawVel, float pitchVel) throws RemoteException {
-                return mMotionAPI.ctrlNeckVelBridge(yawVel, pitchVel);
+            	
+                Log.i(TAG, String.format("Start -- ctrlNeckVel(float yawVel, float pitchVel) yawVel:  %3.5f pitchVel: %3.5f ACFlag: %b", yawVel, pitchVel, ACFlag));
+                int returnValue =  mMotionAPI.ctrlNeckVelBridge(yawVel, pitchVel);
+                Log.i(TAG, String.format("End -- ctrlNeckVel(float yawVel, float pitchVel) yawVel:  %3.5f pitchVel: %3.5f returnValue: %d ACFlag: %b", yawVel, pitchVel, returnValue, ACFlag));
+                return returnValue;
+                
             }
 
             /**
@@ -242,16 +261,16 @@ public class MotionService extends Service implements SensorEventListener {
 
                 if (ACFlag == true)
                 {
-                    Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                   Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC -- e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
                     return e_rtn.FailBatteryPluggedAC;
                 }
 
-                Log.i(TAG, String.format("End -- remoteCtrlBase(int dir) dir: %d ACFlag: %b", dir, ACFlag));
                 int returnValue = mMotionAPI.remoteCtrlBaseBridge(dir);
                 dbLockBaseWheel();  
-                Log.i(TAG, "remoteCtrlBase - dbLockBaseWheel()");
-                Log.i(TAG, String.format("remoteCtrlBase returnValue = %d", returnValue));
+                Log.i(TAG, "remoteCtrlBase -- dbLockBaseWheel()");
+                Log.i(TAG, String.format("End -- remoteCtrlBase(int dir) dir: %d returnValue: %d ACFlag: %b", dir, returnValue, ACFlag));
                 return returnValue;
+                
             }
 
             /**
@@ -269,14 +288,16 @@ public class MotionService extends Service implements SensorEventListener {
 
                 if (ACFlag == true)
                 {
-                    Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                   Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC -- e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
                     return e_rtn.FailBatteryPluggedAC;
                 }
-                Log.i(TAG, String.format("End -- relMoveTo(float relX, float relY, float relTheta) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b", relX, relY, relTheta, ACFlag));
+                
                 int returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.Normal);
                 dbLockBaseWheel();  
-                Log.i(TAG, "relMoveTo - dbLockBaseWheel()");
+                Log.i(TAG, "relMoveTo -- dbLockBaseWheel()");
+                Log.i(TAG, String.format("End -- relMoveTo(float relX, float relY, float relTheta) relX: %3.5f relY: %3.5f relTheta: %3.5f returnValue: %d ACFlag: %b", relX, relY, relTheta, returnValue, ACFlag));
                 return returnValue;
+                
             }
 
             /**
@@ -294,15 +315,16 @@ public class MotionService extends Service implements SensorEventListener {
 
                 if (ACFlag == true)
                 {
-                    Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                   Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC -- e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
                     return e_rtn.FailBatteryPluggedAC;
                 }
 
-                Log.i(TAG, String.format("End -- relMoveToPolar(float relRho, float relAlpha, float relBeta) relRho: %3.5f relAlpha: %3.5f relBeta: %3.5f ACFlag: %b", relRho, relAlpha, relBeta, ACFlag));
                 int returnValue = mMotionAPI.relMoveToPolarBridge(relRho, relAlpha, relBeta);
                 dbLockBaseWheel();
-                Log.i(TAG, "relMoveToPolar - dbLockBaseWheel()");
+                Log.i(TAG, "relMoveToPolar -- dbLockBaseWheel()");
+                Log.i(TAG, String.format("End -- relMoveToPolar(float relRho, float relAlpha, float relBeta) relRho: %3.5f relAlpha: %3.5f relBeta: %3.5f returnValue: %d ACFlag: %b", relRho, relAlpha, relBeta, returnValue, ACFlag));
                 return returnValue;
+                
             }
 
             /**
@@ -318,22 +340,24 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int goFromAToB(float ixA,float iyA, float ithetaA, float ixB, float iyB, float ithetaB) throws RemoteException {
+            	
                 firstLaunch();
                 Log.i(TAG, String.format("Start -- goFromAToB(float ixA, float iyA, float ithetaA, float ixB, float iyB, float ithetaB)"));
-                Log.i(TAG, String.format("ixA: %3.5f iyA: %3.5f ithetaA: %3.5f ixB: %3.5f iyB: %3.5f ithetaB: %3.5f ACFlag: %b", ixA , iyA, ithetaA, ixB, iyB, ithetaB, ACFlag));
+                Log.i(TAG, String.format("Start -- ixA: %3.5f iyA: %3.5f ithetaA: %3.5f ixB: %3.5f iyB: %3.5f ithetaB: %3.5f ACFlag: %b", ixA , iyA, ithetaA, ixB, iyB, ithetaB, ACFlag));
 
                 if (ACFlag == true)
                 {
-                    Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                   Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC -- e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
                     return e_rtn.FailBatteryPluggedAC;
                 }
 
-                Log.i(TAG, String.format("End -- goFromAToB(float ixA, float iyA, float ithetaA, float ixB, float iyB, float ithetaB)"));
-                Log.i(TAG, String.format("ixA: %3.5f iyA: %3.5f ithetaA: %3.5f ixB: %3.5f iyB: %3.5f ithetaB: %3.5f ACFlag: %b", ixA , iyA, ithetaA, ixB, iyB, ithetaB, ACFlag));
                 int returnValue = mMotionAPI.goFromAToBBridge(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
                 dbLockBaseWheel();
-                Log.i(TAG, "goFromAToB - dbLockBaseWheel()");
+                Log.i(TAG, "goFromAToB -- dbLockBaseWheel()");
+                Log.i(TAG, String.format("End -- goFromAToB(float ixA, float iyA, float ithetaA, float ixB, float iyB, float ithetaB)"));
+                Log.i(TAG, String.format("End -- ixA: %3.5f iyA: %3.5f ithetaA: %3.5f ixB: %3.5f iyB: %3.5f ithetaB: %3.5f returnValue: %d ACFlag: %b", ixA , iyA, ithetaA, ixB, iyB, ithetaB, returnValue, ACFlag));
                 return returnValue;
+                
             }
 
             /**
@@ -346,7 +370,12 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int directSend(int CmdID, int CmdSize, byte[] CmdData) throws RemoteException {
-                return mMotionAPI.directSendBridge(CmdID, CmdSize, CmdData);
+            	
+                Log.i(TAG, String.format("Start --directSend(int CmdID, int CmdSize, byte[] CmdData) CmdID: %d CmdSize: %d ACFlag: %b", CmdID, CmdSize, ACFlag));
+                int returnValue = mMotionAPI.directSendBridge(CmdID, CmdSize, CmdData);
+                Log.i(TAG, String.format("End -- directSend(int CmdID, int CmdSize, byte[] CmdData) CmdID: %d CmdSize: %d returnValue: %d ACFlag: %b", CmdID, CmdSize, returnValue, ACFlag));
+                return returnValue;
+                
             }
 
             /**
@@ -367,11 +396,12 @@ public class MotionService extends Service implements SensorEventListener {
                 //   return e_rtn.FailBatteryPluggedAC;
                 //}
 
-                Log.i(TAG, String.format("End -- trackUser(float cvYawAngle, float cvPitchAngle) cvYawAngle: %3.5f cvPitchAngle: %3.5f ACFlag: %b", cvYawAngle, cvPitchAngle, ACFlag));
                 int returnValue = mMotionAPI.trackUserBridge(cvYawAngle, cvPitchAngle, ACFlag);
                 dbLockBaseWheel();
-                Log.i(TAG, "trackUser - dbLockBaseWheel()");
+                Log.i(TAG, "trackUser -- dbLockBaseWheel()");
+                Log.i(TAG, String.format("End -- trackUser(float cvYawAngle, float cvPitchAngle) cvYawAngle: %3.5f cvPitchAngle: %3.5f returnValue: %d ACFlag: %b", cvYawAngle, cvPitchAngle, returnValue, ACFlag));
                 return returnValue;
+                
             }
 
             /**
@@ -385,22 +415,22 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public int followUser(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean PersonDetectFlag) throws RemoteException {
 
-                Log.i(TAG, String.format("Start -- followUser(float cvYawAngle, float cvPitchAngle, float cvRadius)"));
-                Log.i(TAG, String.format("cvYawAngle: %3.5f cvPitchAngle: %3.5f cvRadius: %3.5f ACFlag: %b", cvYawAngle, cvPitchAngle, cvRadius, ACFlag));
+                Log.i(TAG, String.format("Start -- followUser(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean PersonDetectFlag)"));
+                Log.i(TAG, String.format("Start -- cvYawAngle: %3.5f cvPitchAngle: %3.5f cvRadius: %3.5f PersonDetectFlag: %b ACFlag: %b", cvYawAngle, cvPitchAngle, cvRadius, PersonDetectFlag, ACFlag));
 
                 if (ACFlag == true)
                 {
-                    Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                   Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC -- e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
                     return e_rtn.FailBatteryPluggedAC;
                 }
 
-                Log.i(TAG, String.format("End -- followUser(float cvYawAngle, float cvPitchAngle, float cvRadius)"));
-                Log.i(TAG, String.format("cvYawAngle: %3.5f cvPitchAngle: %3.5f cvRadius: %3.5f ACFlag: %b", cvYawAngle, cvPitchAngle, cvRadius, ACFlag));
-
                 int returnValue = mMotionAPI.followUserBridge(cvYawAngle, cvPitchAngle, cvRadius, PersonDetectFlag, ACFlag);
                 dbLockBaseWheel();
-                Log.i(TAG, "followUser - dbLockBaseWheel()");
+                Log.i(TAG, "followUser -- dbLockBaseWheel()");
+                Log.i(TAG, String.format("End -- followUser(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean PersonDetectFlag)"));
+                Log.i(TAG, String.format("End -- cvYawAngle: %3.5f cvPitchAngle: %3.5f cvRadius: %3.5f PersonDetectFlag: %b returnValue: %d ACFlag: %b", cvYawAngle, cvPitchAngle, cvRadius, PersonDetectFlag, returnValue, ACFlag)); 
                 return returnValue;
+                
             }
 
             /**
@@ -411,7 +441,12 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int controlNeckSpecificAction(int ItemNo) throws RemoteException {
-                return 0;
+            	
+                Log.i(TAG, String.format("Start -- controlNeckSpecificAction(int ItemNo) ItemNo: %d ACFlag: %b", ItemNo, ACFlag));
+                int returnValue = 0;
+                Log.i(TAG, String.format("End -- controlNeckSpecificAction(int ItemNo) ItemNo: %d returnValue: %d ACFlag: %b", ItemNo, returnValue, ACFlag));
+                return returnValue;
+                
             }
 
             /**
@@ -421,12 +456,22 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int controlBaseSpecificAction(int ItemNo) throws RemoteException {
-                return 0;
+            	
+                Log.i(TAG, String.format("Start -- controlBaseSpecificAction(int ItemNo) ItemNo: %d ACFlag: %b", ItemNo, ACFlag));
+                int returnValue = 0;
+                Log.i(TAG, String.format("End -- controlBaseSpecificAction(int ItemNo) ItemNo: %d returnValue: %d ACFlag: %b", ItemNo, returnValue, ACFlag));
+                return returnValue;
+                
             }
 
             @Override
             public int controlSpecificActionStop(boolean CanStop) throws RemoteException {
-                return mMotionAPI.controlSpecificActionStopBridge(CanStop);
+            	
+                Log.i(TAG, String.format("Start -- controlSpecificActionStop(boolean CanStop)  CanStop: %b ACFlag: %b", CanStop, ACFlag));
+                int returnValue = mMotionAPI.controlSpecificActionStopBridge(CanStop);
+                Log.i(TAG, String.format("End -- controlSpecificActionStop(boolean CanStop) CanStop: %b returnValue: %d ACFlag: %b", CanStop, returnValue, ACFlag));
+                return returnValue;
+                
             }
 
             /**
@@ -438,7 +483,12 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int TrajectoryPlanning(int Num) throws RemoteException {
-                return mMotionAPI.TrajectoryPlanningBridge(Num);
+            	
+                Log.i(TAG, String.format("Start -- TrajectoryPlanning(int Num) Num: %d ACFlag: %b", Num, ACFlag));
+                int returnValue = mMotionAPI.TrajectoryPlanningBridge(Num);
+                Log.i(TAG, String.format("End -- TrajectoryPlanning(int Num) Num: %d returnValue: %d ACFlag: %b", Num, returnValue, ACFlag));
+                return returnValue;
+                
             }
 
             /**
@@ -450,7 +500,12 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int getParameters(int CmdID, int Type) throws RemoteException {
-                return mMotionAPI.getParametersBridge(CmdID, Type);
+            	
+                Log.i(TAG, String.format("Start -- getParameters(int CmdID, int Type) CmdID: %d Type: %d ACFlag: %b", CmdID, Type, ACFlag));
+                int returnValue = mMotionAPI.getParametersBridge(CmdID, Type);
+                Log.i(TAG, String.format("End -- getParameters(int CmdID, int Type) CmdID: %d  Type: %d returnValue: %d ACFlag: %b", CmdID, Type, returnValue, ACFlag)); 
+                return returnValue;
+                
             }
 
             /**
@@ -463,7 +518,12 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int setParameters(int CmdID, float[] CmdData) throws RemoteException {
-                return  mMotionAPI.setParametersBridge(CmdID, CmdData);
+            	
+                Log.i(TAG, String.format("Start -- setParameters(int CmdID, float[] CmdData) CmdID: %d ACFlag: %b", CmdID, ACFlag));
+                int returnValue = mMotionAPI.setParametersBridge(CmdID, CmdData);
+                Log.i(TAG, String.format("End -- setParameters(int CmdID, float[] CmdData) CmdID: %d returnValue: %d ACFlag: %b", CmdID, returnValue, ACFlag));
+                return  returnValue;
+                
             }
 
             /**
@@ -475,7 +535,12 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int smoothInTask(float PosY, float PosZ, float time) throws RemoteException {
-                return mMotionAPI.smoothInTaskBridge(PosY, PosZ, time);
+            	
+                Log.i(TAG, String.format("Start -- smoothInTask(float PosY, float PosZ, float time) PosY: %3.5f PosZ: %3.5f time: %3.5f ACFlag: %b", PosY, PosZ, time, ACFlag));
+                int returnValue =  mMotionAPI.smoothInTaskBridge(PosY, PosZ, time);
+                Log.i(TAG, String.format("End -- smoothInTask(float PosY, float PosZ, float time) PosY: %3.5f PosZ: %3.5f time: %3.5f returnValue: %d ACFlag: %b", PosY, PosZ, time, returnValue, ACFlag));
+                return returnValue;
+                
             }
 
             /**
@@ -485,7 +550,12 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int dockingStart(boolean DockingFlag) throws RemoteException {
-                return mMotionAPI.dockingStartBridge(DockingFlag);
+            	
+                Log.i(TAG, String.format("Start -- dockingStart(boolean DockingFlag) DockingFlag: %b ACFlag: %b", DockingFlag, ACFlag));
+                int returnValue = mMotionAPI.dockingStartBridge(DockingFlag);
+                Log.i(TAG, String.format("End -- dockingStart(boolean DockingFlag) DockingFlag: %b returnValue: %d ACFlag: %b", DockingFlag, returnValue, ACFlag));
+                return returnValue;
+                
             }
 
             @Override
@@ -495,7 +565,7 @@ public class MotionService extends Service implements SensorEventListener {
 
                 if (ACFlag == true)
                 {
-                    Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                   Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC -- e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
                     return e_rtn.FailBatteryPluggedAC;
                 }
 
@@ -521,11 +591,13 @@ public class MotionService extends Service implements SensorEventListener {
                         return e_rtn.FailOutOfBounds;
                 }
 
-                Log.i(TAG, String.format("End -- BasePosCtrl(float X, float Y, float Theta, float Time) X: %3.5f Y: %3.5f Theta: %3.5f Time: %3.5f ACFlag: %b", X, Y, Theta, Time, ACFlag));
+                Log.i(TAG, String.format("Invoking -- mMotionAPI.basePosCtrlBridge(X, Y, Theta, Time) X: %3.5f Y: %3.5f Theta: %3.5f Time: %3.5f ACFlag: %b", X, Y, Theta, Time, ACFlag));
                 int returnValue = mMotionAPI.basePosCtrlBridge(X, Y, Theta, Time); 
                 dbLockBaseWheel(); 
-                Log.i(TAG, "BasePosCtrl - dbLockBaseWheel()");
+                Log.i(TAG, "BasePosCtrl -- dbLockBaseWheel()");
+                Log.i(TAG, String.format("End -- BasePosCtrl(float X, float Y, float Theta, float Time) X: %3.5f Y: %3.5f Theta: %3.5f Time: %3.5f returnValue: %d ACFlag: %b", X, Y, Theta, Time, returnValue, ACFlag));
                 return returnValue;
+                
             }
 
             /**
@@ -538,25 +610,40 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int setAvoidanceMode(int AvoidanceMode) throws RemoteException {
-                Log.i(TAG, String.format("setAvoidanceMode(AvoidanceMode = %d)", AvoidanceMode));
-                return mMotionAPI.setAvoidanceModeBridge(AvoidanceMode);
+            	
+                Log.i(TAG, String.format("Start -- setAvoidanceMode(int AvoidanceMode) AvoidanceMode: %d ACFlag: %b", AvoidanceMode, ACFlag));
+                int returnValue =  mMotionAPI.setAvoidanceModeBridge(AvoidanceMode);
+                Log.i(TAG, String.format("End -- setAvoidanceMode(int AvoidanceMode) AvoidanceMode: %d returnValue: %d ACFlag: %b", AvoidanceMode, returnValue, ACFlag));
+                return returnValue;
+                
             }
 
 
             @Override
             public String getVersionNO() throws RemoteException {
-                return mMotionAPI.getVersionNOBridge();
+            	
+                Log.i(TAG, String.format("Start -- getVersionNO() ACFlag: %b", ACFlag));
+                String returnValue = mMotionAPI.getVersionNOBridge();
+                Log.i(TAG, String.format("End -- getVersionNO() returnValue: %s ACFlag: %b", returnValue, ACFlag));
+                return returnValue;
+                
             }
 
             @Override
             public int resetOdometry(float X, float Y, float Theta) throws RemoteException {
+            	
+                Log.i(TAG, String.format("Start -- resetOdometry(float X, float Y, float Theta) X: %3.5f Y: %3.5f Theta: %3.5f ACFlag: %b", X, Y, Theta, ACFlag));
                 float [] CmdData = {X, Y, Theta};   // (m, m, rad)
-                return mMotionAPI.setOdometryBridge(CmdData);
+                int returnValue = mMotionAPI.setOdometryBridge(CmdData);
+                Log.i(TAG, String.format("End -- resetOdometry(float X, float Y, float Theta) X: %3.5f Y: %3.5f Theta: %3.5f returnValue: %d ACFlag: %b", X, Y, Theta, returnValue, ACFlag));
+                return returnValue;
+                
             }
 
             @Override
             public int remoteCtrlNeck(int dir) throws RemoteException {
-                Log.i(TAG, String.format("remoteCtrlNeck(dir = %d)", dir));
+            	
+                Log.i(TAG, String.format("Start -- remoteCtrlNeck(int dir) dir: %d ACFlag: %b", dir, ACFlag));
                 float stepYawVel = 0.1745f*2, stepPitchVel = 0.1745f*2;
                 yawVel = 0;
                 pitchVel = 0;
@@ -576,17 +663,25 @@ public class MotionService extends Service implements SensorEventListener {
                     default:
                         break;
                 }
-                return  mMotionAPI.ctrlNeckVelBridge(yawVel, pitchVel);
+                Log.i(TAG, String.format("Invoking -- mMotionAPI.ctrlNeckVelBridge(yawVel, pitchVel) yawVel: %3.5f pitchVel: %3.5f ACFlag: %b", yawVel, pitchVel, ACFlag));
+                int returnValue = mMotionAPI.ctrlNeckVelBridge(yawVel, pitchVel);
+                Log.i(TAG, String.format("End -- remoteCtrlNeck(int dir) dir: %d returnValue: %d ACFlag: %b", dir, returnValue, ACFlag));
+                return  returnValue;
+                
             }
 
             @Override
             public int  setBaseVelocity(float velocityMax) throws RemoteException {
-                Log.i(TAG, String.format("setBaseVelocity(%3.3f)", velocityMax));
+            	
+                Log.i(TAG, String.format("Start -- setBaseVelocity(float velocityMax) velocityMax: %3.5f ACFlag: %b", velocityMax, ACFlag));
                 float [] CmdData = new float [2];
                 CmdData[0] = velocityMax;
                 CmdData[1] = velocityMax;
                 mMotionAPI.setMotorVelocityBridge((short) 2, CmdData);
-                return mMotionAPI.setMotorVelocityBridge((short) 3, CmdData);
+                int returnValue = mMotionAPI.setMotorVelocityBridge((short) 3, CmdData);
+                Log.i(TAG, String.format("End -- setBaseVelocity(float velocityMax) velocityMax: %3.5f returnValue: %d ACFlag: %b", velocityMax, returnValue, ACFlag));
+                return returnValue;
+                
             }
 
             /**
@@ -601,7 +696,12 @@ public class MotionService extends Service implements SensorEventListener {
 
             @Override
             public int setMotorParameter(int CmdID, int MotorNo, int Type, float[] CmdData)throws RemoteException{
-                return mMotionAPI.setMotorParameterBridge(CmdID, (short)MotorNo, (short)Type, CmdData);
+            	
+                Log.i(TAG, String.format("Start -- setMotorParameter(int CmdID, int MotorNo, int Type, float[] CmdData) CmdID: %d MotorNo: %d  Type: %d ACFlag: %b", CmdID, MotorNo, Type, ACFlag));
+                int returnValue = mMotionAPI.setMotorParameterBridge(CmdID, (short)MotorNo, (short)Type, CmdData);
+                Log.i(TAG, String.format("End -- setMotorParameter(int CmdID, int MotorNo, int Type, float[] CmdData) CmdID: %d MotorNo: %d Type: %d returnValue: %d ACFlag: %b", CmdID, MotorNo, Type, returnValue, ACFlag));
+                return returnValue;
+                
             }
 
             @Override
@@ -611,50 +711,63 @@ public class MotionService extends Service implements SensorEventListener {
 
                 if (ACFlag == true)
                 {
-                    Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                   Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC -- e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
                     return e_rtn.FailBatteryPluggedAC;
                 }
 
-                Log.i(TAG, String.format("End -- MultiSegments(float[] TargetPose1DArray) ACFlag: %b", ACFlag));
-                return mMotionAPI.MultiSegmentsBridge(TargetPose1DArray);
+                int returnValue = mMotionAPI.MultiSegmentsBridge(TargetPose1DArray);
+                Log.i(TAG, String.format("End -- MultiSegments(float[] TargetPose1DArray) returnValue: %d ACFlag: %b", returnValue, ACFlag));  
+                return returnValue;
+                
             }
 
             @Override
             public int setMotorVelocityBridge(int MotorNo, float[] CmdData) throws RemoteException{
-                return mMotionAPI.setMotorVelocityBridge((short) MotorNo, CmdData);
+            	
+                Log.i(TAG, String.format("Start -- setMotorVelocityBridge(int MotorNo, float[] CmdData) MotorNo: %d ACFlag: %b", MotorNo, ACFlag));
+                int returnValue =  mMotionAPI.setMotorVelocityBridge((short) MotorNo, CmdData);
+                Log.i(TAG, String.format("End -- setMotorVelocityBridge(int MotorNo, float[] CmdData) MotorNo: %d returnValue: %d ACFlag: %b", MotorNo, returnValue, ACFlag));
+                return returnValue;
+                
             }
 
             @Override
             public int setMotorAccelerationBridge(int MotorNo, float[] CmdData) throws RemoteException{
-                return  mMotionAPI.setMotorAccelerationBridge((short) MotorNo, CmdData);
+            	
+                Log.i(TAG, String.format("Start -- setMotorAccelerationBridge(int MotorNo, float[] CmdData) MotorNo: %d ACFlag: %b", MotorNo, ACFlag));
+                int returnValue =  mMotionAPI.setMotorAccelerationBridge((short) MotorNo, CmdData);
+                Log.i(TAG, String.format("End -- setMotorAccelerationBridge(int MotorNo, float[] CmdData) MotorNo: %d returnValue: %d ACFlag: %b", MotorNo, returnValue, ACFlag));
+                return  returnValue;
             }
 
             @Override
             public int ctrlNeckJointSpeedLevel(float yawAngleRadians, float pitchAngleRadians, int speedLevel) throws RemoteException  {
 
+                Log.i(TAG, String.format("Start -- ctrlNeckJointSpeedLevel(float yawAngleRadians, float pitchAngleRadians, int speedLevel) yawAngleRadians: %3.5f pitchAngleRadians: %3.5f speedLevel: %d ACFlag: %b", yawAngleRadians, pitchAngleRadians, speedLevel, ACFlag));
+                
                 if ((yawAngleRadians > neckCtrlYawLeftMax) || (yawAngleRadians < neckCtrlYawRightMax))
                 {
-                    Log.i(TAG, String.format("ctrlNeckJoint FailOutOfBounds: yawAngleRadians", yawAngleRadians));
+                    Log.i(TAG, String.format("ctrlNeckJointSpeedLevel FailOutOfBounds -- yawAngleRadians: %3.5f", yawAngleRadians));
                     return e_rtn.FailOutOfBounds;
                 }
 
                 if ((pitchAngleRadians > neckCtrlPitchUpMax) || (pitchAngleRadians < neckCtrlPitchDownMax))
                 {
-                    Log.i(TAG, String.format("ctrlNeckJoint FailOutOfBounds: pitchAngleRadians", pitchAngleRadians));
+                    Log.i(TAG, String.format("ctrlNeckJointSpeedLevel FailOutOfBounds -- pitchAngleRadians: %3.5f", pitchAngleRadians));
                     return e_rtn.FailOutOfBounds;
                 }
 
                 JointAngle = new float[]{(float) SensorData[e_Sensor.NeckYawEnc], (float) SensorData[e_Sensor.NeckPitchEnc]};
-                Log.i(TAG, String.format("JointAngle[0]  JointAngle[1]  : %3.5f %3.5f  ", JointAngle[0] ,JointAngle[1]));
+                Log.i(TAG, String.format("ctrlNeckJointSpeedLevel -- JointAngle[0]: %3.5f JointAngle[1]: %3.5f", JointAngle[0] ,JointAngle[1]));
 
                 float yawAngleRadiansDiff = yawAngleRadians - JointAngle[0] ;
                 yawAngleRadiansDiff = Math.abs(yawAngleRadiansDiff);
                 float pitchAngleRadiansDiff = pitchAngleRadians - JointAngle[1];
                 pitchAngleRadiansDiff =  Math.abs(pitchAngleRadiansDiff);
 
-                Log.i(TAG, String.format("neckCtrlYawSpeedLevelUnit : %3.5f", neckCtrlYawSpeedLevelUnit ));
-                Log.i(TAG, String.format("yawAngleRadians pitchAngleRadians speedLevel  : %3.5f %3.5f %d ", yawAngleRadians, pitchAngleRadians, speedLevel));
-                Log.i(TAG, String.format("yawAngleRadiansDiff pitchAngleRadiansDiff speedLevel  : %3.5f %3.5f %d ", yawAngleRadiansDiff, pitchAngleRadiansDiff,speedLevel));
+                // Log.i(TAG, String.format("neckCtrlYawSpeedLevelUnit : %3.5f", neckCtrlYawSpeedLevelUnit ));
+                // Log.i(TAG, String.format("yawAngleRadians pitchAngleRadians speedLevel  : %3.5f %3.5f %d ", yawAngleRadians, pitchAngleRadians, speedLevel));
+                // Log.i(TAG, String.format("yawAngleRadiansDiff pitchAngleRadiansDiff speedLevel  : %3.5f %3.5f %d ", yawAngleRadiansDiff, pitchAngleRadiansDiff,speedLevel));
 
                 float yawTime = 0, pitchTime = 0;
                 switch (speedLevel) {
@@ -673,18 +786,22 @@ public class MotionService extends Service implements SensorEventListener {
                     default:
                         return e_rtn.FailOutOfBounds;
                 }
-                return mMotionAPI.ctrlNeckJointBridge(yawAngleRadians, yawTime, pitchAngleRadians, pitchTime);
+                Log.i(TAG, String.format("Invoking -- mMotionAPI.ctrlNeckJointBridge(yawAngleRadians, yawTime, pitchAngleRadians, pitchTime) yawAngleRadians: %3.5f yawTime: %3.5f pitchAngleRadians: %3.5f pitchTime: 3.5f ACFlag: %b", yawAngleRadians, yawTime, pitchAngleRadians, pitchTime, ACFlag));
+                int returnValue = mMotionAPI.ctrlNeckJointBridge(yawAngleRadians, yawTime, pitchAngleRadians, pitchTime);
+                Log.i(TAG, String.format("End -- ctrlNeckJointSpeedLevel(float yawAngleRadians, float pitchAngleRadians, int speedLevel) yawAngleRadians: %3.5f pitchAngleRadians: %3.5f speedLevel: %d returnValue: %d  ACFlag: %b", yawAngleRadians, pitchAngleRadians, speedLevel, returnValue, ACFlag));
+                return returnValue;
+                
             }
 
             @Override
             public int BasePosCtrlSpeedLevel(float x, float y, float thetaRadians, int speedLevel) throws RemoteException {
 
                 Log.i(TAG, String.format("Start -- BasePosCtrlSpeedLevel(float x, float y, float thetaRadians, int speedLevel)"));
-                Log.i(TAG, String.format("x: %3.5f y: %3.5f thetaRadians: %3.5f speedLevel: %d ACFlag: %b", x, y, thetaRadians, speedLevel, ACFlag));
+                Log.i(TAG, String.format("Start -- x: %3.5f y: %3.5f thetaRadians: %3.5f speedLevel: %d ACFlag: %b", x, y, thetaRadians, speedLevel, ACFlag));
 
                 if (ACFlag == true)
                 {
-                    Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                   Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC -- e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
                     return e_rtn.FailBatteryPluggedAC;
                 }
 
@@ -697,8 +814,8 @@ public class MotionService extends Service implements SensorEventListener {
 
                 float distance = (float)  Math.sqrt (((xDouble*xDouble) + (yDouble*yDouble)));
 
-                Log.i(TAG, String.format("BasePosCtrlSpeedLevel x: %3.5f  y: %3.5f thetaRadians: %3.5f speedLevel: %d ", x, y,thetaRadians, speedLevel));
-                Log.i(TAG, String.format("baseMoveSpeedLevelUnit: %3.5f ", baseMoveSpeedLevelUnit));
+                // Log.i(TAG, String.format("BasePosCtrlSpeedLevel x: %3.5f  y: %3.5f thetaRadians: %3.5f speedLevel: %d ", x, y,thetaRadians, speedLevel));
+                // Log.i(TAG, String.format("baseMoveSpeedLevelUnit: %3.5f ", baseMoveSpeedLevelUnit));
 
                 switch (speedLevel) {
                     case 1:
@@ -733,56 +850,79 @@ public class MotionService extends Service implements SensorEventListener {
                         return e_rtn.FailOutOfBounds;
                 }
 
-                Log.i(TAG, String.format("End -- BasePosCtrlSpeedLevel(float x, float y, float thetaRadians, int speedLevel)"));
-                Log.i(TAG, String.format("x: %3.5f y: %3.5f thetaRadians: %3.5f speedLevel: %d basePosCtrlTime: %3.5f ACFlag: %b", x, y, thetaRadians, speedLevel, basePosCtrlTime, ACFlag));
-                 int result = mMotionAPI.basePosCtrlBridge(x, y, thetaRadians, basePosCtrlTime);
-                 if (result == e_rtn.ExceedVelBound) {
-                     result = e_rtn.Pass; 
-                     Log.i(TAG, String.format("BasePosCtrlSpeedLevel: e_rtn.ExceedVelBound is changed as e_rtn.Pass"));  
+                 Log.i(TAG, String.format("Invoking -- mMotionAPI.basePosCtrlBridge(x, y, thetaRadians, basePosCtrlTime)"));
+                 Log.i(TAG, String.format("Invoking -- x: %3.5f y: %3.5f thetaRadians: %3.5f basePosCtrlTime: %3.5f ACFlag: %b", x, y, thetaRadians, basePosCtrlTime, ACFlag));
+                 int returnValue = mMotionAPI.basePosCtrlBridge(x, y, thetaRadians, basePosCtrlTime);
+                 if (returnValue == e_rtn.ExceedVelBound) {
+                	 returnValue = e_rtn.Pass; 
+                     Log.i(TAG, String.format("BasePosCtrlSpeedLevel -- e_rtn.ExceedVelBound is changed as e_rtn.Pass"));  
                  }
                  dbLockBaseWheel();
-                 Log.i(TAG, "BasePosCtrlSpeedLevel - dbLockBaseWheel()");
-                 return result;
+                 Log.i(TAG, "BasePosCtrlSpeedLevel -- dbLockBaseWheel()");
+                 Log.i(TAG, String.format("End -- BasePosCtrlSpeedLevel(float x, float y, float thetaRadians, int speedLevel)"));
+                 Log.i(TAG, String.format("End -- x: %3.5f y: %3.5f thetaRadians: %3.5f speedLevel: %d basePosCtrlTime: %3.5f returnValue: %d ACFlag: %b", x, y, thetaRadians, speedLevel, basePosCtrlTime, returnValue, ACFlag));
+                 return returnValue;
+                 
             }
 
             @Override
             public int performPredefinedAction(int ItemNo) throws RemoteException {
-                Log.i(TAG, String.format("performPredefinedAction(int ItemNo): ItemNo = %d ACFlag = %b", ItemNo, ACFlag));
+            	
+                Log.i(TAG, String.format("Start -- performPredefinedAction(int ItemNo) ItemNo: %d ACFlag: %b", ItemNo, ACFlag));
                 int returnValue = mMotionAPI.controlSpecificActionBridge(ItemNo, ACFlag);
                 dbLockBaseWheel();
-                Log.i(TAG, "performPredefinedAction - dbLockBaseWheel()");
+                Log.i(TAG, "performPredefinedAction -- dbLockBaseWheel()");
+                Log.i(TAG, String.format("End -- performPredefinedAction(int ItemNo) ItemNo: %d  returnValue: %d ACFlag: %b", ItemNo, returnValue, ACFlag));  
                 return returnValue;
+                
             }
 
             @Override
             public int adjustLoopPredefinedActionTempo(float tempo) throws RemoteException {
-                return mMotionAPI.adjustTempoBridge(tempo);
+            	
+                Log.i(TAG, String.format("Start -- adjustLoopPredefinedActionTempo(float tempo) tempo: %3.5f ACFlag: %b", tempo, ACFlag));
+                int returnValue = mMotionAPI.adjustTempoBridge(tempo);
+                Log.i(TAG, String.format("End -- adjustLoopPredefinedActionTempo(float tempo) tempo: %3.5f returnValue: %d ACFlag: %b", tempo, returnValue, ACFlag));
+                return returnValue;
+                
             }
 
             @Override
             public int performChargingDockOperation(int Mode) throws RemoteException {
-                Log.i(TAG, String.format("performChargingDockOperation(int Mode): Mode = %d", Mode));
-                return mMotionAPI.goBackAwayStationBridge(Mode);
+            	
+                Log.i(TAG, String.format("Start -- performChargingDockOperation(int Mode) Mode: %d ACFlag: %b", Mode, ACFlag));
+                int returnValue = mMotionAPI.goBackAwayStationBridge(Mode);
+                Log.i(TAG, String.format("End -- performChargingDockOperation(int Mode) Mode: %d returnValue: %d ACFlag: %b", Mode, returnValue, ACFlag));
+                return returnValue;
+                
             }
 
             @Override
             public int absMoveTo(float absX, float absY, float absTheta, float Time) throws RemoteException {
-                Log.i(TAG, String.format("absMoveTo(float absX, float absY, float absTheta, float Time): %3.5f %3.5f %3.5f %3.5f", absX, absY, absTheta, Time));
+            	
+                Log.i(TAG, String.format("Start -- absMoveTo(float absX, float absY, float absTheta, float Time) absX: %3.5f absY: %3.5f absTheta: %3.5f Time: %3.5f ACFlag: %b", absX, absY, absTheta, Time, ACFlag));
+                
                 if (ACFlag == true)
                 {
-                   Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                   Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC -- e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
                    return e_rtn.FailBatteryPluggedAC;
                 }
+                
                 int returnValue = mMotionAPI.absMoveToBridge(absX, absY, absTheta,Time);
                 dbLockBaseWheel();
-                Log.i(TAG, "absMoveTo - dbLockBaseWheel()");
+                Log.i(TAG, "absMoveTo -- dbLockBaseWheel()");
+                Log.i(TAG, String.format("End -- absMoveTo(float absX, float absY, float absTheta, float Time) absX: %3.5f absY: %3.5f absTheta: %3.5f Time: %3.5f returnValue: %d ACFlag: %b", absX, absY, absTheta, Time, returnValue, ACFlag));
                 return returnValue;
+                
             }
 
             @Override
             public void enableAntiDropping(byte DropIRNo, boolean mode) throws RemoteException {
-                Log.i(TAG, String.format("enableAntiDropping(byte DropIRNo, boolean mode): %d %b", DropIRNo, mode));
+            	
+                Log.i(TAG, String.format("Start -- enableAntiDropping(byte DropIRNo, boolean mode) DropIRNo: %d mode: %b ACFlag: %b", DropIRNo, mode, ACFlag));
                 mMotionAPI.enableAntiDropping(DropIRNo, mode);
+                Log.i(TAG, String.format("End -- enableAntiDropping(byte DropIRNo, boolean mode) DropIRNo: %d mode: %b ACFlag: %b", DropIRNo, mode, ACFlag));
+                
             }
 
             /**
@@ -797,24 +937,24 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public int relMoveToObstacleReturn(float relX, float relY, float relTheta, float[] doneOdometryData) throws RemoteException {
                
-                Log.i(TAG, String.format("Start -- relMoveToObstacleReturn(float relX, float relY, float relTheta...) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b ", relX, relY, relTheta, ACFlag));
+                Log.i(TAG, String.format("Start -- relMoveToObstacleReturn(float relX, float relY, float relTheta, float[] doneOdometryData) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b ", relX, relY, relTheta, ACFlag));
+                
                 startOdometryData[0] = SensorData[e_Sensor.Odometry_X];
                 startOdometryData[1] = SensorData[e_Sensor.Odometry_Y];
                 startOdometryData[2] = SensorData[e_Sensor.Odometry_Theta];
 
-                Log.i(TAG, String.format("Start -- relMoveToObstacleReturn Odometry_X: %3.5f Odometry_Y: %3.5f Odometry_Theta: %3.5f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
+                Log.i(TAG, String.format("Start -- Odometry_X: %3.5f Odometry_Y: %3.5f Odometry_Theta: %3.5f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
 
                 if (ACFlag == true)
                 {
-                    Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                   Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC -- e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
                     return e_rtn.FailBatteryPluggedAC;
                 }
 
-                Log.i(TAG, String.format("End -- relMoveToObstacleReturn(float relX, float relY, float relTheta...) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b", relX, relY, relTheta, ACFlag));
                 int returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.Normal);
                 if (returnValue != e_rtn.Pass)
                 {
-                    Log.i(TAG, String.format("Present -- relMoveToObstacleReturn Odometry_X: %3.5f Odometry_Y: %3.5f Odometry_Theta: %3.5f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
+                   Log.i(TAG, String.format("Present -- Odometry_X: %3.5f Odometry_Y: %3.5f Odometry_Theta: %3.5f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
 
                     presentOdometryData[0] = SensorData[e_Sensor.Odometry_X];
                     presentOdometryData[1] = SensorData[e_Sensor.Odometry_Y];
@@ -840,9 +980,12 @@ public class MotionService extends Service implements SensorEventListener {
                     Log.i(TAG, String.format("return e_rtn.Pass -- relMoveToObstacleReturn doneOdometryData[0]: %3.5f doneOdometryData[1]: %3.5f doneOdometryData[2]: %3.5f ", doneOdometryData[0], doneOdometryData[1], Math.toDegrees(doneOdometryData[2])));
 
                 }
+                
                 dbLockBaseWheel();
-                Log.i(TAG, "relMoveToObstacleReturn - dbLockBaseWheel()");  
+                Log.i(TAG, "relMoveToObstacleReturn -- dbLockBaseWheel()");
+                Log.i(TAG, String.format("End -- relMoveToObstacleReturn(float relX, float relY, float relTheta, float[] doneOdometryData) relX: %3.5f relY: %3.5f relTheta: %3.5f returnValue: %d  ACFlag: %b", relX, relY, relTheta, returnValue, ACFlag));
                 return returnValue;
+                
             }
 
             /**
@@ -862,14 +1005,20 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
+            	
+                Log.i(TAG, String.format("Start -- goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB)"));
+                Log.i(TAG, String.format("Start -- SessionA: %d SubmapA: %d ixA: %3.5f iyA: %3.5f ithetaA: %3.5f SessionB: %d SubmapB: %d ixB: %3.5f iyB: %3.5f ithetaB: %3.5f ACFlag: %b", SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB, ACFlag)); 
 //                firstLaunch();
                 dbLockBaseWheel();
-                Log.i(TAG,String.format("goFromAToBSubmap"));
+	            Log.i(TAG,String.format("goFromAToBSubmap -- before requestMapPermission"));
                 requestMapPermission();
-                Log.i(TAG,String.format("after requestMapPermission"));
-                int result = mMotionAPI.goFromAToBSubmapBridge(SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB);
-                Log.i(TAG, "goFromAToBSubmap - dbLockBaseWheel()");
-                return result;
+                Log.i(TAG,String.format("goFromAToBSubmap -- after requestMapPermission"));
+                int returnValue = mMotionAPI.goFromAToBSubmapBridge(SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB);
+                Log.i(TAG, "goFromAToBSubmap -- dbLockBaseWheel()");
+                Log.i(TAG, String.format("End -- goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB)"));
+                Log.i(TAG, String.format("End -- SessionA: %d SubmapA: %d ixA: %3.5f iyA: %3.5f ithetaA: %3.5f SessionB: %d SubmapB: %d ixB: %3.5f iyB: %3.5f ithetaB: %3.5f ACFlag: %b", SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB, ACFlag));
+                return returnValue;
+                
             }
 
             /**
@@ -882,10 +1031,14 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int ctrlBaseVel(float vx, float wz, float time) throws RemoteException {
+            	
+                Log.i(TAG, String.format("Start -- ctrlBaseVel(float vx, float wz, float time) vx: %3.5f wz: %3.5f time: %3.5f ACFlag: %b", vx, wz, time, ACFlag));			
                 int returnValue = mMotionAPI.ctrlBaseVelBridge(vx, wz, time);
                 dbLockBaseWheel();
-                Log.i(TAG, "ctrlBaseVel - dbLockBaseWheel()");
+                Log.i(TAG, "ctrlBaseVel -- dbLockBaseWheel()");
+                Log.i(TAG, String.format("End -- ctrlBaseVel(float vx, float wz, float time) vx: %3.5f wz: %3.5f time: %3.5f returnValue: %d ACFlag: %b", vx, wz, time, returnValue, ACFlag)); 	
                 return returnValue;
+                
             }
 
             /**
@@ -898,16 +1051,18 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public int remoteCtrlBaseWithoutAvoidance(int dir) throws RemoteException {
 
-                Log.i(TAG, String.format("Start -- remoteCtrlBaseWithoutAvoidance")); 
+            	 Log.i(TAG, String.format("Start -- remoteCtrlBaseWithoutAvoidance(int dir) dir: %d ACFlag: %b", dir, ACFlag));
+            	 
                 if (ACFlag == true)
                 {
-                   Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                    Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC -- e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
                    return e_rtn.FailBatteryPluggedAC;
                 } 
+                 			
                 int returnValue = mMotionAPI.remoteCtrlBaseBridge(dir, e_AvoidMode.ByPass);
-                Log.i(TAG, String.format("End -- remoteCtrlBaseWithoutAvoidance"));
                 dbLockBaseWheel();
-                Log.i(TAG, "remoteCtrlBaseWithoutAvoidance - dbLockBaseWheel()");
+                 Log.i(TAG, "remoteCtrlBaseWithoutAvoidance -- dbLockBaseWheel()");
+                 Log.i(TAG, String.format("End -- remoteCtrlBaseWithoutAvoidance(int dir) dir: %d returnValue: %d ACFlag: %b", dir, returnValue, ACFlag)); 
                 return returnValue;
 
             }
@@ -926,14 +1081,14 @@ public class MotionService extends Service implements SensorEventListener {
                 Log.i(TAG, String.format("Start -- relMoveToWithoutAvoidance(float relX, float relY, float relTheta) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b ", relX, relY, relTheta, ACFlag));
 
                 if (ACFlag == true) {
-                         Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                         Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC -- e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
                          return e_rtn.FailBatteryPluggedAC;
                 }
                
                 int returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.ByPass);
-                Log.i(TAG, String.format("End -- relMoveToWithoutAvoidance(float relX, float relY, float relTheta) relX: %3.5f relY: %3.5f relTheta: %3.5f ACFlag: %b", relX, relY, relTheta, ACFlag));
                 dbLockBaseWheel();
-                Log.i(TAG, "relMoveToWithoutAvoidance - dbLockBaseWheel()");
+                Log.i(TAG, "relMoveToWithoutAvoidance -- dbLockBaseWheel()");
+                Log.i(TAG, String.format("End -- relMoveToWithoutAvoidance(float relX, float relY, float relTheta) relX: %3.5f relY: %3.5f relTheta: %3.5f returnValue: %d ACFlag: %b", relX, relY, relTheta, returnValue, ACFlag)); 
                 return returnValue;
 
             }
@@ -953,7 +1108,7 @@ public class MotionService extends Service implements SensorEventListener {
                 Log.i(TAG, String.format("Start -- BasePosCtrlWithoutAvoidance(float X, float Y, float Theta, float Time) X: %3.5f Y: %3.5f Theta: %3.5f Time: %3.5f ACFlag: %b", X, Y, Theta, Time, ACFlag));
 
                 if (ACFlag == true) {
-                         Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                         Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC -- e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
                          return e_rtn.FailBatteryPluggedAC;
                 }
 
@@ -977,10 +1132,11 @@ public class MotionService extends Service implements SensorEventListener {
                          return e_rtn.FailOutOfBounds;
                 }
 
+                Log.i(TAG, String.format("Invoking -- mMotionAPI.basePosCtrlBridge(X, Y, Theta, Time, e_AvoidMode.ByPass) X: %3.5f Y: %3.5f Theta: %3.5f Time: %3.5f ACFlag: %b", X, Y, Theta, Time, ACFlag));  				
                 int returnValue = mMotionAPI.basePosCtrlBridge(X, Y, Theta, Time, e_AvoidMode.ByPass);
-                Log.i(TAG, String.format("End -- BasePosCtrlWithoutAvoidance(float X, float Y, float Theta, float Time) X: %3.5f Y: %3.5f Theta: %3.5f Time: %3.5f ACFlag: %b", X, Y, Theta, Time, ACFlag));
                 dbLockBaseWheel();
-                Log.i(TAG, "BasePosCtrlWithoutAvoidance - dbLockBaseWheel()");
+                Log.i(TAG, "BasePosCtrlWithoutAvoidance -- dbLockBaseWheel()");
+                Log.i(TAG, String.format("End -- BasePosCtrlWithoutAvoidance(float X, float Y, float Theta, float Time) X: %3.5f Y: %3.5f Theta: %3.5f Time: %3.5f returnValue: %d ACFlag: %b", X, Y, Theta, Time, returnValue, ACFlag));   
                 return returnValue;
 
             }
@@ -998,10 +1154,10 @@ public class MotionService extends Service implements SensorEventListener {
             public int BasePosCtrlSpeedLevelWithoutAvoidance(float x, float y, float thetaRadians, int speedLevel) throws RemoteException {
 
                 Log.i(TAG, String.format("Start -- BasePosCtrlSpeedLevelWithoutAvoidance(float x, float y, float thetaRadians, int speedLevel)"));
-                Log.i(TAG, String.format("x: %3.5f y: %3.5f thetaRadians: %3.5f speedLevel: %d ACFlag: %b", x, y, thetaRadians, speedLevel, ACFlag));
+                Log.i(TAG, String.format("Start -- x: %3.5f y: %3.5f thetaRadians: %3.5f speedLevel: %d ACFlag: %b", x, y, thetaRadians, speedLevel, ACFlag));
 
                 if (ACFlag == true){
-                       Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                       Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC -- e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
                        return e_rtn.FailBatteryPluggedAC;
                 }
 
@@ -1014,8 +1170,8 @@ public class MotionService extends Service implements SensorEventListener {
 
                 float distance = (float)  Math.sqrt (((xDouble*xDouble) + (yDouble*yDouble)));
 
-                Log.i(TAG, String.format("BasePosCtrlSpeedLevelWithoutAvoidance x: %3.5f  y: %3.5f thetaRadians: %3.5f speedLevel: %d ", x, y,thetaRadians, speedLevel));
-                Log.i(TAG, String.format("baseMoveSpeedLevelUnit: %3.5f ", baseMoveSpeedLevelUnit));
+                // Log.i(TAG, String.format("BasePosCtrlSpeedLevelWithoutAvoidance x: %3.5f  y: %3.5f thetaRadians: %3.5f speedLevel: %d ", x, y,thetaRadians, speedLevel));
+                // Log.i(TAG, String.format("baseMoveSpeedLevelUnit: %3.5f ", baseMoveSpeedLevelUnit));
 
                 switch (speedLevel) {
                        case 1:
@@ -1050,15 +1206,18 @@ public class MotionService extends Service implements SensorEventListener {
                              return e_rtn.FailOutOfBounds;
                 }
 
-                Log.i(TAG, String.format("x: %3.5f y: %3.5f thetaRadians: %3.5f speedLevel: %d basePosCtrlTime: %3.5f ACFlag: %b", x, y, thetaRadians, speedLevel, basePosCtrlTime, ACFlag));
+                Log.i(TAG, String.format("Invoking -- mMotionAPI.basePosCtrlBridge(x, y, thetaRadians, basePosCtrlTime, e_AvoidMode.ByPass)"));
+                Log.i(TAG, String.format("Invoking -- x: %3.5f y: %3.5f thetaRadians: %3.5f basePosCtrlTime: %3.5f ACFlag: %b", x, y, thetaRadians, basePosCtrlTime, ACFlag));
+                
                 int returnValue = mMotionAPI.basePosCtrlBridge(x, y, thetaRadians, basePosCtrlTime, e_AvoidMode.ByPass);
                 if (returnValue == e_rtn.ExceedVelBound) {
                            returnValue = e_rtn.Pass;
-                           Log.i(TAG, String.format("BasePosCtrlSpeedLevelWithoutAvoidance: e_rtn.ExceedVelBound is changed as e_rtn.Pass"));
+                           Log.i(TAG, String.format("BasePosCtrlSpeedLevelWithoutAvoidance -- e_rtn.ExceedVelBound is changed as e_rtn.Pass"));
                 }
-                Log.i(TAG, String.format("End -- BasePosCtrlSpeedLevelWithoutAvoidance(float x, float y, float thetaRadians, int speedLevel)"));
                 dbLockBaseWheel();
-                Log.i(TAG, "BasePosCtrlSpeedLevelWithoutAvoidance - dbLockBaseWheel()");
+                Log.i(TAG, "BasePosCtrlSpeedLevelWithoutAvoidance -- dbLockBaseWheel()");
+                Log.i(TAG, String.format("End -- BasePosCtrlSpeedLevelWithoutAvoidance(float x, float y, float thetaRadians, int speedLevel)"));
+                Log.i(TAG, String.format("End -- x: %3.5f y: %3.5f thetaRadians: %3.5f speedLevel: %d returnValue: %d ACFlag: %b", x, y, thetaRadians, speedLevel, returnValue, ACFlag));
                 return returnValue;
 
 		}
@@ -1075,7 +1234,7 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public int relMoveToObstacleReturnWithoutAvoidance(float relX, float relY, float relTheta, float[] doneOdometryData) throws RemoteException {
 
-                Log.i(TAG, String.format("relMoveToObstacleReturnWithoutAvoidance is now not implemented"));
+                Log.i(TAG, String.format("relMoveToObstacleReturnWithoutAvoidance -- it is now not implemented"));
                 return e_rtn.FailOutOfBounds;
 
             }
@@ -1091,11 +1250,11 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public int ctrlBaseVelWithoutAvoidance(float vx, float wz, float time) throws RemoteException {
 
-                Log.i(TAG, String.format("Start -- ctrlBaseVelWithoutAvoidance"));
+                Log.i(TAG, String.format("Start -- ctrlBaseVelWithoutAvoidance(float vx, float wz, float time) vx: %3.5f wz: %3.5f time: %3.5f ACFlag: %b", vx, wz, time, ACFlag));
                 int returnValue = mMotionAPI.ctrlBaseVelBridge(vx, wz, time, e_AvoidMode.ByPass);
-                Log.i(TAG, String.format("End -- ctrlBaseVelWithoutAvoidance"));
                 dbLockBaseWheel();
-                Log.i(TAG, "ctrlBaseVelWithoutAvoidance - dbLockBaseWheel()");
+                Log.i(TAG, "ctrlBaseVelWithoutAvoidance -- dbLockBaseWheel()");
+                Log.i(TAG, String.format("End -- ctrlBaseVelWithoutAvoidance(float vx, float wz, float time) vx: %3.5f wz: %3.5f time: %3.5f returnValue: %d ACFlag: %b", vx, wz, time, returnValue, ACFlag));
                 return returnValue;
 
             }
@@ -1108,6 +1267,7 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public boolean getBaseWheelLockStatus() throws RemoteException {
              
+                Log.i(TAG, String.format("Start -- getBaseWheelLockStatus()"));
                 int[] sensorStatus = mMotionAPI.getSensorStatus();
 
                 if ((sensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_R) > 0) {
@@ -1123,22 +1283,22 @@ public class MotionService extends Service implements SensorEventListener {
                 boolean returnValue = false;
 
                 String baseWheelStatus = cursor.getString(1);
-                Log.i(TAG, String.format("getBaseWheelLockStatus() value: %s", baseWheelStatus));
-
+                Log.i(TAG, String.format("getBaseWheelLockStatus() -- baseWheelStatus: %s", baseWheelStatus));
                 if (baseWheelStatus.equals("lock"))
                 {
                     returnValue = true;
-                    Log.d(TAG, "getBaseWheelLockStatus() lock");
+                    Log.d(TAG, "getBaseWheelLockStatus() -- lock");
                 }
                 else if (baseWheelStatus.equals("unlock"))
                 {
                     returnValue = false; 
-                    Log.d(TAG, "getBaseWheelLockStatus() unlock");
+                    Log.d(TAG, "getBaseWheelLockStatus() -- unlock");
                 } else {
-                    Log.d(TAG, "getBaseWheelLockStatus() nothing");
+                    Log.d(TAG, "getBaseWheelLockStatus() -- nothing");
                 }
 
                 cursor.close();
+                Log.i(TAG, String.format("End -- getBaseWheelLockStatus()"));
                 return returnValue;             
             }
  
@@ -1151,9 +1311,9 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public int createDummyCoordinate(boolean DummyCoordinate) throws RemoteException {
 
-                Log.i(TAG, String.format("Start -- createDummyCoordinate"));
+            	Log.i(TAG, String.format("Start -- createDummyCoordinate(boolean DummyCoordinate) DummyCoordinate: %b ACFlag: %b", DummyCoordinate, ACFlag));
                 int returnValue = mMotionAPI.createDummyCoordinateBridge(DummyCoordinate);
-                Log.i(TAG, String.format("End -- createDummyCoordinate"));
+                Log.i(TAG, String.format("End -- createDummyCoordinate(boolean DummyCoordinate) DummyCoordinate: %b returnValue: %d ACFlag: %b", DummyCoordinate, returnValue, ACFlag));
                 return returnValue;
  
             } 
@@ -1170,20 +1330,21 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public int absMoveToWithoutAvoidance(float absX, float absY, float absTheta, float Time) throws RemoteException {
 
-                Log.i(TAG, String.format("Start -- absMoveToWithoutAvoidance"));
+                Log.i(TAG, String.format("Start -- absMoveToWithoutAvoidance(float absX, float absY, float absTheta, float Time) absX: %3.5f absY: %3.5f absTheta: 3.5f Time: 3.5f ACFlag: %b", absX, absY, absTheta, Time, ACFlag));
+
                 if (ACFlag == true)
                 {
-                   Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
+                   Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC -- e_rtn.FailBatteryPluggedAC: %d", e_rtn.FailBatteryPluggedAC));
                    return e_rtn.FailBatteryPluggedAC;
                 }
+
                 int returnValue = mMotionAPI.absMoveToBridge(absX, absY, absTheta, Time, e_AvoidMode.ByPass);
-                Log.i(TAG, String.format("End -- absMoveToWithoutAvoidance"));
                 dbLockBaseWheel();
-                Log.i(TAG, "absMoveToWithoutAvoidance - dbLockBaseWheel()");
+                Log.i(TAG, "absMoveToWithoutAvoidance -- dbLockBaseWheel()");
+                Log.i(TAG, String.format("End -- absMoveToWithoutAvoidance(float absX, float absY, float absTheta, float Time) absX: %3.5f absY: %3.5f absTheta: 3.5f Time: 3.5f ACFlag: %b", absX, absY, absTheta, Time, ACFlag));
                 return returnValue;
 
             }
-
 
             /**
              * Initialize / reset the user-following API, in which the SafetyFlag is clear, AvoidMode is set as normal mode, and protection flags are clear.
@@ -1193,9 +1354,12 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public int initFollowUser() throws RemoteException {
 
-                return mMotionAPI.initFollowUserBridge();
-            }
+            	Log.i(TAG, String.format("Start -- initFollowUser() ACFlag: %b", ACFlag));
+                int returnValue = mMotionAPI.initFollowUserBridge();
+                Log.i(TAG, String.format("End -- initFollowUser() ACFlag: %b", ACFlag));
+                return returnValue;
 
+            }
         };
     }
 

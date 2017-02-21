@@ -10,6 +10,8 @@ public class e_rtn {
 
     //  sendCommand
     public static final int FailSendCmdData = -1;
+    public static final int BlockCommand = -2;
+    public static final int FailOverflow = -3;
 
     // relMoveTo
     public static final int FailSendCmdSize = -6;

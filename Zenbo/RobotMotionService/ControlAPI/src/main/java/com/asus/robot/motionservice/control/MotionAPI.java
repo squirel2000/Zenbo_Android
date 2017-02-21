@@ -57,9 +57,6 @@ import java.util.concurrent.ThreadFactory;
 import java.util.List;
 import java.util.concurrent.locks.ReadWriteLock;
 
-//import java.io.BufferedReader;
-//import java.io.FileInputStream;
-//import java.io.InputStreamReader;
 /**
  * Created by Ting-Ying on 1/27/16.
  * Input data unit table:
@@ -122,9 +119,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public final static int BUMP_MSG = 1;
     public final static int BUMP_SENSOR = 2;
     public static final int sampleTime = 100;   // Sampling Time for the sensor updated rate : 20 msec
-    File dir_follow = Environment.getExternalStorageDirectory();
-    File mapFile = new File(dir_follow, "followUser.txt");
-    public BufferedWriter bufw_follow;
+
     private static final int FailMap = -4452, ResetStartPoint = 123456789, EndPointOutOfMap = 135792468, ResetEndPoint = -123456789, StartPointOutOfMap = -135792468;
 
 
@@ -159,14 +154,14 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
 
 	
-    // Glabal value for changing the avoidance mode by int AvoidMode = (gAvoidMode ? e_AvoidMode.Normal : e_AvoidMode.ByPass);        // Turn on the avoidance and anti-dropping mechanisms as default
+    // Global value for changing the avoidance mode by int AvoidMode = (gAvoidMode ? e_AvoidMode.Normal : e_AvoidMode.ByPass);        // Turn on the avoidance and anti-dropping mechanisms as default
     private final static int gAvoidMode = (int) e_AvoidMode.Normal;		// Only for remoteCtrlBase, basePosCtrl. For 12/21 demo, this value is set as ByPass as default; For product, this should be Normal.
     private static short gAvoidanceMode = e_AvoidMode.Normal;	// Only for relMoveTo, goFromAToB
     private final static float gridWidth = 0.05f;          		// The width of each grid in the SLAM map (50 mm)
     private final static int time_Sleep = 100;          		// Thread.sleep(time_sleep) = 100 msec
     //    private final static int timeout_BaseCtrl = 600;    // cycles  = 200*100 msec = 20 sec
     private final static int timeout_NeckCtrl = 400;
-
+    private final static int MCU_unit_M = 1000, MCU_unit_Deg = 10;
     private static boolean docking_StatusBusy = true;
     private static int LogCount;
     // Specific Action
@@ -495,34 +490,43 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return >0 Pass; <0 Fail
      */
     public int relMoveToBridge(float relX, float relY, float relTheta, int AvoidMode) throws RemoteException {
+        Log.i(TAG, String.format("relMoveToBridge Odometry before action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
         int result = e_rtn.Initial;
         short Volume = 1, Index = 0;
         // RobotAvoidanceManager, enable vision-based obstacle detection
         if(AvoidMode > e_AvoidMode.ByPass)  cvRequest = true;
         // clear over current, temperature, and load flag
         clearWheelProtectionFlag();
-        float[] targetPose = {relX, relY, relTheta};
-        Log.i(TAG, String.format("relMoveToBridge Odometry before action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
-        if (sendCommand(MoveToSize(Volume)) > 0) {
-            if (sendCommand(relMoveTo(Volume, Index, targetPose, (short)AvoidMode)) > 0) {
-                result = checkLocomotionStatus();
-                if (result == e_rtn.FailObstacle) {
-                    // Not declare yet
-                }else if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
-                        || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
-                    result = recoverFromAntiDrop(result);
-                }else if(result == e_rtn.Bumping){
-                    result = recoverFromBumping(result);
+        // block the command which is overflow or the command value is in mcu tolerance
+        result = blockNonsenseCommand(relX, relY, relTheta);
+        if (result > e_rtn.Initial){
+            float[] targetPose = {relX, relY, relTheta};
+
+            if (sendCommand(MoveToSize(Volume)) > 0) {
+                if (sendCommand(relMoveTo(Volume, Index, targetPose, (short)AvoidMode)) > 0) {
+                    result = checkLocomotionStatus();
+                    if (result == e_rtn.FailObstacle) {
+                        // Not declare yet
+                    }else if(result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
+                            || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
+                        result = recoverFromAntiDrop(result);
+                    }else if(result == e_rtn.Bumping){
+                        result = recoverFromBumping(result);
+                    }
+                } else {
+                    result = e_rtn.FailSendCmdData;
                 }
             } else {
-                result = e_rtn.FailSendCmdData;
+                result = e_rtn.FailSendCmdSize;
             }
-        } else {
-            result = e_rtn.FailSendCmdSize;
+            // RobotAvoidanceManager
+            cvRequest = false;
+            cvObstacle = null;
+        } else if (result == e_rtn.FailOverflow){ // to block overflow command
+            result = e_rtn.FailOverflow;
+        } else {  // command is under mcu tolerance, so return pass without sending to mcu
+            result = e_rtn.Pass;
         }
-        // RobotAvoidanceManager
-        cvRequest = false;
-        cvObstacle = null;
         Log.i(TAG, String.format("relMoveToBridge Odometry after action(%.3f, %.3f, %.3f) and result: %d",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta]), result));
         return result;
     }
@@ -579,13 +583,33 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     public int basePosCtrlBridge(float X, float Y, float Theta, float Time, int AvoidMode) throws RemoteException {
-        int result = e_rtn.Initial;
         Log.i(TAG, String.format("basePosCtrlBridge(%.3f, %.3f, %.3f, %.3f, %d) Odometry before action(%.3f, %.3f, %.3f)", X, Y, Theta, Time, AvoidMode, SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
-        short[] targetPose = new short[]{(short) (1000 * X), (short) (1000 * Y), (short) (Math.toDegrees(Theta) * 10), (short) (Time * 1000), (short) AvoidMode};
-
+        int result = e_rtn.Initial;
         // clear over current, temperature, and load flag
         clearWheelProtectionFlag();
+        // block the command which is overflow or the command value is in mcu tolerance
+        // BasePosCtrl seem not to appropriate this.
+        /*
+        result = blockNonsenseCommand(X, Y, Theta);
+        if(result > e_rtn.Initial){
+            short[] targetPose = new short[]{(short) (1000 * X), (short) (1000 * Y), (short) (Math.toDegrees(Theta) * 10), (short) (Time * 1000), (short) AvoidMode};
+            if ( sendCommand(ctrlBasePosition(targetPose)) > 0 ){
+                result = checkBasePosCtrlStatus();
 
+                if ( result < e_rtn.Initial ) {
+                    if ( result == e_rtn.Bumping )  //
+                        result = recoverFromBumping(result);
+                } else if ( SensorStatus[e_Status.ExceedVelBound] > 0 ){
+                    result = e_rtn.ExceedVelBound;
+                }
+            }
+        } else if (result == e_rtn.NonsenseCommand){ // to block overflow command
+            result = e_rtn.NonsenseCommand;
+        } else { // command is under mcu tolerance, so return pass without sending to mcu
+            result = e_rtn.Pass;
+        }
+        */
+        short[] targetPose = new short[]{(short) (1000 * X), (short) (1000 * Y), (short) (Math.toDegrees(Theta) * 10), (short) (Time * 1000), (short) AvoidMode};
         if ( sendCommand(ctrlBasePosition(targetPose)) > 0 ){
             result = checkBasePosCtrlStatus();
 
@@ -826,8 +850,20 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }else {
                 Log.i(TAG,  String.format("Skip insert-point procedure: %d", rtn_insertInitialPointSubmap));
             }
+            Log.i(TAG, String.format("After insertInitialPointSubmap volume = %d", RelSegPath.size()));
+            // check and remove the command under the mcu tolerance
+            for(int i = 0; i < RelSegPath.size(); i++){
+                int rtn_blockNonsenseCommand = blockNonsenseCommand(RelSegPath.get(i).x, RelSegPath.get(i).y, RelSegPath.get(i).theta);
+                if( rtn_blockNonsenseCommand == e_rtn.BlockCommand){
+                    Log.i(TAG,String.format("remove under closing local condition pose(%3.3f, %3.3f, %3.3f)", RelSegPath.get(i).x, RelSegPath.get(i).y, Math.toDegrees(RelSegPath.get(i).theta)));
+                    RelSegPath.remove(i);
+                    // after removing element of list, system will copy the other elements and move in order.
+                    // therefore, the index have to minus 1 to check all the element.
+                    i--;
+                }
+            }
             short Volume = (short) RelSegPath.size(); // remove the (0, 0)
-            Log.i(TAG, String.format("A* is calculated with volume = %d", Volume));
+            Log.i(TAG, String.format("After blockNonsenseCommand A* is calculated with volume = %d", Volume));
 
             if ( execute ) {   // If the flag is false, execute the motion.
                 // Check the buffer size and feed the gridPath to the system
@@ -843,7 +879,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
                         Log.i(TAG,String.format("RelSegPath index: %d", index));
                         result = checkLocomotionBuffer();
                         getRobotLocation(RelSegPath, index);
-                        Log.i(TAG, String.format("result: %d", result));
                         if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
                                 || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
                             result = recoverFromAntiDrop(result);
@@ -862,7 +897,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 // Wait for the robot finishing the least five points
                 if (result == e_rtn.Pass) {
                     result = checkLocomotionStatus(RelSegPath);
-                    if (result == e_rtn.FailObstacle) {               // Go back to re-calculate the A* path-finding algorithm
+                    if (result == e_rtn.FailObstacle) {          // Go back to re-calculate the A* path-finding algorithm
 //                            initPose[0] = AvoidTargetX + ixA;  // rel. position (mm) to gridPoint
 //                            initPose[1] = AvoidTargetY + iyA;  //
 
@@ -882,6 +917,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         Log.i(TAG, String.format("goFromAToBSubmap result: %d", result));
         Log.i(TAG, String.format("goFromAToBSubmap Odometry after action(%.3f, %.3f, %.3f)",SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
         LogOdometryOn = false;
+        OldExecutedIndex = 0; // reset OldExecutedIndex
         return result;
     }
 
@@ -2064,9 +2100,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
     // for goFromAToBSubmap to detect which map the robot is in
     private void getRobotLocation(List<Path2D> arrayList, int index){
         int bufIndex = SensorStatus[e_Status.BaseStatus] >> 5; // The 5th~7th bits indicate the index of the buffer in MCU
-        int ExecutedIndex = index - bufIndex; // executing command index in MCU, actually ExecutedIndex will be index +1 - bufIndex - 1
+        int ExecutedIndex = index - bufIndex + 1; // executing command index in MCU, actually ExecutedIndex will be (index +1 - bufIndex)
+        Log.i(TAG,String.format("checkLocomotionBuffer ExecutedIndex: %d",ExecutedIndex));
         // for cv and data science(P2)
-        if(ExecutedIndex > 1){
+        if(ExecutedIndex > 0){
             if(arrayList.get(ExecutedIndex - 1).Mode == e_AvoidMode.Door) {
                 // To do
                 map_session = arrayList.get(ExecutedIndex).sessionID;
@@ -2079,7 +2116,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }
         }
         //for data science(P1)
-        if(ExecutedIndex < arrayList.size() - 1 && index > 4 && ExecutedIndex > 0){
+        if(ExecutedIndex < arrayList.size() - 1 && ExecutedIndex > 0){
             if(arrayList.get(ExecutedIndex).Mode == e_AvoidMode.Door){
                 // To do
                 map_session = arrayList.get(ExecutedIndex).sessionID;
@@ -2096,7 +2133,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private void getRobotLocation(List<Path2D> arrayList){
         int bufIndex = SensorStatus[e_Status.BaseStatus] >> 5; // The 5th~7th bits indicate the index of the buffer in MCU
         int Volume = arrayList.size();
-        int ExecutedIndex = Volume - bufIndex - 1;  //array index is start with 0
+        int ExecutedIndex = Volume - bufIndex;  //array index is start with 0
+        Log.i(TAG,String.format("checkLocomotionStatus ExecutedIndex: %d",ExecutedIndex));
         // for cv and data science(P2)
         if(ExecutedIndex > 0){
             if(arrayList.get(ExecutedIndex - 1).Mode == e_AvoidMode.Door){
@@ -2113,9 +2151,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }
         }
         //for data science(P1)
-        if(ExecutedIndex < Volume - 1 && ExecutedIndex > 0){
+        if(ExecutedIndex < Volume && ExecutedIndex > 0){
             if(arrayList.get(ExecutedIndex).Mode == e_AvoidMode.Door){
-                Log.i(TAG,String.format("checkLocomotionStatus: arrayList.get(%d).Mode: %d", ExecutedIndex, arrayList.get(ExecutedIndex).Mode));
                 if(OldExecutedIndex != ExecutedIndex){
                     // To do
                     map_session = arrayList.get(ExecutedIndex).sessionID;
@@ -2688,6 +2725,23 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }
         }
         return 0;
+    }
+
+    private int blockNonsenseCommand(float x, float y, float theta){
+        int result = e_rtn.Initial;
+        short x_Cmd = (short) (MCU_unit_M*x), y_Cmd = (short) (MCU_unit_M*y), theta_Cmd = (short) (MCU_unit_Deg*theta);
+        if(Math.abs(x_Cmd) >= Short.MAX_VALUE-1 || Math.abs(y_Cmd) >= Short.MAX_VALUE-1 || Math.abs(theta_Cmd) >= Short.MAX_VALUE-1) {
+            Log.i(TAG,String.format("The input command is overflow!"));
+            result = e_rtn.FailOverflow;
+        } else {
+            float distance_Cmd = (float) Math.sqrt(x * x + y * y);
+            if(distance_Cmd <= RobotSpec.distance_min && theta <= RobotSpec.angle_min) {
+                Log.i(TAG,String.format("The input command is too small!"));
+                result =  e_rtn.BlockCommand;
+            }
+            else result = e_rtn.Pass;
+        }
+        return result;
     }
 
     /**

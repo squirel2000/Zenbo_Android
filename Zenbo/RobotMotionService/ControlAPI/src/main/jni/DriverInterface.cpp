@@ -201,6 +201,9 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFr
         delete[] Array;
         return gridPath;
     } else {
+        env->ReleaseIntArrayElements(init, initPose, 0);
+        env->ReleaseIntArrayElements(target, targetPose, 0);
+        releaseGlobal2DVector();
         return NULL;
     }
 }

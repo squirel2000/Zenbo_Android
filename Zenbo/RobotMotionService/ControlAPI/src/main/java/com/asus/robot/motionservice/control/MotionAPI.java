@@ -276,8 +276,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         float maxWZ = RobotSpec.Vmax/RobotSpec.WHEELBASEBy2_m;   // maxWZ = maxVX/WHEELBASEBy2_m = 0.5/0.10735 = 4.65766185
         float accTime = 0.2f;  // add the choice of the time, if want to use default, fill 200.
 
-        int result;
-
         switch (dir) {
             case Forward:       // Speed up
                 if (vx < RobotSpec.Vmax)    // max. velocity = 400 mm/sec
@@ -307,66 +305,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 break;
         }
 
-        result = mSafetyManager.checkRemoteControlSafety(mSensorInfo);
-        if (result < 0) RemoteSpecialCaseResult = result;   // For remote control, safety special case
-        Log.i(TAG, String.format("dir = %d, vx = %.3f, wz = %.3f, FrontObFlag = %b, RearObFlag = %b, SpecialCase: %d, result = %d; Sonar(FL/FC/FR/Rear): %.3f, %.3f, %.3f, %.3f; DropIR: %d",
-                dir, vx, wz, RemoteControlFrontSafety, RemoteControlRearSafety, RemoteSpecialCaseResult, result, mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Rear], mSensorInfo.SensorStatus[e_Status.DropIRFlag]));
-
-
-        try {
-            if (( !RemoteControlFrontSafety && dir == Forward ) || ( !RemoteControlRearSafety && dir == Backward )) { // Avoidance special case
-                Log.i(TAG, String.format("Remote control safety special case"));
-                Stop(e_MotorNo.AllWheel, RemoteCtrlBaseStopTime);
-                return RemoteSpecialCaseResult;
-            } else if (( !RemoteControlFrontSafety || !RemoteControlRearSafety) && (dir == TurnLeft || dir == TurnRight)) {
-                vx = 0;
-            } else if ( (result <= e_rtn.OT_Neck_Yaw && result >= e_rtn.OL_All) || (result == e_rtn.FailDropIR_Lifted)) {      // If OCP, OLP or OTP is triggered, the process should be terminated and stopped
-                RemoteControlFrontSafety = false;
-                RemoteControlRearSafety = false;
-                Stop(e_MotorNo.All, RemoteCtrlBaseStopTime);
-                return result;
-            } else if ( result == e_rtn.Trapping || result == e_rtn.Bumping) {      // Try to recover from the bumping state
-                if (vx > 0) {
-                    if (RecoverBumpingFinish) {
-                        result = recoverFromBumping(result);
-                        if (result != e_rtn.Bumping_RecoverFail)
-                            RecoverBumpingFinish = true;
-                    }
-                    RemoteControlFrontSafety = false;
-                }
-                else if (vx < 0) {
-                    Stop(e_MotorNo.All, RemoteCtrlBaseStopTime);
-                    RemoteControlRearSafety = false;
-                }
-                return result;
-            } else if ( result == e_rtn.Avoidance) {
-                if (vx > 0) RemoteControlFrontSafety = false;
-                else if (vx < 0) RemoteControlRearSafety = false;
-
-                if (dir == Forward || dir == Backward) return result;
-            } else if ( result < e_rtn.Initial) { // AntiDrop
-                if (result == e_rtn.FailDropIR_B60){
-                    if ( ((dir == TurnLeft || dir == TurnRight) && vx == 0) || vx < 0 ) {
-                        RemoteControlRearSafety = false;
-                        return result;
-                    }
-                }else{ // L/R45, L/R70
-                    if (vx > 0) RemoteControlFrontSafety = false;
-
-                    if (dir == Forward || dir == Backward) return result;
-                }
-            }
-            else {  //result = e_rtn.Pass
-                if (dir == Forward) RemoteControlRearSafety = true;
-                else if (dir == Backward) RemoteControlFrontSafety = true;
-            }
-        } catch (RemoteException e) {
-            e.printStackTrace();
-            return e_rtn.RemoteException;
-        }
-
-        Log.i(TAG, String.format("remoteCtrlBase(%d, %d); (vx, wz) = (%.3f, %.3f)", dir, AvoidMode, vx, wz));
-        return setTaskSpaceVel(vx, wz, accTime, AvoidMode);
+        return checkRemoteControlSafety(vx, wz, accTime, dir, AvoidMode);
     }
 
     /**
@@ -429,7 +368,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         if (Math.abs(vx)>RobotSpec.Vmax)                 vx = Math.signum(vx)*RobotSpec.Vmax;
         if (Math.abs(wz)>RobotSpec.Vmax/RobotSpec.WHEELBASEBy2_m)  wz = Math.signum(wz)*RobotSpec.Vmax/RobotSpec.WHEELBASEBy2_m;
 
-        return setTaskSpaceVel(vx, wz, accTime, AvoidMode);
+        return checkRemoteControlSafety(vx, wz, accTime, 100, AvoidMode); // dir = 100 for ctrlBaseVel
     }
 
 
@@ -2355,6 +2294,77 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         Log.i(TAG, String.format("Android DockingStatus (Status, State) = %d (Hex), %d; DockIR_L/C/R(%.0f, %.0f, %.0f)", Status, State, SensorData[e_Sensor.DockIR_Left], SensorData[e_Sensor.DockIR_Center], SensorData[e_Sensor.DockIR_Right]));
         return State;
+    }
+
+    /**
+     * Check the safety status while doing remote control
+     *
+     * @return
+     */
+    private int checkRemoteControlSafety(float vx, float wz, float accTime, int dir, int AvoidMode) {
+
+        int result = mSafetyManager.checkRemoteControlSafety(mSensorInfo);
+        if (result < 0) RemoteSpecialCaseResult = result;   // For remote control, safety special case
+        Log.i(TAG, String.format("dir = %d, vx = %.3f, wz = %.3f, FrontObFlag = %b, RearObFlag = %b, SpecialCase: %d, result = %d; Sonar(FL/FC/FR/Rear): %.3f, %.3f, %.3f, %.3f; DropIR: %d",
+                dir, vx, wz, RemoteControlFrontSafety, RemoteControlRearSafety, RemoteSpecialCaseResult, result, mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Rear], mSensorInfo.SensorStatus[e_Status.DropIRFlag]));
+
+
+        try {
+            if (( !RemoteControlFrontSafety && vx > 0 ) || ( !RemoteControlRearSafety && vx < 0 )) { // Avoidance special case
+                Log.i(TAG, String.format("Remote control safety special case"));
+                Stop(e_MotorNo.AllWheel, RemoteCtrlBaseStopTime);
+                return RemoteSpecialCaseResult;
+            } else if (( !RemoteControlFrontSafety || !RemoteControlRearSafety) && (wz > 0 || wz < 0)) {
+                vx = 0;
+            } else if ( (result <= e_rtn.OT_Neck_Yaw && result >= e_rtn.OL_All) || (result == e_rtn.FailDropIR_Lifted)) {      // If OCP, OLP or OTP is triggered, the process should be terminated and stopped
+                RemoteControlFrontSafety = false;
+                RemoteControlRearSafety = false;
+                Stop(e_MotorNo.All, RemoteCtrlBaseStopTime);
+                return result;
+            } else if ( result == e_rtn.Trapping || result == e_rtn.Bumping) {      // Try to recover from the bumping state
+                if (vx > 0) {
+                    if (RecoverBumpingFinish) {
+                        result = recoverFromBumping(result);
+                        if (result != e_rtn.Bumping_RecoverFail)
+                            RecoverBumpingFinish = true;
+                    }
+                    RemoteControlFrontSafety = false;
+                }
+                else if (vx < 0) {
+                    Stop(e_MotorNo.All, RemoteCtrlBaseStopTime);
+                    RemoteControlRearSafety = false;
+                }
+                return result;
+            } else if ( result == e_rtn.Avoidance) {
+                if (vx > 0) RemoteControlFrontSafety = false;
+                else if (vx < 0) RemoteControlRearSafety = false;
+
+                if (vx > 0 || vx < 0) return result;
+            } else if ( result < e_rtn.Initial) { // AntiDrop
+                if (result == e_rtn.FailDropIR_B60){
+                    if ( ((wz > 0 || wz < 0) && vx == 0) || vx < 0 ) {
+                        RemoteControlRearSafety = false;
+                        return result;
+                    }
+                }else{ // L/R45, L/R70
+                    if (vx > 0){
+                        RemoteControlFrontSafety = false;
+                        return result;
+                    }
+                }
+            }
+            else {  //result = e_rtn.Pass
+                if (vx > 0) RemoteControlRearSafety = true;
+                else if (vx < 0) RemoteControlFrontSafety = true;
+            }
+        } catch (RemoteException e) {
+            e.printStackTrace();
+            return e_rtn.RemoteException;
+        }
+
+        Log.i(TAG, String.format("remoteCtrlBase(%d, %d); (vx, wz) = (%.3f, %.3f)", dir, AvoidMode, vx, wz));
+
+        return setTaskSpaceVel(vx, wz, accTime, AvoidMode);
     }
 
     public int checkStatus(int statusID){

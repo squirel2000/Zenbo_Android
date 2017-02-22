@@ -368,6 +368,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
         if (Math.abs(vx)>RobotSpec.Vmax)                 vx = Math.signum(vx)*RobotSpec.Vmax;
         if (Math.abs(wz)>RobotSpec.Vmax/RobotSpec.WHEELBASEBy2_m)  wz = Math.signum(wz)*RobotSpec.Vmax/RobotSpec.WHEELBASEBy2_m;
 
+        if (vx == 0 && wz == 0){
+            RemoteControlFrontSafety = true;
+            RemoteControlRearSafety = true;
+        }
+
+        Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f)", vx, wz));
         return checkRemoteControlSafety(vx, wz, accTime, 100, AvoidMode); // dir = 100 for ctrlBaseVel
     }
 
@@ -2346,6 +2352,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
                         RemoteControlRearSafety = false;
                         return result;
                     }
+                }else if (result == e_rtn.FailDropIR_Lifted){ // Lift
+                    RemoteControlFrontSafety = false;
+                    RemoteControlRearSafety = false;
+                    return result;
                 }else{ // L/R45, L/R70
                     if (vx > 0){
                         RemoteControlFrontSafety = false;

@@ -2763,7 +2763,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             result = e_rtn.FailOverflow;
         } else {
             float distance_Cmd = (float) Math.sqrt(x * x + y * y);
-            if(distance_Cmd <= RobotSpec.distance_min && theta <= RobotSpec.angle_min) {
+            if(distance_Cmd <= RobotSpec.distance_min && Math.abs(theta) <= RobotSpec.angle_min) {
                 Log.i(TAG,String.format("The input command is too small!"));
                 result =  e_rtn.BlockCommand;
             }

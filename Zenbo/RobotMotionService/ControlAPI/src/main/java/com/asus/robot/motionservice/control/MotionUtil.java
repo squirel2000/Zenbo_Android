@@ -1,8 +1,14 @@
 package com.asus.robot.motionservice.control;
 
+import android.util.Log;
+
+import com.asus.robot.motionservice.control.Class.SensorInfo;
+import com.asus.robot.motionservice.control.Constant.e_Sensor;
+import com.asus.robot.motionservice.control.Constant.e_Status;
 
 import java.math.BigDecimal;
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 
 /**
  * Created by TingYing_Wu on 2016/11/21.
@@ -146,4 +152,16 @@ public class MotionUtil {
         return Dividend/divisor;
     }
 
+    /**
+     * Generate a common String for sensor info. including odometry(x, y, theta), sonar sensors, Drop IR dist./rate
+     * @param mSensorInfo
+     * @return
+     */
+    public String generateSensorInfoString(SensorInfo mSensorInfo) {
+
+        return (String.format("; OCP/OTP(%d, %d)", mSensorInfo.SensorStatus[e_Status.CurrentFlag], mSensorInfo.SensorStatus[e_Status.TempFlag]) +
+                String.format("; Odo(%.3f, %.3f, %.3f)", mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta]) +
+                String.format("; Sonar(%.3f, %.3f, %.3f, %.3f, %.3f, %.3f)", mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right], mSensorInfo.SensorData[e_Sensor.Sonar_Rear]) +
+                String.format("; IR_45 70(Dist/Rate): R: %.3f(%.2f), %.3f(%.2f); L: %.3f(%.2f), %.3f(%.2f); B: %.3f(%.2f)", mSensorInfo.SensorData[e_Sensor.DropIR_Dist_R45], mSensorInfo.SensorData[e_Sensor.DropIR_Rate_R45], mSensorInfo.SensorData[e_Sensor.DropIR_Dist_R70], mSensorInfo.SensorData[e_Sensor.DropIR_Rate_R70], mSensorInfo.SensorData[e_Sensor.DropIR_Dist_L45], mSensorInfo.SensorData[e_Sensor.DropIR_Rate_L45], mSensorInfo.SensorData[e_Sensor.DropIR_Dist_L70], mSensorInfo.SensorData[e_Sensor.DropIR_Rate_L70], mSensorInfo.SensorData[e_Sensor.DropIR_Dist_B60], mSensorInfo.SensorData[e_Sensor.DropIR_Rate_B60]));
+    }
 }

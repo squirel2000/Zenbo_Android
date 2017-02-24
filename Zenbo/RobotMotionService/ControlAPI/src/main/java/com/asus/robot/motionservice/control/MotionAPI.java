@@ -1509,7 +1509,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         setMotorVelocityBridge(e_MotorNo.Wheel_R, new float[]{0.5f, 0.5f});
 
         docking_StatusBusy = false;
-        Log.i(TAG, String.format("goBackAwayStationBridge(%d) finished with result = %d", Mode, result));
+        Log.i(TAG, String.format("goBackAwayStationBridge(%d) finished with result = %d", Mode, result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
         return result;
     }
 
@@ -1523,16 +1523,16 @@ public class MotionAPI extends Thread implements SensorEventListener {
         do {    // Near-field searching algorithm in MCU
             if ( count >= 1 ) {   //
                 result = e_rtn.FailDocking_3Times;
-                Log.i(TAG, String.format("Fail docking time result = %d", result));
+                Log.i(TAG, String.format("goBackToDocking: Fail docking time result = %d", result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
                 break;
             } else if ( sendCommand(cmdBytesToHex(e_CmdID.goToAwayDockingStation, new short[]{backforth, dir})) > e_rtn.Initial ) {
                 result = checkDockingStatus();
                 if ( result==e_Docking.moveForwardSearchAgain ) {       // moveForwardSearchAgain = 2
-                    Log.i(TAG, String.format("moveForwardSearchAgain with count = %d, result = %d @(%.3f, %.3f, %.3f)", count, result, mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta]));
+                    Log.i(TAG, String.format("goBackToDocking: moveForwardSearchAgain with count = %d, result = %d", count, result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
                     dist = 1.0f;                                        // Assume the receiving range can be extended to 1.0 meter
                     result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);        // Move forward and search again
                     if ( result < e_rtn.Initial ) {
-                        Log.i(TAG, String.format("Terminate the docking process with result %d", result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
+                        Log.i(TAG, String.format("goBackToDocking: Terminate the docking process with result %d", result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
                         break;
                     }
                     dir = -1;
@@ -1540,13 +1540,15 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 } else if ( result==e_Docking.moveForwardALittleBit ) {     // moveforwardALittleBit = 9 and Abort = 15 ,  || result==e_Docking.Abort
                     mSonar_Rear = SensorData[e_Sensor.Sonar_Rear];
                     dist = mMotionUtil.Bound(GoOutDist - mSonar_Rear, 0.05f, GoOutDist);    // Prevent from the robot moving backward, in case the sonar reading from Android is smaller than that from MCU.
+                    Log.i(TAG, String.format("goBackToDocking: Start moveForwardALittleBit with Sonar_Rear = %.3f(m) and move forward dist. = %.3f(m), count = %d",
+                            mSonar_Rear, dist, count) + mMotionUtil.generateSensorInfoString(mSensorInfo));
                     result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);                   // Move forward a little bit
                     if ( result < e_rtn.Initial ) {
-                        Log.i(TAG, String.format("Terminate the docking process with result %d", result));
+                        Log.i(TAG, String.format("goBackToDocking: Terminate the docking process with result %d", result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
                         break;
                     }
-                    Log.i(TAG, String.format("moveForwardALittleBit with Sonar_Rear = %.3f(m) and move forward dist. = %.3f(m), count = %d, result = %d @(%.3f, %.3f, %.3f)",
-                            mSonar_Rear, dist, count, result, mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta]));
+                    Log.i(TAG, String.format("goBackToDocking: Finish moveForwardALittleBit with Sonar_Rear = %.3f(m) and move forward dist. = %.3f(m), count = %d, result = %d",
+                            mSonar_Rear, dist, count, result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
                     if ( (SensorStatus[e_Status.DockingStatus] & e_Docking.SearchDir)>0 ) {   // Trigger the goBackDockingStation again, but the direction will be changed
                         dir = 1;        // CCW
                     } else {
@@ -1554,11 +1556,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     }
                 } else if ( result==e_Docking.Finish ) {
                     ctrlBaseVelBridge(0, 0, 0.5f);   // Make the robot braked to prevent the robot from slipping on the station.
-                    Log.i(TAG, "Finish the docking process and stop successfully!");
+                    Log.i(TAG, "goBackToDocking: Finish the docking process and stop successfully!");
                     break;
                 } else {                // FailDocking_Timeout, Abort, OCP/OTP/OLP, Bumping, Drop
                     ctrlBaseVelBridge(0, 0, 0.5f);   // Make the robot braked to prevent the robot from slipping on the station.
-                    Log.i(TAG, String.format("Terminate the docking process with result %d", result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
+                    Log.i(TAG, String.format("goBackToDocking: Terminate the docking process with result %d", result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
                     break;              // Finish the while-loop process
                 }
             } else {

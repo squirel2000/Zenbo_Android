@@ -429,19 +429,20 @@ public class AstarPathPlanning {
         int pixelsIndex = 0;
         mBitmap.getPixels(pixels, 0, width, 0, 0, width, height);
         // fill bitmap raw data into array
-        for(int i = 0; i < height; i++){
-            for(int j = 0; j < width; j++){
+        for(int row = height - 1; row < 0; row--){
+            for(int col = 0; col < width; col++){
                 String color = Integer.toHexString(pixels[pixelsIndex]);
                 if(color.equals("ffffffff")){
                     // white
-                    table[j][i] = 0;
+                    table[col][row] = 0;
                 }else {
                     // grey or black
-                    table[j][i] = 1;
+                    table[col][row] = 1;
                 }
                 pixelsIndex++;
             }
         }
+        /*
         // let origin in left-bottom
         for (int i = 0; i < height/2; i++) {
             for (int j = 0; j < width; j++) {
@@ -450,6 +451,7 @@ public class AstarPathPlanning {
                 table[j][height-i-1] = value;
             }
         }
+        */
         return table;
     }
 

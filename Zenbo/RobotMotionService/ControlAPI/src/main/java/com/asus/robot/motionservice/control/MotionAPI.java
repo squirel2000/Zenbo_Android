@@ -99,7 +99,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     public Object syncObject = new Object();
-    
+
     SensorInfo mSensorInfo = new SensorInfo();
     SafetyManager mSafetyManager = new SafetyManager();
     SpecificAction mSpecificAction = new SpecificAction();
@@ -111,7 +111,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
     TrackFollowUser mTrackFollowUser = new TrackFollowUser();
     public RobotControlManager motionAPIRobotControlManager;
     public SensorManager motionAPISensorManager;
-	
+
+    //Timer for CtrlBaseVel
+    Timer timerCtrlBaseVel = new Timer(true);
+    private long samplingRateTimer = 100;
+
     private int stopFlag = 0, CanStopFlag = 0;
     private boolean CanStopWait = false;
     private static float[] JointAngle = {0, 0};   // e_Encoder
@@ -359,6 +363,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return ctrlBaseVelBridge(vx, wz, accTime, gAvoidMode);
     }
     public int ctrlBaseVelBridge(float vx, float wz, float accTime, int AvoidMode) {
+
         return ctrlBaseVel(vx, wz, accTime, AvoidMode);
     }
 
@@ -368,13 +373,33 @@ public class MotionAPI extends Thread implements SensorEventListener {
         if (Math.abs(vx)>RobotSpec.Vmax)                 vx = Math.signum(vx)*RobotSpec.Vmax;
         if (Math.abs(wz)>RobotSpec.Vmax/RobotSpec.WHEELBASEBy2_m)  wz = Math.signum(wz)*RobotSpec.Vmax/RobotSpec.WHEELBASEBy2_m;
 
-        if (vx == 0 && wz == 0){
+        if (vx != 0 || wz != 0) timerCtrlBaseVel.schedule(new CtrlBaseVelTimerTask(), 0, samplingRateTimer); //start to control
+        else if (vx == 0 && wz == 0){
             RemoteControlFrontSafety = true;
             RemoteControlRearSafety = true;
+
+            // kill timerCtrlBaseVel
+            if (timerCtrlBaseVel != null) {
+                timerCtrlBaseVel.cancel();
+                timerCtrlBaseVel = null;
+            }
         }
 
         Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f)", vx, wz));
+
         return checkRemoteControlSafety(vx, wz, accTime, 100, AvoidMode); // dir = 100 for ctrlBaseVel
+    }
+
+    //Timer task for CtrlBaseVel to check safety manager
+    private class CtrlBaseVelTimerTask extends TimerTask {
+        public void run() {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    checkRemoteControlSafety(vx, wz, accTime, 100, AvoidMode); // dir = 100 for ctrlBaseVel
+                }
+            }).start();
+        }
     }
 
 

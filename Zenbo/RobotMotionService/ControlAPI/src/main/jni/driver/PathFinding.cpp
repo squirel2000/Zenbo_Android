@@ -353,8 +353,8 @@ _ROUTE AstarPathFinding(int xStart, int yStart, int xFinish, int yFinish) {
     Route.sizeSeg = 0;
     memset(Route.relPathPt, 0, sizeof(Route.relPathPt));
     // Convert the vector table to a 2D array
-    int m = map.size();			// vertical size of the map (y-axis) row number
-    int n = map[0].size();		// horizontal size of the map (x-axis) column number
+    int n = map.size();			// vertical size of the map (y-axis) row number
+    int m = map[0].size();		// horizontal size of the map (x-axis) column number
     LOGI("m: %d, n: %d", m,n);
     // Allocate dynamic 2d map[width][height] [x,y]
     LOGI("map[%d][%d]: %d", xStart, yStart, map[xStart][yStart]);

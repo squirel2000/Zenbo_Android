@@ -79,8 +79,8 @@ bool operator<(const node & a, const node & b) {
 _ROUTE pathFind(int initPose[], int targetPose[]) {
     Route.sizeNewSeg = 0;
     memset(Route.shortCut, 0, sizeof(Route.shortCut));
-    int height = map.size();	    // map height (y-axis)
-    int width = map[0].size();		// map width (x-axis)
+    int width = map.size();	    // map width (y-axis)
+    int height = map[0].size();		// map height (x-axis)
     int xStart = initPose[0], yStart = initPose[1];
     int xFinish = targetPose[0], yFinish = targetPose[1];
     // to check pixel in 5x5 is free space
@@ -88,6 +88,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     int dj[3 * dir] = { 0, 1, 1, 1, 0, -1, -1, -1, 0, 1, 2, 2, 2, 2, 2, 1, 0, -1, -2, -2, -2, -2, -2, -1 };
     AstarPathFinding(xStart, yStart, xFinish, yFinish);
     LOGI("Route.sizeSeg: %d", Route.sizeSeg);
+
     // to avoid size is less than 2 to make path-planning null route
     if(Route.sizeSeg <= 2) {
         for(int i = 0; i < Route.sizeSeg; i++) {
@@ -96,6 +97,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
             Route.shortCut[2][i] = Route.relPathPt[2][i];
         }
         Route.sizeNewSeg = Route.sizeSeg;
+
         return Route;
     }
 
@@ -113,43 +115,24 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
         }
         Route.relPathPt[0][i] = Route.relPathPt[0][i] + temp_x;
         Route.relPathPt[1][i] = Route.relPathPt[1][i] + temp_y;
-        /*
-        Tmp_x.push_back(Route.relPathPt[0][i]);
-        Tmp_y.push_back(Route.relPathPt[1][i]);
-        Tmp_mode.push_back(Route.relPathPt[2][i]);
-        */
     }
+
     for(int i = 0; i < Route.sizeSeg; i++) {
         LOGI("after shift relPathPt(%d, %d, %d)", Route.relPathPt[0][i], Route.relPathPt[1][i], Route.relPathPt[2][i]);
     }
 
     // Calculate the shortcut
-    int i_shortcut = 2, j_shortcut = 0, index_shortcut = 0, x, y, delta_temp_shortcut;
+    int i_shortcut = 2, j_shortcut = 0, index_shortcut = 0;
     bool stop_shortcut = false, flag_shortcut = false, obstacle_shortcut = false;
     float slope_shortcut;
+
     while (index_shortcut < Route.sizeSeg - 2 && !stop_shortcut) {
         while (!stop_shortcut && !flag_shortcut) {
             // calculate linear formula between two points
             int delta_x_shortcut = Route.relPathPt[0][index_shortcut + i_shortcut] - Route.shortCut[0][j_shortcut];
             int delta_y_shortcut = Route.relPathPt[1][index_shortcut + i_shortcut] - Route.shortCut[1][j_shortcut];
-            int C_L_shortcut, C_R_shortcut, C_Up_shortcut, C_Down_shortcut, pixel_shortcut;
-            if (delta_x_shortcut != 0) {
-                slope_shortcut = (float)delta_y_shortcut / delta_x_shortcut;
-                delta_temp_shortcut = delta_x_shortcut;
-            } else {
-                slope_shortcut = 1;
-                delta_temp_shortcut = delta_y_shortcut;
-            }
-            for (int k = 0; k < abs(delta_temp_shortcut); k++) {
-                if (delta_x_shortcut != 0) {
-                    x = Route.shortCut[0][j_shortcut] + Sign(delta_temp_shortcut)*k + xStart;
-                } else {
-                    x = Route.shortCut[0][j_shortcut] + xStart;
-                }
-                y = Route.shortCut[1][j_shortcut] + Sign(delta_temp_shortcut)*slope_shortcut*k + yStart;
-                // check every point on the line is on the obstacle or not
-                if (!checkFreeSpace(x, y, width, height)) obstacle_shortcut = true;
-            }
+            if (!checkSegLinePassObstacle(index_shortcut + i_shortcut, Route.relPathPt, j_shortcut, Route.shortCut, xStart, yStart, width, height))
+                obstacle_shortcut = true;
             if (!obstacle_shortcut) {
                 i_shortcut++;
                 if (index_shortcut + i_shortcut > Route.sizeSeg - 1) {
@@ -171,9 +154,11 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     }
     Route.sizeNewSeg = j_shortcut + 1;
     LOGI("after shortCut Route.sizeNewSeg: %d", Route.sizeNewSeg);
+
     std::vector <int> Tmp_x;
     std::vector <int> Tmp_y;
     std::vector <int> Tmp_mode;
+
     for (int i = 0; i < Route.sizeNewSeg; i++) {
         Tmp_x.push_back(Route.shortCut[0][i]);
         Tmp_y.push_back(Route.shortCut[1][i]);
@@ -190,8 +175,6 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
         int delta_x_Tmp = Route.shortCut[0][index_Tmp + 1] - Route.shortCut[0][index_Tmp];
         int delta_y_Tmp = Route.shortCut[1][index_Tmp + 1] - Route.shortCut[1][index_Tmp];
         int x_Tmp = 0, y_Tmp = 0, pixel_Tmp, count_L, count_R, count_Up, count_Down;
-        int count_L_min = 0, count_R_min = 0, count_Up_min = 0, count_Down_min = 0;
-        int count_L_max = 0, count_R_max = 0, count_Up_max = 0, count_Down_max = 0;
         int delta_temp = 0;
         bool count_R_flag, count_L_flag, count_Up_flag, count_Down_flag;
         k_Start = 0, k_End = 0;
@@ -302,6 +285,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
                 }
             }
         }
+
         for (int i = 0; i < abs(delta_temp); i++) {
             if (distance_array[i] != NULL) delete[] distance_array[i];			// map[n][m] : map
         }
@@ -332,10 +316,12 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
         LOGI("shortCut after insert way-point: (%d, %d, %d)", Route.shortCut[0][i] + xStart, Route.shortCut[1][i] + yStart, Route.shortCut[2][i]);
     }
     Route.sizeNewSeg = Tmp_x.size();
+
     // release memory
     release1DVector(Tmp_x);
     release1DVector(Tmp_y);
     release1DVector(Tmp_mode);
+
     return Route;
 }
 
@@ -458,6 +444,7 @@ _ROUTE AstarPathFinding(int xStart, int yStart, int xFinish, int yFinish) {
             open_nodes_map = NULL;
             closed_nodes_map = NULL;
             while (!pq[pqi].empty()) pq[pqi].pop();
+
             return Route;
         }
 
@@ -508,6 +495,7 @@ _ROUTE AstarPathFinding(int xStart, int yStart, int xFinish, int yFinish) {
         }
         delete n0; // garbage collection
     }
+
     // Garbage collection
     for (int i = 0; i < n; i++) {
         if(dir_map[i] != NULL) delete[] dir_map[i];			// dir_map[n][m] : map of directions
@@ -520,6 +508,7 @@ _ROUTE AstarPathFinding(int xStart, int yStart, int xFinish, int yFinish) {
     dir_map = NULL;
     open_nodes_map = NULL;
     closed_nodes_map = NULL;
+
     return Route;
 }
 // fill data from relPathPt into shortCut
@@ -596,4 +585,39 @@ void eliminateCorridorPoint() {
         }
         index++;
     }
+}
+
+bool checkSegLinePassObstacle(int index_a, int array_a[3][256], int index_b, int array_b[3][256], int xStart, int yStart, int width, int height){
+	float slope_f = 0;
+	int delta_x = 0, delta_y = 0, x_f = 0, y_f = 0, delta_temp_f = 0;
+	bool flag = true;
+	delta_x = array_a[0][index_a] - array_b[0][index_b];
+	delta_y = array_a[1][index_a] - array_b[1][index_b];
+	if (delta_x != 0) {
+		slope_f = ((float)delta_y / delta_x);
+		delta_temp_f = delta_x;
+	}
+	else {
+		slope_f = 1;
+		delta_temp_f = delta_y;
+	}
+	for (int k = 0; k < abs(delta_temp_f); k++) {
+		if (delta_x != 0) {
+			x_f = array_b[0][index_b] + Sign(delta_temp_f)*k + xStart;
+		}
+		else {
+			x_f = array_b[0][index_b] + xStart;
+		}
+		y_f = array_b[1][index_b] + Sign(delta_temp_f)*slope_f*k + yStart;
+
+		if (!checkFreeSpace(x_f, y_f, width, height)){
+			LOGI("index_a = %d, index_b = %d", index_a, index_b);
+			LOGI("Seg-Line pass through the obstacle! (%d, %d) to (%d, %d)", array_a[0][index_a] + xStart, array_a[1][index_a] + yStart,
+			    array_b[0][index_b] + xStart, array_b[1][index_b] + yStart);
+			flag = false;
+			break;
+		}
+	}
+
+	return flag;
 }

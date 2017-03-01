@@ -2071,6 +2071,7 @@ public class MotionService extends Service implements SensorEventListener {
 
 
     private void requestMapPermission(){
+
         Log.i(TAG,String.format("requestMapPermission !"));
         Intent requestFileIntent = new Intent();
         requestFileIntent.setComponent(new ComponentName("com.asus.robotframework.sampling",
@@ -2082,11 +2083,12 @@ public class MotionService extends Service implements SensorEventListener {
         bundle.putString("TYPE","Service");
         requestFileIntent.putExtras(bundle);
         startService(requestFileIntent);
-//        try {
-//            Thread.sleep(100);
-//        } catch (InterruptedException e) {
-//            e.printStackTrace();
-//        }
+        try {
+            Thread.sleep(100);
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+
     }
 
     private void getMapPermission(Intent intent) {

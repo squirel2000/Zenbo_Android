@@ -2249,11 +2249,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
      *
      * @return
      */
-    /**
-     * Check the status while docking to the station
-     *
-     * @return
-     */
     private int checkDockingStatus() {
         short Status = 0, State, OldStatus = 0;
         int result = e_rtn.Initial, SampleCount = 0;

@@ -13,6 +13,7 @@ public class e_Docking {
     public final static short Success = 0x20;    // Fail after trying more than 3 times
     public final static short stop = 0x40;
     public final static short SearchDir = 0x80;
+    public final static short ContactDockingStation = 0x80;
 
 
     public final static short Initialize = 0;

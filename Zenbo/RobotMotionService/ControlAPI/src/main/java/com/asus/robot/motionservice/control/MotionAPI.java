@@ -2268,7 +2268,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     State = e_rtn.FailDocking_Timeout;
                     break;
                 } else if ((Status & e_Docking.Busy) == 0) {
-                    ctrlBaseVelBridge(0, 0, 0.5f);   // Make the robot braked to prevent the robot from slipping on the station.
+                    ctrlBaseVelBridge(0, 0, 0.2f);   // Make the robot braked to prevent the robot from slipping on the station.
+                    Thread.sleep(200);
 
                     if (State == e_Docking.moveForwardSearchAgain || State == e_Docking.moveForwardALittleBit) {
                         break;

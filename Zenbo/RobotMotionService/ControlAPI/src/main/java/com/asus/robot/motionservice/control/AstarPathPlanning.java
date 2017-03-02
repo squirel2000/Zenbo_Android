@@ -100,11 +100,15 @@ public class AstarPathPlanning {
     }
 
     public void setUriList(ArrayList<Uri> uri) {
-        UriList.clear();
         UriList = uri;
         for (int i = 0; i < UriList.size(); i++) {
             Log.i(TAG, String.format("UriList[%d]: %s", i, UriList.get(i)));
         }
+    }
+
+    public void cleanUriList() {
+        UriList.clear();
+        Log.i(TAG, String.format("Clean the map info!"));
     }
 
     public boolean receiveUriFromSampling() {
@@ -151,7 +155,8 @@ public class AstarPathPlanning {
                         if (result > e_rtn.Initial) {
                             for (int i = 0; i < LocalSegPath.size(); i++) {
                                 RelSegPath.add(rotateAxes(LocalSegPath.get(i), start));
-                                Log.i(TAG, String.format("SubmapID: %d, RelSegPath: %3.3f, %3.3f, %3.3f", SubmapA.ID, RelSegPath.get(i).x, RelSegPath.get(i).y, RelSegPath.get(i).theta));
+                                Log.i(TAG, String.format("SubmapID: %d, start: %3.3f, %3.3f, %3.3f, target: %3.3f, %3.3f, %3.3f, RelSegPath: %3.3f, %3.3f, %3.3f",
+                                        SubmapA.ID, start.x, start.y, start.theta, target.x, target.y, target.theta, RelSegPath.get(i).x, RelSegPath.get(i).y, RelSegPath.get(i).theta));
                             }
                         }
                     }

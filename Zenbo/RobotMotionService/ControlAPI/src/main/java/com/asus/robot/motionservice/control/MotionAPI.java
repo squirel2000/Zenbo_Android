@@ -875,6 +875,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
         Log.i(TAG, String.format("goFromAToBSubmap Odometry after action(%.3f, %.3f, %.3f)", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
         LogOdometryOn = false;
         OldExecutedIndex = 0; // reset OldExecutedIndex
+        // clean map info
+        mAstarPathPlanning.cleanUriList();
+
         return result;
     }
 
@@ -2633,7 +2636,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public void sendMapToAstarPathPlanning(ArrayList<Uri> uri){
         mAstarPathPlanning.setUriList(uri);
     }
-
 
     private float[] determineNeck(int indexAngle, int yawAngle, float oldYawAngle, int pitchAngle, float oldPitchAngle){
         float [] Angle = new float[] {0,0};

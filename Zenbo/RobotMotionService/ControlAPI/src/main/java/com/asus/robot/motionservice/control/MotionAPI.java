@@ -305,6 +305,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 RemoteControlFrontSafety = true;
                 RemoteControlRearSafety = true;
                 clearProtection(true, true);    // All motors at neck and base are cleaned.
+                baseStopFlag = true;
                 break;
         }
 
@@ -433,11 +434,13 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return
      */
     public int ctrlBaseVelBridge(float vx, float wz, float accTime) {
-    
+        Log.i(TAG, String.format("ctrlBaseVelBridge = (%.3f, %.3f)", vx, wz));
+        if (vx == 0 && wz == 0 ) baseStopFlag = true;
         return ctrlBaseVelBridge(vx, wz, accTime, gAvoidMode);
     }
     public int ctrlBaseVelBridge(float vx, float wz, float accTime, int AvoidMode) {
-
+        Log.i(TAG, String.format("ctrlBaseVelBridge = (%.3f, %.3f)", vx, wz));
+        if (vx == 0 && wz == 0 ) baseStopFlag = true;
         return ctrlBaseVel(vx, wz, accTime, AvoidMode);
     }
 
@@ -452,15 +455,23 @@ public class MotionAPI extends Thread implements SensorEventListener {
         if(vx != 0 || wz != 0) baseStopFlag =  false;
 
         do {
-            result = checkRemoteControlSafety(vx, wz, accTime, 100, AvoidMode); // dir = 100 for ctrlBaseVel
-            if ((vx == 0 && wz == 0) || baseStopFlag ==  true || result < 0) { //stop or face error will stop process
+            result = checkRemoteControlSafety(vx, wz, accTime, 100, AvoidMode); // dir = 100 just for ctrlBaseVel
+            Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f); baseStopFlag = %b; result = %d", vx, wz, baseStopFlag, result));
+            if (baseStopFlag ==  true || result < 0) {
                 RemoteControlFrontSafety = true;
                 RemoteControlRearSafety = true;
+                int temp_result = setTaskSpaceVel(0, 0, accTime, AvoidMode);
+                if (temp_result < 0) result = temp_result;
                 break;
             }
-        }while(vx != 0 || wz != 0);
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        } while(vx != 0 || wz != 0);
 
-        Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f); result = %d", vx, wz, result));
+        Log.i(TAG, String.format("ctrlBaseVel final result = %d", result));
         return result;
     }
 

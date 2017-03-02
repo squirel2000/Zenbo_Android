@@ -1536,45 +1536,43 @@ public class MotionAPI extends Thread implements SensorEventListener {
         int result = e_rtn.Initial;
 
         do {    // Near-field searching algorithm in MCU
-            if ( count >= 1 ) {   //
+            if (count >= 1) {   //
                 result = e_rtn.FailDocking_3Times;
                 Log.i(TAG, String.format("goBackToDocking: Fail docking time result = %d", result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
                 break;
-            } else if ( sendCommand(cmdBytesToHex(e_CmdID.goToAwayDockingStation, new short[]{backforth, dir})) > e_rtn.Initial ) {
+            } else if (sendCommand(cmdBytesToHex(e_CmdID.goToAwayDockingStation, new short[]{backforth, dir})) > e_rtn.Initial) {
                 result = checkDockingStatus();
-                if ( result==e_Docking.moveForwardSearchAgain ) {       // moveForwardSearchAgain = 2
+                if (result == e_Docking.moveForwardSearchAgain) {    // moveForwardSearchAgain = 2
                     Log.i(TAG, String.format("goBackToDocking: moveForwardSearchAgain with count = %d, result = %d", count, result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
                     dist = 1.0f;                                        // Assume the receiving range can be extended to 1.0 meter
                     result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);        // Move forward and search again
-                    if ( result < e_rtn.Initial ) {
+                    if (result < e_rtn.Initial) {
                         Log.i(TAG, String.format("goBackToDocking: Terminate the docking process with result %d", result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
                         break;
                     }
                     dir = -1;
                     count++;
-                } else if ( result==e_Docking.moveForwardALittleBit ) {     // moveforwardALittleBit = 9 and Abort = 15 ,  || result==e_Docking.Abort
+                } else if (result == e_Docking.moveForwardALittleBit) {     // moveforwardALittleBit = 9 and Abort = 15 ,  || result==e_Docking.Abort
                     mSonar_Rear = SensorData[e_Sensor.Sonar_Rear];
                     dist = mMotionUtil.Bound(GoOutDist - mSonar_Rear, 0.05f, GoOutDist);    // Prevent from the robot moving backward, in case the sonar reading from Android is smaller than that from MCU.
                     Log.i(TAG, String.format("goBackToDocking: Start moveForwardALittleBit with Sonar_Rear = %.3f(m) and move forward dist. = %.3f(m), count = %d",
                             mSonar_Rear, dist, count) + mMotionUtil.generateSensorInfoString(mSensorInfo));
                     result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);                   // Move forward a little bit
-                    if ( result < e_rtn.Initial ) {
+                    if (result < e_rtn.Initial) {
                         Log.i(TAG, String.format("goBackToDocking: Terminate the docking process with result %d", result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
                         break;
                     }
                     Log.i(TAG, String.format("goBackToDocking: Finish moveForwardALittleBit with Sonar_Rear = %.3f(m) and move forward dist. = %.3f(m), count = %d, result = %d",
                             mSonar_Rear, dist, count, result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
-                    if ( (SensorStatus[e_Status.DockingStatus] & e_Docking.SearchDir)>0 ) {   // Trigger the goBackDockingStation again, but the direction will be changed
+
+                    // Trigger the goBackDockingStation again, but the direction will be changed
+                    if ((SensorStatus[e_Status.DockingStatus] & e_Docking.SearchDir) > 0)
                         dir = 1;        // CCW
-                    } else {
-                        dir = -1;       // CW
-                    }
-                } else if ( result==e_Docking.Finish ) {
-                    ctrlBaseVelBridge(0, 0, 0.5f);   // Make the robot braked to prevent the robot from slipping on the station.
-                    Log.i(TAG, "goBackToDocking: Finish the docking process and stop successfully!");
+                    else dir = -1;      // CW
+                } else if (result == e_rtn.Pass) {
+                    Log.i(TAG, String.format("goBackToDocking: Finish with DockingStatus = %d and result = %d", SensorStatus[e_Status.DockingStatus], result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
                     break;
                 } else {                // FailDocking_Timeout, Abort, OCP/OTP/OLP, Bumping, Drop
-                    ctrlBaseVelBridge(0, 0, 0.5f);   // Make the robot braked to prevent the robot from slipping on the station.
                     Log.i(TAG, String.format("goBackToDocking: Terminate the docking process with result %d", result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
                     break;              // Finish the while-loop process
                 }
@@ -1582,7 +1580,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 result = e_rtn.FailSendCmdData;
                 break;
             }
-        } while ( docking_StatusBusy );
+        } while (docking_StatusBusy);
 
         return result;
     }
@@ -1858,7 +1856,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * The following APIs are defined as the utilities and basic functions
      * For example, checkLocomotionStatus, checkLocomotionBuffer, checkDockingStatus and so on.
      */
-    // Since
     private int checkBasePosCtrlStatus() {
         int status = e_rtn.Pass;
 
@@ -1868,31 +1865,27 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
                 // Check the OTP, OLP or OCP protections
                 status = mSafetyManager.checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag]);
-                if ( status < e_rtn.Initial )   break;
+                if (status < e_rtn.Initial) break;
 
                 // Check the Bumping detection
                 status = mSafetyManager.checkBumping(mSensorInfo.BumpingStatus);
-                if ( status < e_rtn.Initial )   break;
+                if (status < e_rtn.Initial) break;
             } while (((SensorStatus[e_Status.BaseStatus] & e_Base.Busy) > 0) && (status > e_rtn.Initial));
 
-            // Check and analyze the status only after the process is finished for the cases of Avoidance or AntiDrop,
-            // because the Busy status should be clear after the predefined time interval.
-            if ((SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0) {
-                status = e_rtn.Avoidance;
-            } else if ((SensorStatus[e_Status.BaseStatus] & e_Base.AntiDrop) > 0) {
-                status = mSafetyManager.checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.BASE_POS_CTRL);
-                if ( status > e_rtn.Initial )   status = e_rtn.AntiDrop;                // For L6180, L/R70 and B60, but for 53L0, L/R 45 may be involved.
-
-                // To check if the Drop IR sensor triggered is false alarm.
-                int OldDropIRFlag = SensorStatus[e_Status.DropIRFlag];
-                Thread.sleep(100);  // Since the update rate of drop IR sensors is 50 msec, so delay 100 msec and retrieve the status again for double confirm
-                Log.i(TAG, String.format("checkBasePosCtrlStatus: status = %d, Old/New DropIRFlag = %d / %d", status, OldDropIRFlag, SensorStatus[e_Status.DropIRFlag]) + mMotionUtil.generateSensorInfoString(mSensorInfo));
+            // Check and analyze the status only after the process is finished for the cases of Avoidance or AntiDrop, because the Busy status should be clear after the predefined time interval.
+            if (status > e_rtn.Initial) {   // (status <= e_rtn.Initial) means OTP/OCP/OLP or bumping is triggered, so skip this if-else case and keep the status.
+                if ((SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0)
+                    status = e_rtn.Avoidance;
+                else if ((SensorStatus[e_Status.BaseStatus] & e_Base.AntiDrop) > 0) {
+                    status = mSafetyManager.checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.BASE_POS_CTRL);
+                    if (status > e_rtn.Initial) status = e_rtn.AntiDrop;    // Now we can check "MCU message" directly, so no need to check the DropIRFlag after 100 msec. TY 2017/3/1
+                }
             }
         } catch (InterruptedException e) {
             e.printStackTrace();
         }
 
-        Log.i(TAG, String.format("checkBasePosCtrlStatus : BaseStatus = %d ; return = %d", SensorStatus[e_Status.BaseStatus], status));
+        Log.i(TAG, String.format("checkBasePosCtrlStatus: status = %d, BaseStatus = %d ; DropIRFlag = %d", status, SensorStatus[e_Status.BaseStatus], SensorStatus[e_Status.DropIRFlag]) + mMotionUtil.generateSensorInfoString(mSensorInfo));
         return status;
     }
 
@@ -2257,10 +2250,14 @@ public class MotionAPI extends Thread implements SensorEventListener {
      *
      * @return
      */
+    /**
+     * Check the status while docking to the station
+     *
+     * @return
+     */
     private int checkDockingStatus() {
         short Status = 0, State, OldStatus = 0;
-        int result = e_rtn.Initial;
-        int SampleCount = 0;
+        int result = e_rtn.Initial, SampleCount = 0;
         int timeout_goBackDocking = (int) (180.0f * 1000.0f / time_Sleep);   // timeout = 180 sec
         docking_StatusBusy = true;
 
@@ -2273,32 +2270,37 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 State = (short) (Status & 0x0F);      // The lower 4 bits are used to record the state machine of the docking process
                 if (Status != OldStatus) {
                     OldStatus = Status;
-                    Log.i(TAG, String.format("MCU DockingStatus (Status, State) = %d (Hex), %d; DockIR_L/C/R(%.0f, %.0f, %.0f)", Status, State, SensorData[e_Sensor.DockIR_Left], SensorData[e_Sensor.DockIR_Center], SensorData[e_Sensor.DockIR_Right]) + mMotionUtil.generateSensorInfoString(mSensorInfo));
+                    Log.i(TAG, String.format("checkDockingStatus(Status, State) @ MCU = %d (Hex), %d; DockIR_L/C/R(%.0f, %.0f, %.0f)", Status, State, SensorData[e_Sensor.DockIR_Left], SensorData[e_Sensor.DockIR_Center], SensorData[e_Sensor.DockIR_Right]) + mMotionUtil.generateSensorInfoString(mSensorInfo));
                 }
 
                 // Check state in SafetyManager
                 result = mSafetyManager.checkDockingHomeSafety(mSensorInfo);
-                if ( (result < e_rtn.Initial)) {      // OCP, OLP or OTP / bumping / drop
+                if ((result < e_rtn.Initial)) {      // OCP, OLP or OTP / bumping / drop
                     State = (short) result;
-                    Log.i(TAG, String.format("Fail DockingStatus (Status, State, result) = %d (Hex), %d, %d", Status, State, result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
+                    Log.i(TAG, String.format("checkDockingStatus(Status, State, result) = %d (Hex), %d, %d", Status, State, result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
                     break;
-                } else if ( !docking_StatusBusy ) {    // If the docking stop is pressed, the status will become false.
-                    Log.i(TAG, "docking_StatusBusy is false! (Someone terminated the docking process!)");
+                } else if (!docking_StatusBusy) {    // If the docking stop is pressed, the status will become false.
+                    Log.i(TAG, "checkDockingStatus: docking_StatusBusy is false! (Someone terminated the docking process!)");
                     State = e_rtn.FailDocking_Terminate;  // This error code should be modified.
                     break;
                 } else if (SampleCount > timeout_goBackDocking) {
                     State = e_rtn.FailDocking_Timeout;
                     break;
-                } else if ( (Status & e_Docking.Busy) == 0 ) {
-                    if ( State == e_Docking.moveForwardSearchAgain || State == e_Docking.moveForwardALittleBit ) {
+                } else if ((Status & e_Docking.Busy) == 0) {
+                    ctrlBaseVelBridge(0, 0, 0.5f);   // Make the robot braked to prevent the robot from slipping on the station.
+
+                    if (State == e_Docking.moveForwardSearchAgain || State == e_Docking.moveForwardALittleBit) {
                         break;
-                    } else if ( State == e_Docking.Finish ) {
-                        State = e_rtn.Pass;
+                    } else if (State == e_Docking.Finish) {
+                        // In case, the robot moves backward over the contact pin. TY 2017/03/02
+                        if ((SensorStatus[e_Status.DockingStatus] & e_Docking.ContactDockingStation) == 0)
+                            State = e_Docking.moveForwardSearchAgain;
+                        else State = e_rtn.Pass;
                         break;
-                    } else if ( State == e_Docking.Error_Timeout ) {
+                    } else if (State == e_Docking.Error_Timeout) {
                         State = e_rtn.FailDocking_Error;
                         break;
-                    } else if ( State == e_Docking.Abort ) {
+                    } else if (State == e_Docking.Abort) {
                         State = e_rtn.FailDocking_Abort;
                         break;
                     }
@@ -2310,7 +2312,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }
         }
 
-        Log.i(TAG, String.format("Android DockingStatus (Status, State) = %d (Hex), %d; DockIR_L/C/R(%.0f, %.0f, %.0f)", Status, State, SensorData[e_Sensor.DockIR_Left], SensorData[e_Sensor.DockIR_Center], SensorData[e_Sensor.DockIR_Right]) + mMotionUtil.generateSensorInfoString(mSensorInfo));
+        Log.i(TAG, String.format("checkDockingStatus(Status, State) @Android = %d (Hex), %d; DockIR_L/C/R(%.0f, %.0f, %.0f)", Status, State, SensorData[e_Sensor.DockIR_Left], SensorData[e_Sensor.DockIR_Center], SensorData[e_Sensor.DockIR_Right]) + mMotionUtil.generateSensorInfoString(mSensorInfo));
         return State;
     }
 

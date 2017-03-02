@@ -17,9 +17,9 @@
 
 typedef struct {
 	int sizeSeg;             // size of the route
-	int relPathPt[3][100];   // each segment of the calculated path
+	int relPathPt[3][256];   // each segment of the calculated path
 	int sizeNewSeg;          // size of the route
-	int shortCut[3][100];    // each segment of the calculated path
+	int shortCut[3][256];    // each segment of the calculated path
 	//int TmpSize;             // size of the route
 	//int Tmp[3][100];         // each segment of the calculated path
 }_ROUTE;
@@ -67,4 +67,5 @@ void releaseGlobal2DVector();
 float normalAngle(float angle);
 void eliminateSamePoint();
 void eliminateCorridorPoint();
+bool checkSegLinePassObstacle(int index_a, int array_a[3][256], int index_b, int array_b[3][256], int xStart, int yStart, int width, int height);
 #endif //ASUSBOT_PATHFINDING_H

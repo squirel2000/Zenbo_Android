@@ -215,7 +215,7 @@ public class AstarPathPlanning {
         int[] Start, Target;
         boolean ReviseDoorOrientation = false;
         Pose2D subStartPosInner = new Pose2D();
-        for (int i = 0; i < mArrSection.size(); i++) {
+        for (int i = 0; i < mArrSection.size() - 1; i++) {
             // maybe check points in here
             if (i == 0) {
                 Start = new int[]{mMotionUtil.FloatDiv(mArrSection.get(i).start.x, gridWidth, FactorM2CM), mMotionUtil.FloatDiv(mArrSection.get(i).start.y, gridWidth, FactorM2CM), Math.round(mArrSection.get(i).start.theta * 1000)};
@@ -241,7 +241,7 @@ public class AstarPathPlanning {
                 mArrSection.get(i).start.theta = mMotionUtil.normAngle(mArrSection.get(i).start.theta, (float) (-Math.PI));
                 Log.i(TAG, String.format("Submap_%d_%d: StartPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).start.theta));
             }
-            if (result != 1 && i < mArrSection.size() - 1) {
+            if (result != 1) {
                 mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta + Math.PI);
                 // Normalize the angle in (-pi, pi]
                 mArrSection.get(i).target.theta = mMotionUtil.normAngle(mArrSection.get(i).target.theta, (float) (-Math.PI));
@@ -313,10 +313,10 @@ public class AstarPathPlanning {
             // Log.i(TAG, String.format("subTargetPoseOuter (%.3f, %.3f, %.3f)", subTargetPosOuter.x, subTargetPosOuter.y, Math.toDegrees(subTargetPosOuter.theta)));
             for (int i = 0; i < LocalSegPath.size(); i++) {
                 Path2D tempPath2D = transformCoordToBase(LocalSegPath.get(i), BasePose);
-                Log.i(TAG, String.format("SubmapID: %d, LocalSegPath: %.3f, %.3f, %.3f  -> %.3f, %.3f, %.3f", LocalSegPath.get(i).submapID, LocalSegPath.get(i).x, LocalSegPath.get(i).y, Math.toDegrees(LocalSegPath.get(i).theta), tempPath2D.x, tempPath2D.y, Math.toDegrees(tempPath2D.theta)));
+                Log.i(TAG, String.format("LocalSegPath in (%d, %d): %.3f, %.3f, %.3f -> RelSegPath: %.3f, %.3f, %.3f",
+                        LocalSegPath.get(i).sessionID, LocalSegPath.get(i).submapID, LocalSegPath.get(i).x, LocalSegPath.get(i).y, Math.toDegrees(LocalSegPath.get(i).theta), tempPath2D.x, tempPath2D.y, Math.toDegrees(tempPath2D.theta)));
                 RelSegPath.add(tempPath2D);
             }
-
         }
 
         for (int i = 0; i < RelSegPath.size(); i++) {

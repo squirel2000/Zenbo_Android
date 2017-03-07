@@ -118,7 +118,7 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     }
 
     for(int i = 0; i < Route.sizeSeg; i++) {
-        LOGI("after shift relPathPt(%d, %d, %d)", Route.relPathPt[0][i], Route.relPathPt[1][i], Route.relPathPt[2][i]);
+        LOGI("after shift relPathPt(%d, %d, %d)", Route.relPathPt[0][i] + xStart, Route.relPathPt[1][i] + yStart, Route.relPathPt[2][i]);
     }
 
     // Calculate the shortcut
@@ -129,8 +129,6 @@ _ROUTE pathFind(int initPose[], int targetPose[]) {
     while (index_shortcut < Route.sizeSeg - 2 && !stop_shortcut) {
         while (!stop_shortcut && !flag_shortcut) {
             // calculate linear formula between two points
-            int delta_x_shortcut = Route.relPathPt[0][index_shortcut + i_shortcut] - Route.shortCut[0][j_shortcut];
-            int delta_y_shortcut = Route.relPathPt[1][index_shortcut + i_shortcut] - Route.shortCut[1][j_shortcut];
             if (!checkSegLinePassObstacle(index_shortcut + i_shortcut, Route.relPathPt, j_shortcut, Route.shortCut, xStart, yStart, width, height))
                 obstacle_shortcut = true;
             if (!obstacle_shortcut) {
@@ -427,7 +425,7 @@ _ROUTE AstarPathFinding(int xStart, int yStart, int xFinish, int yFinish) {
             Route.sizeSeg = seg;
 
             for(int i = 0; i < Route.sizeSeg; i++) {
-                LOGI("A* relPathPt(%d, %d, %d)", Route.relPathPt[0][i], Route.relPathPt[1][i], Route.relPathPt[2][i]);
+                LOGI("A* relPathPt(%d, %d, %d)", Route.relPathPt[0][i] + xStart, Route.relPathPt[1][i] + yStart, Route.relPathPt[2][i]);
             }
 
             // Garbage collection

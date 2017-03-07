@@ -17,21 +17,21 @@ public class e_Docking {
 
 
     public final static short Initialize = 0;
-    public final static short searchEntranceRegion = 1; 				// = 1,
-    public final static short moveForwardSearchAgain = 2; 			    // = 2,
-    public final static short searchReceiverEdge = 3; 				    // = 3,
-    public final static short checkMinDistance = 4; 					// = 4,
-    public final static short rotateCertainAngle = 5; 				    // = 5,
-    public final static short goTowardCenterRegion = 6; 				// = 6,
-    public final static short moveCenterOfBaseTowardCenterLine = 7; 	// = 7,
-    public final static short alignCenterOfBaseAlongCenterLine = 8; 	// = 8,
-    public final static short moveForwardALittleBit = 9; 				// = 9,
-    public final static short goBackStraight = 10; 					    // = 10,
-    public final static short searchCenterLineAgain = 11; 				// = 11,
+    public final static short searchEntranceRegion = 1;                // = 1,
+    public final static short moveForwardSearchAgain = 2;                // = 2,
+    public final static short searchReceiverEdge = 3;                    // = 3,
+    public final static short checkMinDistance = 4;                    // = 4,
+    public final static short rotateCertainAngle = 5;                    // = 5,
+    public final static short goTowardCenterRegion = 6;                // = 6,
+    public final static short moveCenterOfBaseTowardCenterLine = 7;    // = 7,
+    public final static short alignCenterOfBaseAlongCenterLine = 8;    // = 8,
+    public final static short moveForwardALittleBit = 9;                // = 9,
+    public final static short goBackStraight = 10;                        // = 10,
+    public final static short searchCenterLineAgain = 11;                // = 11,
     public final static short approachStation = 12;
-    public final static short Finish = 13; 							    // = 12,
-    public final static short Error_Timeout = 14; 						// = 13,
-    public final static short Abort = 15;								// = 14
+    public final static short Finish = 13;                                // = 12,
+    public final static short Error_Timeout = 14;                        // = 13,
+    public final static short Abort = 15;                                // = 14
 
 }
 

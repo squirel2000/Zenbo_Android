@@ -15,7 +15,7 @@ public class RobotSpec {
     // Modified on 2016/12/15
     public static float Vmax = 0.5f;      // 4 (rad/s) / 360*2*PI*radius : (m/sec)
     public static float Amax = 0.5f;      // 4 (rad/s) / 360*2*PI*radius : (m/sec^2)
-    public static float[] maxTaskSPD = {Vmax, Vmax/WHEELBASEBy2_m};                     // in m/sec and rad/sec
+    public static float[] maxTaskSPD = {Vmax, Vmax / WHEELBASEBy2_m};                     // in m/sec and rad/sec
     // MCU tolerance range
     public static float distance_min = 0.04f, angle_min = (float) Math.toRadians(2.5f);
 

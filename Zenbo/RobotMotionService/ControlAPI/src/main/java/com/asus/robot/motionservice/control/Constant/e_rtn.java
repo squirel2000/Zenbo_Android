@@ -64,8 +64,8 @@ public class e_rtn {
     public static final int SpecificAction_OutOfDefinition = -62;
 
     /**
-         * Safety Manager
-         */
+     * Safety Manager
+     */
     // Over Temperature (OT)
     public static final int OT_Neck_Yaw = -501;
     public static final int OT_Neck_Pitch = -502;   // OT_Neck_Yaw + OT_Neck_Pitch = -503

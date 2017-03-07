@@ -12,10 +12,11 @@ public class TrajectoryPlanning {
     private final static String TAG = "TrajectoryPlanning";
     private String filePath = "/sdcard/curvePath.txt";
     private int rowSize = 9, colSize = 3; // Size of the file
-//    private String filePath = "/sdcard/Triangle.txt";
+    //    private String filePath = "/sdcard/Triangle.txt";
 //    private int rowSize = 3, colSize = 3; // Size of the file
     private int[][] ActionArray = new int[rowSize][colSize];
     private StringBuffer sb = new StringBuffer();
+
     public int[][] loadFile() {
         // Load file, curvePath.txt, and insert into the array
         try {

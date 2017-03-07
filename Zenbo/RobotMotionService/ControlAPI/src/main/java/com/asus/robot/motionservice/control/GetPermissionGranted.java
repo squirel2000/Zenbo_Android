@@ -11,11 +11,11 @@ import android.util.Log;
 /**
  * Created by Justin_Liang on 2016/9/8.
  */
-public class GetPermissionGranted extends Activity{
+public class GetPermissionGranted extends Activity {
 
     private final String TAG = getClass().getName();
     private static final int REQUEST_READ_EXTERNAL_PERMISSION = 1;
-    private String[] permissions = new String[] {
+    private String[] permissions = new String[]{
             Manifest.permission.READ_EXTERNAL_STORAGE,
             Manifest.permission.WRITE_EXTERNAL_STORAGE
     };

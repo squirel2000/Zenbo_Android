@@ -23,6 +23,7 @@ public class SafetyManager {
     /**
      * check for RemoteCtrl
      * Detect OCP, OLP, bumping, drop IR, obstacle-avoidance status
+     *
      * @param mSensorInfo
      * @return
      */
@@ -30,75 +31,77 @@ public class SafetyManager {
 
         // Check the OTP, OLP or OCP protections
         int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag]);
-        if ( result < e_rtn.Initial )   return result;
+        if (result < e_rtn.Initial) return result;
 
         // Check the Bumping detection
         result = checkBumping(mSensorInfo.BumpingStatus);
-        if ( result < e_rtn.Initial )   return result;
+        if (result < e_rtn.Initial) return result;
 
         // Check the DropIR status
         result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.DOCKING_HOME);
-        if ( result < e_rtn.Initial )   return result;
+        if (result < e_rtn.Initial) return result;
 
         // Check the obstacle-avoidance status. Note this return value is only for warning the coordinator instead of stopping
         result = checkObstacleAvoidance(mSensorInfo, e_SafetyManager.DOCKING_HOME);
-        if (result < e_rtn.Initial )    return result;
+        if (result < e_rtn.Initial) return result;
 
         return result;  // Since the default value of the "result" is "e_rtn.Pass" in
     }
 
 
     /**
-        * check for RemoteCtrl
-        * Detect OCP, OLP, bumping, drop IR, obstacle-avoidance status
-        * @param mSensorInfo
-        * @return
-        */
+     * check for RemoteCtrl
+     * Detect OCP, OLP, bumping, drop IR, obstacle-avoidance status
+     *
+     * @param mSensorInfo
+     * @return
+     */
     public int checkRemoteControlSafety(SensorInfo mSensorInfo) {
 
         // Check the OTP, OLP or OCP protections
         int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag]);
-        if ( result < e_rtn.Initial )   return result;
+        if (result < e_rtn.Initial) return result;
 
         // Check the Bumping detection
         result = checkBumping(mSensorInfo.BumpingStatus);
-        if ( result < e_rtn.Initial )   return result;
+        if (result < e_rtn.Initial) return result;
 
         // Check the DropIR status
         result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.REMOTE_CTRL_BASE);
-        if ( result < e_rtn.Initial )   return result;
+        if (result < e_rtn.Initial) return result;
 
         // Check the obstacle-avoidance status. Note this return value is only for warning the coordinator instead of stopping
         result = checkObstacleAvoidance(mSensorInfo, e_SafetyManager.REMOTE_CTRL_BASE);
-        if (result < e_rtn.Initial )    return result;
+        if (result < e_rtn.Initial) return result;
 
         return result;  // Since the default value of the "result" is "e_rtn.Pass" in
     }
 
 
     /**
-         * check for FollowUser
-         * Detect OCP, OLP, bumping, drop IR, obstacle-avoidance status
-         * @param mSensorInfo
-         * @return
-         */
+     * check for FollowUser
+     * Detect OCP, OLP, bumping, drop IR, obstacle-avoidance status
+     *
+     * @param mSensorInfo
+     * @return
+     */
     public int checkFollowUserSafety(SensorInfo mSensorInfo) {
 
         // Check the OTP, OLP or OCP protections
         int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag]);
-        if ( result < e_rtn.Initial )   return result;
+        if (result < e_rtn.Initial) return result;
 
         // Check the Bumping detection
         result = checkBumping(mSensorInfo.BumpingStatus);
-        if ( result < e_rtn.Initial )   return result;
+        if (result < e_rtn.Initial) return result;
 
         // Check the DropIR status
         result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.FOLLOW_USER);
-        if ( result < e_rtn.Initial )   return result;
+        if (result < e_rtn.Initial) return result;
 
         // Check the obstacle-avoidance status. Note this return value is only for warning the coordinator instead of stopping
         result = checkObstacleAvoidance(mSensorInfo, e_SafetyManager.FOLLOW_USER);
-        if (result < e_rtn.Initial )    return result;
+        if (result < e_rtn.Initial) return result;
 
         return result;  // Since the default value of the "result" is "e_rtn.Pass" in
     }
@@ -108,17 +111,18 @@ public class SafetyManager {
      * Check if any alarm, OTP, OLP or OCP at neck/base, is triggered.
      * Note that the order of the protection, OTP, OLP and OCP, is exactly proportional to its importance. The former, the most.
      * Both neck and base are considered due to the issue induced by any motor should stop the following process, even if the neck is held at a constant position.
+     *
      * @param TempStatus = mSensorInfo.SensorStatus[e_Status.TempFlag]
      */
     public int checkProtection(int TempStatus, int CurrentStatus) { // TempStatus = mSensorInfo.SensorStatus[e_Status.TempFlag];
 
-        if ( TempStatus>0 )                     // OverTemp is the most important.
-            return e_rtn.OT_Neck_Yaw - (TempStatus-1);      // e_rtn.OT_Neck_Yaw is negative
+        if (TempStatus > 0)                     // OverTemp is the most important.
+            return e_rtn.OT_Neck_Yaw - (TempStatus - 1);      // e_rtn.OT_Neck_Yaw is negative
         else {
-            if ( CurrentStatus==0 )
+            if (CurrentStatus == 0)
                 return e_rtn.Pass;
-            if ( CurrentStatus>0x0F )           // OverLoad
-                return e_rtn.OL_Neck_Yaw - ((CurrentStatus>>>4) - 1);    // The higher four bits (0xF0) are indicated as over load.
+            if (CurrentStatus > 0x0F)           // OverLoad
+                return e_rtn.OL_Neck_Yaw - ((CurrentStatus >>> 4) - 1);    // The higher four bits (0xF0) are indicated as over load.
             else // ( CurrentStatus>0 )         // OverCurrent
                 return e_rtn.OC_Neck_Yaw - (CurrentStatus - 1);          // The lower four bits (0x0F) are indicated as over current
         }
@@ -126,14 +130,14 @@ public class SafetyManager {
 
 
     /**
-     *
      * Note that (Trapping = 1, Bumping = 2, Nothing = 3) are positive values, but the error codes are negative.
+     *
      * @param
      * @return
      */
     public int checkBumping(int BumpingStatus) {
 
-        if ( BumpingStatus < e_BumpingStatus.Nothing ) {     // e_Bumpingstatus.Nothing = 3
+        if (BumpingStatus < e_BumpingStatus.Nothing) {     // e_Bumpingstatus.Nothing = 3
             Log.i(TAG, String.format("DataScienceDetectionStatus: %d", BumpingStatus));
             return e_rtn.Trapping - (BumpingStatus - 1);      // e_rt.Trapping < 0, so negative sign is applied here
         } else
@@ -142,30 +146,31 @@ public class SafetyManager {
 
 
     /**
-        * Detect the drop IR sensors
-        * @param DropIRStatus
-        * @return
-        */
+     * Detect the drop IR sensors
+     *
+     * @param DropIRStatus
+     * @return
+     */
     public int checkDropIR(int DropIRStatus, int MotionType) {      // DropIRStatus = mSensorInfo.SensorStatus[e_Status.DropIRFlag]
         int result = e_rtn.Pass;
 
         int Lifted_Flag = (e_Status.DropIR_Flag_B60 | e_Status.DropIR_Flag_R70 | e_Status.DropIR_Flag_L70);
-        if ( (DropIRStatus & Lifted_Flag) == Lifted_Flag )
+        if ((DropIRStatus & Lifted_Flag) == Lifted_Flag)
             result = e_rtn.FailDropIR_Lifted;           // All Drop_B60, Drop_L70 and Drop_R70 are detected.
-        else if ( (DropIRStatus & (e_Status.DropIR_Flag_R70 | e_Status.DropIR_Flag_L70)) == (e_Status.DropIR_Flag_R70 | e_Status.DropIR_Flag_L70) )
+        else if ((DropIRStatus & (e_Status.DropIR_Flag_R70 | e_Status.DropIR_Flag_L70)) == (e_Status.DropIR_Flag_R70 | e_Status.DropIR_Flag_L70))
             result = e_rtn.FailDropIR_LR70;             // Both Drop_L70 and Drop_R70 are detected.
-        else if ( (DropIRStatus & e_Status.DropIR_Flag_B60) > 0 )
+        else if ((DropIRStatus & e_Status.DropIR_Flag_B60) > 0)
             result = e_rtn.FailDropIR_B60;
-        else if ( (DropIRStatus & e_Status.DropIR_Flag_R70) > 0 )
+        else if ((DropIRStatus & e_Status.DropIR_Flag_R70) > 0)
             result = e_rtn.FailDropIR_R70;
-        else if ( (DropIRStatus & e_Status.DropIR_Flag_L70) > 0 )
+        else if ((DropIRStatus & e_Status.DropIR_Flag_L70) > 0)
             result = e_rtn.FailDropIR_L70;
-        else if ( MotionType!=e_SafetyManager.DOCKING_HOME && (DropIRStatus & e_Status.DropIR_Flag_RegionB) > 0) {  // While docking backward to the station, the docking IR sensors L45/R45 could be ignored. Requested by Eric 2017/01/21.
-            if ( (DropIRStatus & (e_Status.DropIR_Flag_R45 | e_Status.DropIR_Flag_L45)) == (e_Status.DropIR_Flag_R45 | e_Status.DropIR_Flag_L45) )
+        else if (MotionType != e_SafetyManager.DOCKING_HOME && (DropIRStatus & e_Status.DropIR_Flag_RegionB) > 0) {  // While docking backward to the station, the docking IR sensors L45/R45 could be ignored. Requested by Eric 2017/01/21.
+            if ((DropIRStatus & (e_Status.DropIR_Flag_R45 | e_Status.DropIR_Flag_L45)) == (e_Status.DropIR_Flag_R45 | e_Status.DropIR_Flag_L45))
                 result = e_rtn.FailDropIR_LR45;         // Both Drop_L45 and Drop_R45 are detected.
-            else if ( (DropIRStatus & e_Status.DropIR_Flag_R45) > 0 )
+            else if ((DropIRStatus & e_Status.DropIR_Flag_R45) > 0)
                 result = e_rtn.FailDropIR_R45;
-            else if ( (DropIRStatus & e_Status.DropIR_Flag_L45) > 0 )
+            else if ((DropIRStatus & e_Status.DropIR_Flag_L45) > 0)
                 result = e_rtn.FailDropIR_L45;
         }   // else , e_rtn.Pass;
 
@@ -174,14 +179,15 @@ public class SafetyManager {
 
 
     /**
-        * Check if the robot is in obstacle-avoidance mode and let the coordinator do something, such as starting a counter or checking if the robot is trapped in a region.
-        * @param mSensorInfo
-        * @return
-        */
+     * Check if the robot is in obstacle-avoidance mode and let the coordinator do something, such as starting a counter or checking if the robot is trapped in a region.
+     *
+     * @param mSensorInfo
+     * @return
+     */
     public int checkObstacleAvoidance(SensorInfo mSensorInfo, int MotionType) {
         float[] SonarReading = {mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right]};
 
-        switch (MotionType){
+        switch (MotionType) {
             case e_SafetyManager.REMOTE_CTRL_BASE:
                 if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0)
                     return e_rtn.Avoidance;
@@ -193,7 +199,7 @@ public class SafetyManager {
             case e_SafetyManager.FOLLOW_USER:
                 float[] SonarUpperBound = TrackFollowUser.SonarUpperBound;
                 for (int i = 0; i < SonarReading.length; i++) {
-                    if ( SonarReading[i] < SonarUpperBound[i] )
+                    if (SonarReading[i] < SonarUpperBound[i])
                         return e_rtn.WarnFollowUser_Obstacle;
                 }
                 break;

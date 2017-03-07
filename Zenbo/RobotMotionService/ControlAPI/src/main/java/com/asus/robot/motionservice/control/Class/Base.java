@@ -9,8 +9,8 @@ public class Base {
     public float[] JointSPD;
 
     public Base() {
-        this.TaskSPD = new float[] {0, 0};
-        this.JointSPD = new float[] {0, 0};
+        this.TaskSPD = new float[]{0, 0};
+        this.JointSPD = new float[]{0, 0};
     }
 
 }

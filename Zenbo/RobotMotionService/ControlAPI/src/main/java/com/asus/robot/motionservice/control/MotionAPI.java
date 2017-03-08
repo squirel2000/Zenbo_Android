@@ -551,8 +551,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
             if (sendCommand(MoveToSize(Volume)) > 0) {
                 if (sendCommand(relMoveTo(Volume, Index, targetPose, (short) AvoidMode)) > 0) {
-                    result = mSafetyManager.checkRelMoveToSafety(mSensorInfo);
-//                    result = checkLocomotionStatus();
+
+                    result = checkRelMoveToSafety();
                     if ((result <= e_rtn.OT_Neck_Yaw && result >= e_rtn.OL_All) || (result == e_rtn.FailDropIR_Lifted)) {      // If OCP, OLP or OTP is triggered, the process should be terminated and stopped
                         Stop(e_MotorNo.All, RemoteCtrlBaseStopTime);
                     } else if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
@@ -755,7 +755,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
                     // Wait for the robot finishing the least five points
                     if (result == e_rtn.Pass) {
-                        result = checkLocomotionStatus();
+                        result = checkRelMoveToSafety();
                         if (result == e_rtn.FailObstacle) {               // Go back to re-calculate the A* path-finding algorithm
                             //initPose[0] = AvoidTargetX + ixA;  // rel. position (mm) to gridPoint
                             //initPose[1] = AvoidTargetY + iyA;  //
@@ -1215,7 +1215,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         // Wait for the robot finishing the least five points
         if (result == e_rtn.Pass) {
-            result = checkLocomotionStatus();
+            result = checkRelMoveToSafety();
         }
 
         return result;
@@ -1999,11 +1999,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     /**
-     * Check status of the base while performing locomotion
+     * Check the Safety status while performing RelMoveTo
      *
      * @return >0 Pass; <0 Fail
      */
-    private int checkLocomotionStatus() {
+    private int checkRelMoveToSafety() {
         int status = e_rtn.Initial;
 
         do {
@@ -2013,41 +2013,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     Log.i(TAG, String.format("DataScienceDetectionStatus: %d", DataScienceDetectionStatus));
 
                 Thread.sleep(time_Sleep);
-                if ((SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60) > 0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70) > 0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70) > 0) {
-                    status = e_rtn.FailDropIR_Lifted;     // All Drop_B60, Drop_L70 and Drop_R70 are detected.
-                } else if ((SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70) > 0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70) > 0) {
-                    status = e_rtn.FailDropIR_LR70;     // Both Drop_L70 and Drop_R70 are detected.
-                } else if ((SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60) > 0) {
-                    status = e_rtn.FailDropIR_B60;
-                } else if ((SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R70) > 0) {
-                    status = e_rtn.FailDropIR_R70;
-                } else if ((SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L70) > 0) {
-                    status = e_rtn.FailDropIR_L70;
-                } else if ((SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R45) > 0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L45) > 0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_RegionB) > 0) {
-                    status = e_rtn.FailDropIR_LR45;     // Both Drop_L45 and Drop_R45 are detected.
-                } else if ((SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R45) > 0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_RegionB) > 0) {
-                    status = e_rtn.FailDropIR_R45;
-                } else if ((SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L45) > 0 && (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_RegionB) > 0) {
-                    status = e_rtn.FailDropIR_L45;
-                } else if ((SensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_R) > 0) {
-                    status = e_rtn.OC_Wheel_R;
-                } else if ((SensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_L) > 0) {
-                    status = e_rtn.OC_Wheel_L;
-                } else if ((SensorStatus[e_Status.CurrentFlag] & e_Status.OL_Wheel_R) > 0) {
-                    status = e_rtn.OL_Wheel_R;
-                } else if ((SensorStatus[e_Status.CurrentFlag] & e_Status.OL_Wheel_L) > 0) {
-                    status = e_rtn.OL_Wheel_L;
-                } else if ((SensorStatus[e_Status.TempFlag] & e_Status.OT_Wheel_R) > 0) {
-                    status = e_rtn.OT_Wheel_R;
-                } else if ((SensorStatus[e_Status.TempFlag] & e_Status.OT_Wheel_L) > 0) {
-                    status = e_rtn.OT_Wheel_L;
-                } else if (DataScienceDetectionStatus == e_BumpingStatus.Trapping) {
-                    status = e_rtn.Trapping;
-                } else if (DataScienceDetectionStatus == e_BumpingStatus.Bumping) {
-                    status = e_rtn.Bumping;
-                } else {
-                    status = e_rtn.Pass;
-                }
+                status = mSafetyManager.checkRelMoveToSafety(mSensorInfo);
                 // RobotAvoidanceManager
                 if (cvRequest == true) {
                     if (cvObstacle != null) {

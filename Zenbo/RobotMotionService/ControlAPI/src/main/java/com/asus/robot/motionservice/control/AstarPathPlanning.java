@@ -151,8 +151,6 @@ public class AstarPathPlanning {
 
                             for (int i = 0; i < LocalSegPath.size(); i++) {
                                 RelSegPath.add(rotateAxes(LocalSegPath.get(i), start));
-//                                Log.i(TAG, String.format("SubmapID: %d, start: %3.3f, %3.3f, %3.3f, target: %3.3f, %3.3f, %3.3f, RelSegPath: %3.3f, %3.3f, %3.3f",
-//                                        SubmapA.ID, start.x, start.y, start.theta, target.x, target.y, target.theta, RelSegPath.get(i).x, RelSegPath.get(i).y, RelSegPath.get(i).theta));
                             }
                         }
                     }
@@ -167,15 +165,11 @@ public class AstarPathPlanning {
                     } else {
                         for (int i = 0; i < arrSection.size(); i++) {
                             Log.i(TAG, "CV_arrSection: " + mMotionUtil.outputPathInfoString(arrSection.get(i).session, arrSection.get(i).submap, arrSection.get(i).start, arrSection.get(i).target));
-//                            Log.i(TAG, String.format("CV DataStructure: StartPose: (%3.3f, %3.3f, %3.3f) and TargetPose: (%3.3f, %3.3f, %3.3f)", arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
-//                                    , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
                         }
                         //Modified arrSection here
                         getCorrectedDoorOrientation(arrSection);
                         for (int i = 0; i < arrSection.size(); i++) {
                             Log.i(TAG, "DoorCorrected SubmapID: " + mMotionUtil.outputPathInfoString(arrSection.get(i).session, arrSection.get(i).submap, arrSection.get(i).start, arrSection.get(i).target));
-//                            Log.i(TAG, String.format("DoorCorrectedData SubmapID: %d, StartPose: %3.3f, %3.3f, %3.3f and TargetPose: %3.3f, %3.3f, %3.3f", arrSection.get(i).submap.ID, arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
-//                                    , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
                         }
                         result = calculateRelSegPath(arrSection);
                     }
@@ -317,16 +311,15 @@ public class AstarPathPlanning {
             // Log.i(TAG, String.format("subTargetPoseOuter (%.3f, %.3f, %.3f)", subTargetPosOuter.x, subTargetPosOuter.y, Math.toDegrees(subTargetPosOuter.theta)));
             for (int i = 0; i < LocalSegPath.size(); i++) {
                 Path2D tempPath2D = transformCoordToBase(LocalSegPath.get(i), BasePose);
-                Log.i(TAG, String.format("LocalSegPath: (%d, %d): %.3f, %.3f, %.3f -> RelSegPath: %.3f, %.3f, %.3f",
-                        LocalSegPath.get(i).sessionID, LocalSegPath.get(i).submapID, LocalSegPath.get(i).x, LocalSegPath.get(i).y, Math.toDegrees(LocalSegPath.get(i).theta), tempPath2D.x, tempPath2D.y, Math.toDegrees(tempPath2D.theta)));
+
+                Log.i(TAG, String.format("LocalSegPath SubmapID: %d, %d, %.3f, %.3f, %.3f, %d",
+                        LocalSegPath.get(i).sessionID, LocalSegPath.get(i).submapID, LocalSegPath.get(i).x, LocalSegPath.get(i).y, LocalSegPath.get(i).theta, LocalSegPath.get(i).Mode));
                 RelSegPath.add(tempPath2D);
             }
         }
 
         for (int i = 0; i < RelSegPath.size(); i++) {
             RelSegPath.set(i, rotateAxes(RelSegPath.get(i), new Pose2D(0, 0, mSection.get(0).start.theta)));
-//            Log.i(TAG, String.format("RelSegPath: %d, %d, %.3f, %.3f, %.3f, %d",
-//                    RelSegPath.get(i).sessionID, RelSegPath.get(i).submapID, RelSegPath.get(i).x, RelSegPath.get(i).y, RelSegPath.get(i).theta, RelSegPath.get(i).Mode));
         }
 
         return result;

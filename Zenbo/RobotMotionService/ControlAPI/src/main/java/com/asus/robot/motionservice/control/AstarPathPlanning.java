@@ -233,12 +233,7 @@ public class AstarPathPlanning {
             result = NativeGetCorrectedDoorOrientation(Start, Target, BitmapToArray(UriToBitmap(UriList, mArrSection.get(i).session, mArrSection.get(i).submap)));
             // if result equals zero that means no route in path-planning
             Log.i(TAG, String.format("getCorrectedDoorOrientation result: %d", result));
-            if (!ReviseDoorOrientation && i > 0) {
-                mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta + Math.PI);
-                // Normalize the angle in (-pi, pi]
-                mArrSection.get(i).start.theta = mMotionUtil.normAngle(mArrSection.get(i).start.theta, (float) (-Math.PI));
-                Log.i(TAG, String.format("Submap_%d_%d: StartPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).start.theta));
-            }
+
             if (result != 1) {
                 mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta + Math.PI);
                 // Normalize the angle in (-pi, pi]
@@ -247,6 +242,12 @@ public class AstarPathPlanning {
                 Log.i(TAG, String.format("Submap_%d_%d: TargetPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).target.theta));
             } else {
                 ReviseDoorOrientation = false;
+            }
+            if (!ReviseDoorOrientation) {
+                mArrSection.get(i + 1).start.theta = (float) (mArrSection.get(i + 1).start.theta + Math.PI);
+                // Normalize the angle in (-pi, pi]
+                mArrSection.get(i + 1).start.theta = mMotionUtil.normAngle(mArrSection.get(i + 1).start.theta, (float) (-Math.PI));
+                Log.i(TAG, String.format("Submap_%d_%d: StartPose.theta is wrong! It should be %3.3f", mArrSection.get(i + 1).session.ID, mArrSection.get(i + 1).submap.ID, mArrSection.get(i + 1).start.theta));
             }
         }
     }

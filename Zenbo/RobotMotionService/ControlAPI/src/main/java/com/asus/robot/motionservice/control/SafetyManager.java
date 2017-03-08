@@ -21,7 +21,32 @@ public class SafetyManager {
 
 
     /**
-     * check for RemoteCtrl
+     * check for RelMoveTo
+     * Detect OCP, OLP, bumping, drop IR status
+     *
+     * @param mSensorInfo
+     * @return
+     */
+    public int checkRelMoveToSafety(SensorInfo mSensorInfo) {
+
+        // Check the OTP, OLP or OCP protections
+        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag]);
+        if (result < e_rtn.Initial) return result;
+
+        // Check the Bumping detection
+        result = checkBumping(mSensorInfo.BumpingStatus);
+        if (result < e_rtn.Initial) return result;
+
+        // Check the DropIR status
+        result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.DOCKING_HOME);
+        if (result < e_rtn.Initial) return result;
+
+        return result;  // Since the default value of the "result" is "e_rtn.Pass" in
+    }
+
+
+    /**
+     * check for Docking
      * Detect OCP, OLP, bumping, drop IR, obstacle-avoidance status
      *
      * @param mSensorInfo
@@ -41,7 +66,7 @@ public class SafetyManager {
         result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.DOCKING_HOME);
         if (result < e_rtn.Initial) return result;
 
-        // Check the obstacle-avoidance status. Note this return value is only for warning the coordinator instead of stopping
+        // Check the obstacle-avoidance status.
         result = checkObstacleAvoidance(mSensorInfo, e_SafetyManager.DOCKING_HOME);
         if (result < e_rtn.Initial) return result;
 
@@ -70,7 +95,7 @@ public class SafetyManager {
         result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.REMOTE_CTRL_BASE);
         if (result < e_rtn.Initial) return result;
 
-        // Check the obstacle-avoidance status. Note this return value is only for warning the coordinator instead of stopping
+        // Check the obstacle-avoidance status.
         result = checkObstacleAvoidance(mSensorInfo, e_SafetyManager.REMOTE_CTRL_BASE);
         if (result < e_rtn.Initial) return result;
 

@@ -274,10 +274,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     public int remoteCtrlBaseBridge(int dir, int AvoidMode) throws RemoteException {
-        return remoteCtrlBase(dir, AvoidMode); //SafetyManager
+        return remoteCtrlBase(dir, AvoidMode);
     }
 
-    public int remoteCtrlBase(int dir, int AvoidMode) { //Add SafetyManager for remoteControl
+    public int remoteCtrlBase(int dir, int AvoidMode) {
         float stepVX = 0.025f, stepWZ = 0.314f;
         float maxWZ = RobotSpec.Vmax / RobotSpec.WHEELBASEBy2_m;   // maxWZ = maxVX/WHEELBASEBy2_m = 0.5/0.10735 = 4.65766185
         float accTime = 0.2f;  // add the choice of the time, if want to use default, fill 200.
@@ -551,13 +551,14 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
             if (sendCommand(MoveToSize(Volume)) > 0) {
                 if (sendCommand(relMoveTo(Volume, Index, targetPose, (short) AvoidMode)) > 0) {
-                    result = checkLocomotionStatus();
-                    if (result == e_rtn.FailObstacle) {
-                        // Not declare yet
+                    result = mSafetyManager.checkRelMoveToSafety(mSensorInfo);
+//                    result = checkLocomotionStatus();
+                    if ((result <= e_rtn.OT_Neck_Yaw && result >= e_rtn.OL_All) || (result == e_rtn.FailDropIR_Lifted)) {      // If OCP, OLP or OTP is triggered, the process should be terminated and stopped
+                        Stop(e_MotorNo.All, RemoteCtrlBaseStopTime);
                     } else if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
                             || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
                         result = recoverFromAntiDrop(result);
-                    } else if (result == e_rtn.Bumping) {
+                    } else if (result == e_rtn.Trapping || result == e_rtn.Bumping) {
                         result = recoverFromBumping(result);
                     }
                 } else {
@@ -1961,7 +1962,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * The following APIs are defined as the utilities and basic functions
      * For example, checkLocomotionStatus, checkLocomotionBuffer, checkDockingStatus and so on.
      */
-    private int checkBasePosCtrlStatus() {
+    private int
+    checkBasePosCtrlStatus() {
         int status = e_rtn.Pass;
 
         try {

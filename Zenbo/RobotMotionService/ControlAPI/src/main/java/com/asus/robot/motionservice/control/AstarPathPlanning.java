@@ -123,16 +123,6 @@ public class AstarPathPlanning {
         return this.RelSegPath;
     }
 
-    // CV team will provide this API
-    private List<Section> shortestPath(SessionID sessionA, SubmapID submapA, Pose2D PoseA, SessionID sessionB, SubmapID submapB, Pose2D PoseB) {
-        Log.i(TAG, "API, shortestPath, provided by CV team.");
-        List<Section> arrSection = new ArrayList<>();
-        arrSection.add(new Section(new SessionID(0), new SubmapID(0), new Pose2D(9.850f, 10.050f, 0.000f), new Pose2D(11.723f, 9.559f, -0.711f)));
-        arrSection.add(new Section(new SessionID(0), new SubmapID(1), new Pose2D(10.232f, 14.482f, -0.644f), new Pose2D(9.728f, 11.217f, 0.743f)));
-        arrSection.add(new Section(new SessionID(0), new SubmapID(2), new Pose2D(10.470f, 13.138f, 0.743f), new Pose2D(8.550f, 10.800f, 0.000f)));
-        return arrSection;
-    }
-
 
     public int calculatePathFromAToB() {
         int result = e_rtn.Initial;
@@ -140,23 +130,29 @@ public class AstarPathPlanning {
         Log.i(TAG, String.format("calculatePathFromAToB"));
         Bitmap mBitmapA = UriToBitmap(UriList, SessionA, SubmapA);
         Bitmap mBitmapB = UriToBitmap(UriList, SessionB, SubmapB);
+
         if (SessionA.ID != SessionB.ID)
             result = -200;      // Non-sense for path finding but not define yet.
         else {
             result = checkStartAndTargetPoint(mBitmapA, start, mBitmapB, target);
             Log.i(TAG, String.format("checkStartAndTargetPoint result: %d", result));
+
             if (result > e_rtn.Initial) {
                 if (SubmapA.ID == SubmapB.ID) {
                     if ((Math.abs(target.x - start.x) < gridWidth) && (Math.abs(target.y - start.y) < gridWidth)) {
+                        Log.i(TAG, "UniMap SubmapID: " + mMotionUtil.outputPathInfoString(SessionA, SubmapA, start, target));
+
                         RelSegPath.add(rotateAxes(new Path2D(target.x - start.x, target.y - start.y, target.theta, e_AvoidMode.Normal, SessionA.ID, SubmapA.ID), start));
                         result = e_rtn.Pass;
                     } else {
                         result = executeAstarAlgorithm(start, target, SubmapA, SessionA);    // (mm, mm, 0.1 deg)
                         if (result > e_rtn.Initial) {
+                            Log.i(TAG, "UniMap SubmapID: " + mMotionUtil.outputPathInfoString(SessionA, SubmapA, start, target));
+
                             for (int i = 0; i < LocalSegPath.size(); i++) {
                                 RelSegPath.add(rotateAxes(LocalSegPath.get(i), start));
-                                Log.i(TAG, String.format("SubmapID: %d, start: %3.3f, %3.3f, %3.3f, target: %3.3f, %3.3f, %3.3f, RelSegPath: %3.3f, %3.3f, %3.3f",
-                                        SubmapA.ID, start.x, start.y, start.theta, target.x, target.y, target.theta, RelSegPath.get(i).x, RelSegPath.get(i).y, RelSegPath.get(i).theta));
+//                                Log.i(TAG, String.format("SubmapID: %d, start: %3.3f, %3.3f, %3.3f, target: %3.3f, %3.3f, %3.3f, RelSegPath: %3.3f, %3.3f, %3.3f",
+//                                        SubmapA.ID, start.x, start.y, start.theta, target.x, target.y, target.theta, RelSegPath.get(i).x, RelSegPath.get(i).y, RelSegPath.get(i).theta));
                             }
                         }
                     }
@@ -164,27 +160,35 @@ public class AstarPathPlanning {
                     RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
                     mRobotMap.loadMapCreatedBySLAMService();
                     List<Section> arrSection = PathSection2Section(mRobotMap.computePathSections(SessionA.ID, SubmapA.ID, Pose2D2Motion2DPose(start), SessionB.ID, SubmapB.ID, Pose2D2Motion2DPose(target)));
-//                    List<Section> arrSection = shortestPath(SessionA, SubmapA, start, SessionB, SubmapB, target);
+
                     if (arrSection.isEmpty()) {
                         Log.i(TAG, String.format("Empty arrSection from CV"));
                         result = e_rtn.NoSectionPath;
                     } else {
                         for (int i = 0; i < arrSection.size(); i++) {
-                            Log.i(TAG, String.format("CV DataStructure: StartPose: (%3.3f, %3.3f, %3.3f) and TargetPose: (%3.3f, %3.3f, %3.3f)", arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
-                                    , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
+                            Log.i(TAG, "CV_arrSection: " + mMotionUtil.outputPathInfoString(arrSection.get(i).session, arrSection.get(i).submap, arrSection.get(i).start, arrSection.get(i).target));
+//                            Log.i(TAG, String.format("CV DataStructure: StartPose: (%3.3f, %3.3f, %3.3f) and TargetPose: (%3.3f, %3.3f, %3.3f)", arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
+//                                    , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
                         }
                         //Modified arrSection here
                         getCorrectedDoorOrientation(arrSection);
                         for (int i = 0; i < arrSection.size(); i++) {
-                            Log.i(TAG, String.format("SubmapID: %d, StartPose: %3.3f, %3.3f, %3.3f and TargetPose: %3.3f, %3.3f, %3.3f", arrSection.get(i).submap.ID, arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
-                                    , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
+                            Log.i(TAG, "DoorCorrected SubmapID: " + mMotionUtil.outputPathInfoString(arrSection.get(i).session, arrSection.get(i).submap, arrSection.get(i).start, arrSection.get(i).target));
+//                            Log.i(TAG, String.format("DoorCorrectedData SubmapID: %d, StartPose: %3.3f, %3.3f, %3.3f and TargetPose: %3.3f, %3.3f, %3.3f", arrSection.get(i).submap.ID, arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
+//                                    , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
                         }
                         result = calculateRelSegPath(arrSection);
                     }
                     mRobotMap.release();
                 }
             }
+
         }
+
+        if (result > e_rtn.Initial)
+            for (int i = 0; i < RelSegPath.size(); i++)
+                Log.i(TAG, String.format("RelSegPath SubmapID: %d, %d, %.3f, %.3f, %.3f, %d",
+                        RelSegPath.get(i).sessionID, RelSegPath.get(i).submapID, RelSegPath.get(i).x, RelSegPath.get(i).y, RelSegPath.get(i).theta, RelSegPath.get(i).Mode));
 
         return result;
     }
@@ -313,7 +317,7 @@ public class AstarPathPlanning {
             // Log.i(TAG, String.format("subTargetPoseOuter (%.3f, %.3f, %.3f)", subTargetPosOuter.x, subTargetPosOuter.y, Math.toDegrees(subTargetPosOuter.theta)));
             for (int i = 0; i < LocalSegPath.size(); i++) {
                 Path2D tempPath2D = transformCoordToBase(LocalSegPath.get(i), BasePose);
-                Log.i(TAG, String.format("LocalSegPath in (%d, %d): %.3f, %.3f, %.3f -> RelSegPath: %.3f, %.3f, %.3f",
+                Log.i(TAG, String.format("LocalSegPath: (%d, %d): %.3f, %.3f, %.3f -> RelSegPath: %.3f, %.3f, %.3f",
                         LocalSegPath.get(i).sessionID, LocalSegPath.get(i).submapID, LocalSegPath.get(i).x, LocalSegPath.get(i).y, Math.toDegrees(LocalSegPath.get(i).theta), tempPath2D.x, tempPath2D.y, Math.toDegrees(tempPath2D.theta)));
                 RelSegPath.add(tempPath2D);
             }
@@ -321,9 +325,9 @@ public class AstarPathPlanning {
 
         for (int i = 0; i < RelSegPath.size(); i++) {
             RelSegPath.set(i, rotateAxes(RelSegPath.get(i), new Pose2D(0, 0, mSection.get(0).start.theta)));
-            Log.i(TAG, String.format("(%d) %.3f, %.3f, %.3f ", i, RelSegPath.get(i).x, RelSegPath.get(i).y, RelSegPath.get(i).theta));
+//            Log.i(TAG, String.format("RelSegPath: %d, %d, %.3f, %.3f, %.3f, %d",
+//                    RelSegPath.get(i).sessionID, RelSegPath.get(i).submapID, RelSegPath.get(i).x, RelSegPath.get(i).y, RelSegPath.get(i).theta, RelSegPath.get(i).Mode));
         }
-
 
         return result;
     }

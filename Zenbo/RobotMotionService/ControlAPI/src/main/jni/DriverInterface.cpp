@@ -104,6 +104,7 @@ jint Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrec
     jintArray dim = (jintArray)env->GetObjectArrayElement(table, 0);
     int col = env->GetArrayLength(dim);
     LOGI("table col: %d", col);
+    LOGI("allocate localArray start!");
     int **localArray;
     localArray = new int*[row];
 
@@ -124,7 +125,7 @@ jint Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrec
         env->DeleteLocalRef(oneDim);
     }
     env->DeleteLocalRef(dim);
-
+    LOGI("allocate localArray end!");
     jint *initPose = (jint *) env->GetIntArrayElements(init, 0);
     jint *targetPose = (jint *) env->GetIntArrayElements(target, 0);
     int result = 0;
@@ -152,6 +153,7 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFr
     int row = env->GetArrayLength(table);
     jintArray dim = (jintArray)env->GetObjectArrayElement(table, 0);
     int col = env->GetArrayLength(dim);
+    LOGI("allocate localArray start!");
     int **localArray;
     localArray = new int*[row];
     // allocate localArray using row
@@ -170,6 +172,7 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFr
         env->ReleaseIntArrayElements(oneDim, element, JNI_ABORT);    // env->ReleaseIntArrayElements(oneDim, element, JNI_ABORT);
         env->DeleteLocalRef(oneDim);
     }
+    LOGI("allocate localArray end!");
     env->DeleteLocalRef(dim);
     // release memory
     for(int i = 0; i < row; i++) {

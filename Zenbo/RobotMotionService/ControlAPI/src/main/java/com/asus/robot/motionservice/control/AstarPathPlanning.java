@@ -231,7 +231,6 @@ public class AstarPathPlanning {
             }
             Target = new int[]{mMotionUtil.FloatDiv(mArrSection.get(i).target.x, gridWidth, FactorM2CM), mMotionUtil.FloatDiv(mArrSection.get(i).target.y, gridWidth, FactorM2CM), Math.round(mArrSection.get(i).target.theta * 1000)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
             Log.i(TAG, String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", i, Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
-//            result = NativeGetCorrectedDoorOrientation(Start, Target, UriToMapTable(UriList, mArrSection.get(i).session, mArrSection.get(i).submap));
             result = NativeGetCorrectedDoorOrientation(Start, Target, BitmapToArray(UriToBitmap(UriList, mArrSection.get(i).session, mArrSection.get(i).submap)));
             // if result equals zero that means no route in path-planning
             Log.i(TAG, String.format("getCorrectedDoorOrientation result: %d", result));
@@ -395,6 +394,7 @@ public class AstarPathPlanning {
      */
 
     private Bitmap UriToBitmap(ArrayList<Uri> UriList, SessionID mSessionID, SubmapID mSubmapID) {
+        Log.i(TAG, String.format("UriToBitmap start!"));
         RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
         mRobotMap.loadMapCreatedBySLAMService();
         // calculate the start map index in specific sessionID
@@ -406,9 +406,7 @@ public class AstarPathPlanning {
         } else {
             index = mSubmapID.ID;
         }
-        Log.i(TAG, String.format("UriToBitmap"));
         Uri uri = UriList.get(index);
-        Log.i(TAG, String.format("Uri: %s", uri));
         ParcelFileDescriptor mFileDescriptor = null;
         try {
             mFileDescriptor = context.getContentResolver().openFileDescriptor(uri, "r");
@@ -424,6 +422,7 @@ public class AstarPathPlanning {
             e.printStackTrace();
         }
         mRobotMap.release();
+        Log.i(TAG, String.format("UriToBitmap end!"));
 
         return mBitmap;
     }
@@ -436,6 +435,7 @@ public class AstarPathPlanning {
      */
 
     private int[][] BitmapToArray(Bitmap mBitmap) {
+        Log.i(TAG, String.format("BitmapToArray start!"));
         int width = mBitmap.getWidth();
         int height = mBitmap.getHeight();
         int[] pixels = new int[width * height];
@@ -456,6 +456,7 @@ public class AstarPathPlanning {
                 pixelsIndex++;
             }
         }
+        Log.i(TAG, String.format("BitmapToArray end!"));
 
         return table;
     }

@@ -142,8 +142,6 @@ public class SafetyManager {
      */
     public int checkProtection(int TempStatus, int CurrentStatus) { // TempStatus = mSensorInfo.SensorStatus[e_Status.TempFlag];
 
-        // onlyCheckForNeck: Only check neck motors, like "checkNeckStatus" in MotionAPI
-
         if (TempStatus > 0)                     // OverTemp is the most important
             return e_rtn.OT_Neck_Yaw - (TempStatus - 1);      // e_rtn.OT_Neck_Yaw is negative
         else {

@@ -1978,7 +1978,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return >0 Pass; <0 Fail
      */
     private int checkLocomotionStatus() {
-        int status = e_rtn.Pass;
+        int status = e_rtn.Initial;
 
         do {
             try {
@@ -2022,7 +2022,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     private int checkLocomotionStatus(List<Path2D> arrayList) {
-        int status = e_rtn.Pass;
+        int status = e_rtn.Initial;
         do {
             try {
                 if (DataScienceDetectionStatus != e_BumpingStatus.Nothing)
@@ -2171,7 +2171,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return >0 Pass; <0 Fail
      */
     private int checkLocomotionBuffer() {
-        int bufIndex = 0, status = e_rtn.Pass;
+        int bufIndex = 0, status = e_rtn.Initial;
         do {
             try {
                 Thread.sleep(time_Sleep);

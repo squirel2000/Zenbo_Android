@@ -1256,11 +1256,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @param cvPitchAngle the location of the user in Pitch direction in image coordinate (radian)
      * @return >0 Pass; <0 Fail/Warning
      */
-    public int followUserBridge(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean PersonDetectFlag) throws RemoteException {
-        boolean ACFlag = false;
-        cvRawPose3D.setcvPose3D(cvYawAngle, cvPitchAngle, cvRadius);
-        return followUser(cvRawPose3D, PersonDetectFlag, ACFlag);
-    }
 
     public int followUserBridge(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean PersonDetectFlag, boolean ACFlag) throws RemoteException {
         Log.i(TAG, String.format("followUserBridge(%.3f, %.3f, %.3f)", cvYawAngle, cvPitchAngle, cvRadius));
@@ -1878,17 +1873,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return VersionNO;
     }
 
-    /**
-     * Reload the map file, map.txt, if the map is re-built (Theoretically, it will be called by QianHao)
-     *
-     * @param
-     * @return
-     */
-    private String reloadMapFile() {
-
-        return ("Reload Map : " + Integer.toString(NativeReloadMapFile()));
-    }
-
     public int setBaseTurningCoeffBridge(float cvSF, float cvSFL, float cvSFR, float cvSL, float cvSR) {
         return setBaseTurningCoeff(cvSF, cvSFL, cvSFR, cvSL, cvSR);
     }
@@ -2136,10 +2120,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         }
     }
 
-    public int[] updateRobotLocation() {
-        return new int[]{map_session, map_submap};
-    }
-
     public int checkNeckStatus() {
         int status = e_rtn.Initial, count = 0;
 
@@ -2292,33 +2272,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         Log.i(TAG, String.format("checkDockingStatus(Status, State) @Android = %d (Hex), %d; DockIR_L/C/R(%.0f, %.0f, %.0f)", Status, State, SensorData[e_Sensor.DockIR_Left], SensorData[e_Sensor.DockIR_Center], SensorData[e_Sensor.DockIR_Right]) + mMotionUtil.generateSensorInfoString(mSensorInfo));
         return State;
-    }
-
-    public int checkStatus(int statusID) {
-        int status = e_rtn.Initial, doneIndex, count = 0;
-        switch (statusID) {
-            case e_Status.NeckStatus:
-                status = e_rtn.Pass;
-                do {
-                    try {
-                        Thread.sleep(time_Sleep);
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-                    doneIndex = SensorStatus[e_Status.NeckStatus] & 0x03;  // The 5th~7th bits indicate the index of the buffer in MCU
-                    Log.i(TAG, String.format("The action is doing now (count, doneIndex)= (%d, %d)", count, doneIndex));
-                    count++;
-                    if (count > 1) status = e_rtn.Wait;
-                } while ((count < timeout_NeckCtrl) && (doneIndex > 0));
-
-                if (count >= timeout_NeckCtrl) {
-                    status = e_rtn.FailTimeout;
-                }
-                break;
-            default:
-                break;
-        }
-        return status;
     }
 
     private float PosConstraint(float PosY, float PosZ) { // input unit is mm now, just for test
@@ -2504,53 +2457,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
         }
     }
 
-
     public void sendMapToAstarPathPlanning(ArrayList<Uri> uri) {
         mAstarPathPlanning.setUriList(uri);
-    }
-
-    private float[] determineNeck(int indexAngle, int yawAngle, float oldYawAngle, int pitchAngle, float oldPitchAngle) {
-        float[] Angle = new float[]{0, 0};
-        Angle[0] = oldYawAngle;
-        Angle[1] = oldPitchAngle;
-        if ((indexAngle & 0x00000001) == 1) {
-            Angle[0] = yawAngle;
-        } else {
-            Angle[0] += yawAngle;
-        }
-        if (((indexAngle >> 1) & 0x00000001) == 1) {
-            Angle[1] = pitchAngle;
-        } else {
-            Angle[1] += pitchAngle;
-        }
-        Log.i(TAG, String.format("AbsOrRel: yawAngle = %3.3f, pitchAngle = %3.3f", Angle[0], Angle[1]));
-        return Angle;
-    }
-
-    private float[] determineBase(int indexAngle, int BaseX, float oldBaseX, int BaseY, float oldBaseY, int BaseTheta, float oldBaseTheta) {
-        float[] Angle = new float[]{0, 0, 0};
-        Angle[0] = oldBaseX;
-        Angle[1] = oldBaseY;
-        Angle[2] = oldBaseTheta;
-        if (indexAngle == 1) {
-            Angle[0] = BaseX - Angle[0];
-            Angle[1] = BaseY - Angle[1];
-            Angle[2] = BaseTheta - Angle[2];
-        } else {
-            Angle[0] = BaseX;
-            Angle[1] = BaseY;
-            Angle[2] = BaseTheta;
-        }
-        Log.i(TAG, String.format("BaseAbsOrRel: BaseX = %3.3f, BaseY = %3.3f, BaseTheta = %3.3f", Angle[0], Angle[1], Angle[2]));
-        return Angle;
-    }
-
-    public float[] collectData(float yawAngle, float pitchAngle, float time) {
-        float[] A = new float[]{0, 0, 0};
-        A[0] = yawAngle;
-        A[1] = pitchAngle;
-        A[2] = time;
-        return A;
     }
 
     final private static char[] hexArray = "0123456789ABCDEF".toCharArray();

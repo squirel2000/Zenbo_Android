@@ -42,9 +42,9 @@ public class e_rtn {
     public static final int FailDropIR_L70 = -113;
     public static final int FailDropIR_L45 = -114;
     public static final int FailDropIR_LR70 = -115;
-    public static final int FailDropIR_Lifted = -116;    // B60, R70 and L70 are detected at the same time
-    public static final int FailDropIR_RecoverFail = -117;
-    public static final int FailDropIR_LR45 = -118;
+    public static final int FailDropIR_LR45 = -116;
+    public static final int FailDropIR_Lifted = -117;    // B60, R70 and L70 are detected at the same time
+    public static final int FailDropIR_RecoverFail = -118;
 
     // ctrlBaseSP
     public static final int ExceedVelBound = -36;  // may cause time longer
@@ -68,7 +68,7 @@ public class e_rtn {
      */
     // Over Temperature (OT)
     public static final int OT_Neck_Yaw = -501;
-    public static final int OT_Neck_Pitch = -502;   // OT_Neck_Yaw + OT_Neck_Pitch = -503
+    public static final int OT_Neck_Pitch = -502;// OT_Neck_Yaw + OT_Neck_Pitch = -503
     public static final int OT_Wheel_L = -504;
     public static final int OT_Wheel_R = -508;
     public static final int OT_All = -515;          // OT_Neck_Yaw + OT_Neck_Pitch + OT_Wheel_L + OT_Wheel_R = -515

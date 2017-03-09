@@ -38,7 +38,7 @@ public class SafetyManager {
         if (result < e_rtn.Initial) return result;
 
         // Check the DropIR status
-        result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.DOCKING_HOME);
+        result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.REL_MOVE_TO);
         if (result < e_rtn.Initial) return result;
 
         Log.i(TAG, String.format("checkRelMoveToSafety : BaseStatus = %d ; return = %d", mSensorInfo.SensorStatus[e_Status.BaseStatus], result));
@@ -142,7 +142,9 @@ public class SafetyManager {
      */
     public int checkProtection(int TempStatus, int CurrentStatus) { // TempStatus = mSensorInfo.SensorStatus[e_Status.TempFlag];
 
-        if (TempStatus > 0)                     // OverTemp is the most important.
+        // onlyCheckForNeck: Only check neck motors, like "checkNeckStatus" in MotionAPI
+
+        if (TempStatus > 0)                     // OverTemp is the most important
             return e_rtn.OT_Neck_Yaw - (TempStatus - 1);      // e_rtn.OT_Neck_Yaw is negative
         else {
             if (CurrentStatus == 0)

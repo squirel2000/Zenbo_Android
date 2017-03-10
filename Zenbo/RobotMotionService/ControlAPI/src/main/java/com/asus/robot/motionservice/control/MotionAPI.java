@@ -640,7 +640,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             result = checkBasePosCtrlStatus();
 
             if (result < e_rtn.Initial) {
-                if (result == e_rtn.Bumping)  //
+                if (result == e_rtn.Trapping || result == e_rtn.Bumping)  //
                     result = recoverFromBumping(result);
             } else if (SensorStatus[e_Status.ExceedVelBound] > 0) {
                 result = e_rtn.ExceedVelBound;
@@ -721,7 +721,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                             if ((result <= e_rtn.FailDropIR_R70 && result >= e_rtn.FailDropIR_LR70) || result == e_rtn.FailDropIR_LR45) {
                                 result = recoverFromAntiDrop(result);
                                 break;
-                            } else if (result == e_rtn.Bumping) {
+                            } else if (result == e_rtn.Trapping || result == e_rtn.Bumping) {
                                 result = recoverFromBumping(result);
                                 break;
                             }
@@ -918,7 +918,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                         if ((result <= e_rtn.FailDropIR_R70 && result >= e_rtn.FailDropIR_LR70) || result == e_rtn.FailDropIR_LR45) {
                             result = recoverFromAntiDrop(result);
                             break;
-                        } else if (result == e_rtn.Bumping) {
+                        } else if (result == e_rtn.Trapping || result == e_rtn.Bumping) {
                             result = recoverFromBumping(result);
                             break;
                         } else if (result == e_rtn.FailTimeout) {
@@ -939,7 +939,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     } else if ((result <= e_rtn.FailDropIR_R70 && result >= e_rtn.FailDropIR_LR70) || result == e_rtn.FailDropIR_LR45) {
                         Log.i(TAG, String.format("There is a cliff in front of me"));
                         result = recoverFromAntiDrop(result);
-                    } else if (result == e_rtn.Bumping) {
+                    } else if (result == e_rtn.Trapping || result == e_rtn.Bumping) {
                         result = recoverFromBumping(result);
                     }
                 }
@@ -1569,8 +1569,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         // clear over current, temperature, and load flag
         clearProtection(false, true);
         // Switch to a slow speed 0.2 m/sec in the near-field region : (maxVel, maxAcc)
-        setMotorVelocityBridge(e_MotorNo.Wheel_L, new float[]{0.2f, 0.2f});
-        setMotorVelocityBridge(e_MotorNo.Wheel_R, new float[]{0.2f, 0.2f});
+        setBaseVelocityBridge(new float[]{0.2f, 0.2f}); //set velocity for both Wheel_L and Wheel_R
         Log.i(TAG, String.format("goBackAwayStationBridge(%d) ", Mode) + mMotionUtil.generateSensorInfoString(mSensorInfo));
         switch (Mode) {
             case e_Docking.Mode_Back:
@@ -1593,8 +1592,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 Log.i(TAG, "Non-defined mode for goBackAwayStationBridge!");
                 break;
         }
-        setMotorVelocityBridge(e_MotorNo.Wheel_L, new float[]{0.5f, 0.5f});
-        setMotorVelocityBridge(e_MotorNo.Wheel_R, new float[]{0.5f, 0.5f});
+        setBaseVelocityBridge(new float[]{0.5f, 0.5f}); //set velocity for both Wheel_L and Wheel_R
 
         docking_StatusBusy = false;
         Log.i(TAG, String.format("goBackAwayStationBridge(%d) finished with result = %d", Mode, result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
@@ -1773,6 +1771,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return sendCommand(setMCUPara(CmdID, MotorNo, Type, CmdData));
     }
 
+    private void setBaseVelocityBridge(float[] CmdData) throws RemoteException { //set velocity for both Wheel_L and Wheel_R
+        setMotorVelocityBridge(e_MotorNo.Wheel_L, CmdData);
+        setMotorVelocityBridge(e_MotorNo.Wheel_R, CmdData);
+    }
+
     public int setMotorAccelerationBridge(short MotorNo, float[] CmdData) throws RemoteException {
         int CmdID = e_CmdID.ControllerLimit;
         short Type = e_MCUPara.Acceleration;
@@ -1876,7 +1879,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return setBaseTurningCoeff(cvSF, cvSFL, cvSFR, cvSL, cvSR);
     }
 
-    public int setBaseTurningCoeffBridge() { //Used in checkLocomotionStatus and checkLocomotionBuffer
+    private int setBaseTurningCoeffBridge() { //Used in checkLocomotionStatus and checkLocomotionBuffer
         // RobotAvoidanceManager
         int result = e_rtn.Initial;
         if (cvRequest == true && cvObstacle != null) {
@@ -2305,12 +2308,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private int recoverFromAntiDrop(int status) throws RemoteException {
         Log.i(TAG, String.format("There is a cliff in front of me"));
         float RotateSpeed = 0.75f, turnDir = 1;
-        float[] CmdData = {0.2f, 0.2f};
         short Volume = 1, Index = 0, count = 0, timeout_AntiDrop = 48;   // 3.1415/RotateSpeed = 4.2 sec = 42*100. However, due to the acceleration, the time interval is extended to 4.8 sec
         float[] targetPose = new float[]{-BackwardDist, 0, 0};
 
-        setMotorVelocityBridge(e_MotorNo.Wheel_L, CmdData);
-        setMotorVelocityBridge(e_MotorNo.Wheel_R, CmdData);
+        setBaseVelocityBridge(new float[]{0.2f, 0.2f});  //set velocity for both Wheel_L and Wheel_R (Limit the backward speed as 0.2 m/s)
         if (status == e_rtn.FailDropIR_L70 || status == e_rtn.FailDropIR_LR70 || status == e_rtn.FailDropIR_L45 || status == e_rtn.FailDropIR_LR45) {
             turnDir = -1;   // CW
         }   // else ( status== e_rtn.FailDropIR_R70 ) turnDir = 1;
@@ -2322,8 +2323,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }
             Thread.sleep(1000);
 
-            // To avoid a situation that robot can't move backward
-            if ((SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60) > 0) {
+            if ((SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60) > 0) { // To avoid a situation that robot can't move backward
                 Stop(e_MotorNo.AllWheel, 0.1f);     // remoteCtrlBaseBridge(Stop);
                 status = e_rtn.FailDropIR_RecoverFail;
             } else {
@@ -2345,9 +2345,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         }
         Log.i(TAG, String.format("Recover from FailDropIR: %d", status) + mMotionUtil.generateSensorInfoString(mSensorInfo));
 
-        CmdData = new float[]{0.5f, 0.5f};
-        setMotorVelocityBridge(e_MotorNo.Wheel_L, CmdData);
-        setMotorVelocityBridge(e_MotorNo.Wheel_R, CmdData);
+        setBaseVelocityBridge(new float[]{0.5f, 0.5f}); //set velocity for both Wheel_L and Wheel_R
         return status;
     }
 
@@ -2356,11 +2354,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         Log.i(TAG, String.format("I hit something!"));
         short Volume = 1, Index = 0;
-        float[] CmdData = {0.2f, 0.2f};     // Limit the backward speed as 0.2 m/s
         float[] targetPose = new float[]{-BackwardDist, 0, 0};
         Stop(e_MotorNo.AllWheel, 0.1f);
-        setMotorVelocityBridge(e_MotorNo.Wheel_L, CmdData);
-        setMotorVelocityBridge(e_MotorNo.Wheel_R, CmdData);
+        setBaseVelocityBridge(new float[]{0.2f, 0.2f});  //set velocity for both Wheel_L and Wheel_R (Limit the backward speed as 0.2 m/s)
         try {
             Thread.sleep(2000);
             if (sendCommand(MoveToSize(Volume)) > 0) {                  // Move backward about -0.095 m
@@ -2374,9 +2370,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         } catch (InterruptedException e) {
             e.printStackTrace();
         }
-        CmdData = new float[]{0.5f, 0.5f};
-        setMotorVelocityBridge(e_MotorNo.Wheel_L, CmdData);
-        setMotorVelocityBridge(e_MotorNo.Wheel_R, CmdData);
+        setBaseVelocityBridge(new float[]{0.5f, 0.5f});  //set velocity for both Wheel_L and Wheel_R
         DataScienceDetectionStatus = e_BumpingStatus.Nothing;
         return status;
     }

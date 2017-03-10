@@ -21,11 +21,11 @@ public class e_rtn {
 
     // goFromAToB
     public static final int FailTimeout = -16;
-    public static final int FailObstacle = -17;//////
-    public static final int FailReach = -18;  // can't reach B point because of the unpredictable obstacle///////
+    public static final int FailObstacle = -17;
+    public static final int FailReach = -18;  // can't reach B point because of the unpredictable obstacle
     public static final int ResetEndPoint = -19;
     public static final int ResetStartPoint = -20;
-    public static final int FailLoadMap = -21; //////
+    public static final int FailLoadMap = -21;
     public static final int EndPointOutOfMap = -22;
     public static final int StartPointOutOfMap = -23;
     public static final int NoRoute = -24;

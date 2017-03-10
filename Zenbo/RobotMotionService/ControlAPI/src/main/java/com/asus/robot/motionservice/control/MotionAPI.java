@@ -438,18 +438,18 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public int ctrlBaseVelBridge(float vx, float wz, float accTime) {
         Log.i(TAG, String.format("ctrlBaseVelBridge = (%.3f, %.3f)", vx, wz));
         if (vx == 0 && wz == 0) baseStopFlag = true;
-        return ctrlBaseVelBridge(vx, wz, accTime, gAvoidMode);
+        return ctrlBaseVel(vx, wz, accTime, gAvoidMode, false);
     }
 
     public int ctrlBaseVelBridge(float vx, float wz, float accTime, int AvoidMode) {
         Log.i(TAG, String.format("ctrlBaseVelBridge = (%.3f, %.3f)", vx, wz));
         if (vx == 0 && wz == 0) baseStopFlag = true;
-        return ctrlBaseVel(vx, wz, accTime, AvoidMode);
+        return ctrlBaseVel(vx, wz, accTime, AvoidMode, true);
     }
 
 
-    public int ctrlBaseVel(float vx, float wz, float accTime, int AvoidMode) {      // { m/sec, rad/s }
-
+    public int ctrlBaseVel(float vx, float wz, float accTime, int AvoidMode, boolean isCheckSafety) {      // { m/sec, rad/s }
+        //isCheckSafety: Set true only for CV Slam remote control
         int result;
 
         if (Math.abs(vx) > RobotSpec.Vmax) vx = Math.signum(vx) * RobotSpec.Vmax;
@@ -460,7 +460,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         do {
             result = checkRemoteControlSafety(vx, wz, accTime, 100, AvoidMode); // dir = 100 just for ctrlBaseVel
-            Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f); baseStopFlag = %b; result = %d", vx, wz, baseStopFlag, result));
+            Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f); baseStopFlag = %b; result = %d, isCheckSafety = %b", vx, wz, baseStopFlag, result, isCheckSafety));
             if (baseStopFlag == true || result < 0) {
                 RemoteControlFrontSafety = true;
                 RemoteControlRearSafety = true;
@@ -473,7 +473,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
-        } while (vx != 0 || wz != 0);
+        } while ((vx != 0 || wz != 0) && isCheckSafety == true);
 
         Log.i(TAG, String.format("ctrlBaseVel final result = %d", result));
         return result;

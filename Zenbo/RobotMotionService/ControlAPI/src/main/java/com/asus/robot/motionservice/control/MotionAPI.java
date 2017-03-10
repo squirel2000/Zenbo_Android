@@ -1932,8 +1932,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * The following APIs are defined as the utilities and basic functions
      * For example, checkLocomotionStatus, checkLocomotionBuffer, checkDockingStatus and so on.
      */
-    private int
-    checkBasePosCtrlStatus() {
+    private int checkBasePosCtrlStatus() {
         int status = e_rtn.Pass;
 
         try {

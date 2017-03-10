@@ -21,11 +21,11 @@ public class e_rtn {
 
     // goFromAToB
     public static final int FailTimeout = -16;
-    public static final int FailObstacle = -17;
-    public static final int FailReach = -18;  // can't reach B point because of the unpredictable obstacle
+    public static final int FailObstacle = -17;//////
+    public static final int FailReach = -18;  // can't reach B point because of the unpredictable obstacle///////
     public static final int ResetEndPoint = -19;
     public static final int ResetStartPoint = -20;
-    public static final int FailLoadMap = -21;
+    public static final int FailLoadMap = -21; //////
     public static final int EndPointOutOfMap = -22;
     public static final int StartPointOutOfMap = -23;
     public static final int NoRoute = -24;
@@ -42,9 +42,9 @@ public class e_rtn {
     public static final int FailDropIR_L70 = -113;
     public static final int FailDropIR_L45 = -114;
     public static final int FailDropIR_LR70 = -115;
-    public static final int FailDropIR_LR45 = -116;
-    public static final int FailDropIR_Lifted = -117;    // B60, R70 and L70 are detected at the same time
-    public static final int FailDropIR_RecoverFail = -118;
+    public static final int FailDropIR_Lifted = -116;    // B60, R70 and L70 are detected at the same time
+    public static final int FailDropIR_RecoverFail = -117;
+    public static final int FailDropIR_LR45 = -118;
 
     // ctrlBaseSP
     public static final int ExceedVelBound = -36;  // may cause time longer

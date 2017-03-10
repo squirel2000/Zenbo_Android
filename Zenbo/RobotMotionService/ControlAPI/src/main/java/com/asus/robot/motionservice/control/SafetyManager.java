@@ -134,6 +134,29 @@ public class SafetyManager {
 
 
     /**
+     * check for Base status
+     * Detect Avoidance,  AntiDrop and FailTimeout
+     *
+     * @param mSensorInfo
+     * @return >0 Pass; <0 Fail
+     */
+    public int checkBaseSafety(int status, SensorInfo mSensorInfo) {
+
+        if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0) {
+            status = e_rtn.Avoidance;
+        } else if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.AntiDrop) > 0) {
+            status = e_rtn.AntiDrop;
+        } else if (((mSensorInfo.SensorStatus[e_Status.PathPlanningStatus] & e_Status.TimeOut) > 0) && ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Busy) == 0)) {
+            Log.i(TAG, String.format("Time out BaseStatus: %d, OCP/OLP/OTP: (%d, %d), PathPlanningStatus: %d",
+                    mSensorInfo.SensorStatus[e_Status.BaseStatus], mSensorInfo.SensorStatus[e_Status.CurrentFlag],
+                    mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.PathPlanningStatus]));
+            status = e_rtn.FailTimeout;
+        }
+        return status;
+    }
+
+
+    /**
      * Check if any alarm, OTP, OLP or OCP at neck/base, is triggered.
      * Note that the order of the protection, OTP, OLP and OCP, is exactly proportional to its importance. The former, the most.
      * Both neck and base are considered due to the issue induced by any motor should stop the following process, even if the neck is held at a constant position.

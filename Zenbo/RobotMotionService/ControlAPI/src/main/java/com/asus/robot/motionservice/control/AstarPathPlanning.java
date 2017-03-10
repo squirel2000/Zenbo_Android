@@ -211,7 +211,6 @@ public class AstarPathPlanning {
     private void getCorrectedDoorOrientation(List<Section> mArrSection) {
         int result = 0;
         int[] Start, Target;
-        boolean ReviseDoorOrientation = false;
         Pose2D subStartPosInner = new Pose2D();
         for (int i = 0; i < mArrSection.size() - 1; i++) {
             // maybe check points in here
@@ -220,30 +219,21 @@ public class AstarPathPlanning {
             } else {
                 // check previous orientation of connected door is revised or not.
                 // find the start point inside the sub-map
-                if (ReviseDoorOrientation) {
-                    subStartPosInner.shiftDoor(mArrSection.get(i).start, -AwayDoorDistance, 1);
-                } else {
-                    subStartPosInner.shiftDoor(mArrSection.get(i).start, AwayDoorDistance, 1);
-                }
+                subStartPosInner.shiftDoor(mArrSection.get(i).start, -AwayDoorDistance, 1);
                 Start = new int[]{mMotionUtil.FloatDiv(subStartPosInner.x, gridWidth, FactorM2CM), mMotionUtil.FloatDiv(subStartPosInner.y, gridWidth, FactorM2CM), Math.round(subStartPosInner.theta * 1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
             }
             Target = new int[]{mMotionUtil.FloatDiv(mArrSection.get(i).target.x, gridWidth, FactorM2CM), mMotionUtil.FloatDiv(mArrSection.get(i).target.y, gridWidth, FactorM2CM), Math.round(mArrSection.get(i).target.theta * 1000)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
             Log.i(TAG, String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", i, Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
-//            result = NativeGetCorrectedDoorOrientation(Start, Target, UriToMapTable(UriList, mArrSection.get(i).session, mArrSection.get(i).submap));
             result = NativeGetCorrectedDoorOrientation(Start, Target, BitmapToArray(UriToBitmap(UriList, mArrSection.get(i).session, mArrSection.get(i).submap)));
             // if result equals zero that means no route in path-planning
             Log.i(TAG, String.format("getCorrectedDoorOrientation result: %d", result));
 
-            if (result != 1) {
+            if (result == -1) {
                 mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta + Math.PI);
                 // Normalize the angle in (-pi, pi]
                 mArrSection.get(i).target.theta = mMotionUtil.normAngle(mArrSection.get(i).target.theta, (float) (-Math.PI));
-                ReviseDoorOrientation = true;
                 Log.i(TAG, String.format("Submap_%d_%d: TargetPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).target.theta));
-            } else {
-                ReviseDoorOrientation = false;
-            }
-            if (!ReviseDoorOrientation) {
+            } else { // maybe it should be stop calculating when result equal zero and report NoRoute
                 mArrSection.get(i + 1).start.theta = (float) (mArrSection.get(i + 1).start.theta + Math.PI);
                 // Normalize the angle in (-pi, pi]
                 mArrSection.get(i + 1).start.theta = mMotionUtil.normAngle(mArrSection.get(i + 1).start.theta, (float) (-Math.PI));
@@ -441,7 +431,7 @@ public class AstarPathPlanning {
         int pixelsIndex = 0;
         mBitmap.getPixels(pixels, 0, width, 0, 0, width, height);
         // fill bitmap raw data into array
-        for (int row = height - 1; row < 0; row--) {
+        for (int row = height - 1; row >= 0; row--) {
             for (int col = 0; col < width; col++) {
                 String color = Integer.toHexString(pixels[pixelsIndex]);
                 if (color.equals("ffffffff")) {

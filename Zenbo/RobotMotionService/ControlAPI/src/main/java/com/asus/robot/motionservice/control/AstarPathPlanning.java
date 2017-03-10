@@ -123,16 +123,6 @@ public class AstarPathPlanning {
         return this.RelSegPath;
     }
 
-    // CV team will provide this API
-    private List<Section> shortestPath(SessionID sessionA, SubmapID submapA, Pose2D PoseA, SessionID sessionB, SubmapID submapB, Pose2D PoseB) {
-        Log.i(TAG, "API, shortestPath, provided by CV team.");
-        List<Section> arrSection = new ArrayList<>();
-        arrSection.add(new Section(new SessionID(0), new SubmapID(0), new Pose2D(9.850f, 10.050f, 0.000f), new Pose2D(11.723f, 9.559f, -0.711f)));
-        arrSection.add(new Section(new SessionID(0), new SubmapID(1), new Pose2D(10.232f, 14.482f, -0.644f), new Pose2D(9.728f, 11.217f, 0.743f)));
-        arrSection.add(new Section(new SessionID(0), new SubmapID(2), new Pose2D(10.470f, 13.138f, 0.743f), new Pose2D(8.550f, 10.800f, 0.000f)));
-        return arrSection;
-    }
-
 
     public int calculatePathFromAToB() {
         int result = e_rtn.Initial;
@@ -140,23 +130,27 @@ public class AstarPathPlanning {
         Log.i(TAG, String.format("calculatePathFromAToB"));
         Bitmap mBitmapA = UriToBitmap(UriList, SessionA, SubmapA);
         Bitmap mBitmapB = UriToBitmap(UriList, SessionB, SubmapB);
+
         if (SessionA.ID != SessionB.ID)
             result = -200;      // Non-sense for path finding but not define yet.
         else {
             result = checkStartAndTargetPoint(mBitmapA, start, mBitmapB, target);
             Log.i(TAG, String.format("checkStartAndTargetPoint result: %d", result));
+
             if (result > e_rtn.Initial) {
                 if (SubmapA.ID == SubmapB.ID) {
                     if ((Math.abs(target.x - start.x) < gridWidth) && (Math.abs(target.y - start.y) < gridWidth)) {
+                        Log.i(TAG, "UniMap SubmapID: " + mMotionUtil.outputPathInfoString(SessionA, SubmapA, start, target));
+
                         RelSegPath.add(rotateAxes(new Path2D(target.x - start.x, target.y - start.y, target.theta, e_AvoidMode.Normal, SessionA.ID, SubmapA.ID), start));
                         result = e_rtn.Pass;
                     } else {
                         result = executeAstarAlgorithm(start, target, SubmapA, SessionA);    // (mm, mm, 0.1 deg)
                         if (result > e_rtn.Initial) {
+                            Log.i(TAG, "UniMap SubmapID: " + mMotionUtil.outputPathInfoString(SessionA, SubmapA, start, target));
+
                             for (int i = 0; i < LocalSegPath.size(); i++) {
                                 RelSegPath.add(rotateAxes(LocalSegPath.get(i), start));
-                                Log.i(TAG, String.format("SubmapID: %d, start: %3.3f, %3.3f, %3.3f, target: %3.3f, %3.3f, %3.3f, RelSegPath: %3.3f, %3.3f, %3.3f",
-                                        SubmapA.ID, start.x, start.y, start.theta, target.x, target.y, target.theta, RelSegPath.get(i).x, RelSegPath.get(i).y, RelSegPath.get(i).theta));
                             }
                         }
                     }
@@ -164,27 +158,31 @@ public class AstarPathPlanning {
                     RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
                     mRobotMap.loadMapCreatedBySLAMService();
                     List<Section> arrSection = PathSection2Section(mRobotMap.computePathSections(SessionA.ID, SubmapA.ID, Pose2D2Motion2DPose(start), SessionB.ID, SubmapB.ID, Pose2D2Motion2DPose(target)));
-//                    List<Section> arrSection = shortestPath(SessionA, SubmapA, start, SessionB, SubmapB, target);
+
                     if (arrSection.isEmpty()) {
                         Log.i(TAG, String.format("Empty arrSection from CV"));
                         result = e_rtn.NoSectionPath;
                     } else {
                         for (int i = 0; i < arrSection.size(); i++) {
-                            Log.i(TAG, String.format("CV DataStructure: StartPose: (%3.3f, %3.3f, %3.3f) and TargetPose: (%3.3f, %3.3f, %3.3f)", arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
-                                    , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
+                            Log.i(TAG, "CV_arrSection: " + mMotionUtil.outputPathInfoString(arrSection.get(i).session, arrSection.get(i).submap, arrSection.get(i).start, arrSection.get(i).target));
                         }
                         //Modified arrSection here
                         getCorrectedDoorOrientation(arrSection);
                         for (int i = 0; i < arrSection.size(); i++) {
-                            Log.i(TAG, String.format("SubmapID: %d, StartPose: %3.3f, %3.3f, %3.3f and TargetPose: %3.3f, %3.3f, %3.3f", arrSection.get(i).submap.ID, arrSection.get(i).start.x, arrSection.get(i).start.y, arrSection.get(i).start.theta
-                                    , arrSection.get(i).target.x, arrSection.get(i).target.y, arrSection.get(i).target.theta));
+                            Log.i(TAG, "DoorCorrected SubmapID: " + mMotionUtil.outputPathInfoString(arrSection.get(i).session, arrSection.get(i).submap, arrSection.get(i).start, arrSection.get(i).target));
                         }
                         result = calculateRelSegPath(arrSection);
                     }
                     mRobotMap.release();
                 }
             }
+
         }
+
+        if (result > e_rtn.Initial)
+            for (int i = 0; i < RelSegPath.size(); i++)
+                Log.i(TAG, String.format("RelSegPath SubmapID: %d, %d, %.3f, %.3f, %.3f, %d",
+                        RelSegPath.get(i).sessionID, RelSegPath.get(i).submapID, RelSegPath.get(i).x, RelSegPath.get(i).y, RelSegPath.get(i).theta, RelSegPath.get(i).Mode));
 
         return result;
     }
@@ -213,7 +211,6 @@ public class AstarPathPlanning {
     private void getCorrectedDoorOrientation(List<Section> mArrSection) {
         int result = 0;
         int[] Start, Target;
-        boolean ReviseDoorOrientation = false;
         Pose2D subStartPosInner = new Pose2D();
         for (int i = 0; i < mArrSection.size() - 1; i++) {
             // maybe check points in here
@@ -222,33 +219,25 @@ public class AstarPathPlanning {
             } else {
                 // check previous orientation of connected door is revised or not.
                 // find the start point inside the sub-map
-                if (ReviseDoorOrientation) {
-                    subStartPosInner.shiftDoor(mArrSection.get(i).start, -AwayDoorDistance, 1);
-                } else {
-                    subStartPosInner.shiftDoor(mArrSection.get(i).start, AwayDoorDistance, 1);
-                }
+                subStartPosInner.shiftDoor(mArrSection.get(i).start, -AwayDoorDistance, 1);
                 Start = new int[]{mMotionUtil.FloatDiv(subStartPosInner.x, gridWidth, FactorM2CM), mMotionUtil.FloatDiv(subStartPosInner.y, gridWidth, FactorM2CM), Math.round(subStartPosInner.theta * 1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
             }
             Target = new int[]{mMotionUtil.FloatDiv(mArrSection.get(i).target.x, gridWidth, FactorM2CM), mMotionUtil.FloatDiv(mArrSection.get(i).target.y, gridWidth, FactorM2CM), Math.round(mArrSection.get(i).target.theta * 1000)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
             Log.i(TAG, String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", i, Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
-//            result = NativeGetCorrectedDoorOrientation(Start, Target, UriToMapTable(UriList, mArrSection.get(i).session, mArrSection.get(i).submap));
             result = NativeGetCorrectedDoorOrientation(Start, Target, BitmapToArray(UriToBitmap(UriList, mArrSection.get(i).session, mArrSection.get(i).submap)));
             // if result equals zero that means no route in path-planning
             Log.i(TAG, String.format("getCorrectedDoorOrientation result: %d", result));
-            if (!ReviseDoorOrientation && i > 0) {
-                mArrSection.get(i).start.theta = (float) (mArrSection.get(i).start.theta + Math.PI);
-                // Normalize the angle in (-pi, pi]
-                mArrSection.get(i).start.theta = mMotionUtil.normAngle(mArrSection.get(i).start.theta, (float) (-Math.PI));
-                Log.i(TAG, String.format("Submap_%d_%d: StartPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).start.theta));
-            }
-            if (result != 1) {
+
+            if (result == -1) {
                 mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta + Math.PI);
                 // Normalize the angle in (-pi, pi]
                 mArrSection.get(i).target.theta = mMotionUtil.normAngle(mArrSection.get(i).target.theta, (float) (-Math.PI));
-                ReviseDoorOrientation = true;
                 Log.i(TAG, String.format("Submap_%d_%d: TargetPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).target.theta));
-            } else {
-                ReviseDoorOrientation = false;
+            } else { // maybe it should be stop calculating when result equal zero and report NoRoute
+                mArrSection.get(i + 1).start.theta = (float) (mArrSection.get(i + 1).start.theta + Math.PI);
+                // Normalize the angle in (-pi, pi]
+                mArrSection.get(i + 1).start.theta = mMotionUtil.normAngle(mArrSection.get(i + 1).start.theta, (float) (-Math.PI));
+                Log.i(TAG, String.format("Submap_%d_%d: StartPose.theta is wrong! It should be %3.3f", mArrSection.get(i + 1).session.ID, mArrSection.get(i + 1).submap.ID, mArrSection.get(i + 1).start.theta));
             }
         }
     }
@@ -313,17 +302,16 @@ public class AstarPathPlanning {
             // Log.i(TAG, String.format("subTargetPoseOuter (%.3f, %.3f, %.3f)", subTargetPosOuter.x, subTargetPosOuter.y, Math.toDegrees(subTargetPosOuter.theta)));
             for (int i = 0; i < LocalSegPath.size(); i++) {
                 Path2D tempPath2D = transformCoordToBase(LocalSegPath.get(i), BasePose);
-                Log.i(TAG, String.format("LocalSegPath in (%d, %d): %.3f, %.3f, %.3f -> RelSegPath: %.3f, %.3f, %.3f",
-                        LocalSegPath.get(i).sessionID, LocalSegPath.get(i).submapID, LocalSegPath.get(i).x, LocalSegPath.get(i).y, Math.toDegrees(LocalSegPath.get(i).theta), tempPath2D.x, tempPath2D.y, Math.toDegrees(tempPath2D.theta)));
+
+                Log.i(TAG, String.format("LocalSegPath SubmapID: %d, %d, %.3f, %.3f, %.3f, %d",
+                        LocalSegPath.get(i).sessionID, LocalSegPath.get(i).submapID, LocalSegPath.get(i).x, LocalSegPath.get(i).y, LocalSegPath.get(i).theta, LocalSegPath.get(i).Mode));
                 RelSegPath.add(tempPath2D);
             }
         }
 
         for (int i = 0; i < RelSegPath.size(); i++) {
             RelSegPath.set(i, rotateAxes(RelSegPath.get(i), new Pose2D(0, 0, mSection.get(0).start.theta)));
-            Log.i(TAG, String.format("(%d) %.3f, %.3f, %.3f ", i, RelSegPath.get(i).x, RelSegPath.get(i).y, RelSegPath.get(i).theta));
         }
-
 
         return result;
     }
@@ -443,7 +431,7 @@ public class AstarPathPlanning {
         int pixelsIndex = 0;
         mBitmap.getPixels(pixels, 0, width, 0, 0, width, height);
         // fill bitmap raw data into array
-        for (int row = height - 1; row < 0; row--) {
+        for (int row = height - 1; row >= 0; row--) {
             for (int col = 0; col < width; col++) {
                 String color = Integer.toHexString(pixels[pixelsIndex]);
                 if (color.equals("ffffffff")) {

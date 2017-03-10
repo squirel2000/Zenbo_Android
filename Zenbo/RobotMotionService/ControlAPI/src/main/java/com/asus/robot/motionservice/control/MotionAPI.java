@@ -460,7 +460,9 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         do {
             result = checkRemoteControlSafety(vx, wz, accTime, 100, AvoidMode); // dir = 100 just for ctrlBaseVel
+
             Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f); baseStopFlag = %b result = %d, isCheckSafety = %b", vx, wz, baseStopFlag, result, isCheckSafety));
+
             if (baseStopFlag == true || result < 0) {
                 RemoteControlFrontSafety = true;
                 RemoteControlRearSafety = true;

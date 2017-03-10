@@ -443,7 +443,7 @@ public class AstarPathPlanning {
         int pixelsIndex = 0;
         mBitmap.getPixels(pixels, 0, width, 0, 0, width, height);
         // fill bitmap raw data into array
-        for (int row = height - 1; row < 0; row--) {
+        for (int row = height - 1; row >= 0; row--) {
             for (int col = 0; col < width; col++) {
                 String color = Integer.toHexString(pixels[pixelsIndex]);
                 if (color.equals("ffffffff")) {

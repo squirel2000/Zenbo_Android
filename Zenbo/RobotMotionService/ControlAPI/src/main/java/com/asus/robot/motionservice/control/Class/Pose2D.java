@@ -30,19 +30,18 @@ public class Pose2D {
 
 
     /**
-     *
      * @param Pose
      * @param Distance
-     * @param dir = 1 : toward outside ;  -1 toward inside
+     * @param dir      = 1 : toward outside ;  -1 toward inside
      * @return
      */
     public void shiftDoor(Pose2D Pose, float Distance, float dir) {
-        this.x = (float) (Pose.x + Distance*Math.cos(Pose.theta));
-        this.y = (float) (Pose.y + Distance*Math.sin(Pose.theta));
-        if (dir>=0)
+        this.x = (float) (Pose.x + Distance * Math.cos(Pose.theta));
+        this.y = (float) (Pose.y + Distance * Math.sin(Pose.theta));
+        if (dir >= 0)
             this.theta = Pose.theta;
         else    // (dir<0)
-            this.theta = (float) (Pose.theta-Math.PI);  // Reverse the direction
+            this.theta = (float) (Pose.theta - Math.PI);  // Reverse the direction
     }
 
 

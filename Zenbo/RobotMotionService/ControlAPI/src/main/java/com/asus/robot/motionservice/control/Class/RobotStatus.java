@@ -15,11 +15,11 @@ public class RobotStatus {
     private float[] BaseJointSPD = {0, 0};       // Setting speeds for the left and right wheels in (m/s)
 
 
-
     public void setBaseTaskSPD(float[] mBaseTaskSPD) {
         this.BaseTaskSPD = mBaseTaskSPD;
         this.BaseJointSPD = convertBase_Task2Joint(mBaseTaskSPD);
     }
+
     public float[] getBaseTaskSPD() {
         return this.BaseTaskSPD;
     }
@@ -29,6 +29,7 @@ public class RobotStatus {
         this.BaseJointSPD = mBaseJointSPD;
         this.BaseTaskSPD = convertBase_Joint2Task(mBaseJointSPD);
     }
+
     public float[] getBaseJointSPD() {
         return this.BaseJointSPD;
     }
@@ -37,6 +38,7 @@ public class RobotStatus {
     public void setNeckJointPose(float[] NeckJointPose) {
         this.NeckJointPose = NeckJointPose;
     }
+
     public float[] getNeckJointPose() {
         return NeckJointPose;
     }
@@ -45,20 +47,20 @@ public class RobotStatus {
     public void setNeckJointSPD(float[] NeckJointSPD) {
         this.NeckJointSPD = NeckJointSPD;
     }
+
     public float[] getNeckJointSPD() {
         return NeckJointSPD;
     }
 
 
-
     // Private
     public float[] convertBase_Task2Joint(float[] mBaseTaskSPD) {
-        return new float[] { mBaseTaskSPD[0] - RobotSpec.WHEELBASEBy2_m * mBaseTaskSPD[1],
-                             mBaseTaskSPD[0] + RobotSpec.WHEELBASEBy2_m * mBaseTaskSPD[1] };
+        return new float[]{mBaseTaskSPD[0] - RobotSpec.WHEELBASEBy2_m * mBaseTaskSPD[1],
+                mBaseTaskSPD[0] + RobotSpec.WHEELBASEBy2_m * mBaseTaskSPD[1]};
     }
 
     public float[] convertBase_Joint2Task(float[] mBaseJointSPD) {
-        return new float[] { (mBaseJointSPD[0] + mBaseJointSPD[1])*0.5f,
-                             (mBaseJointSPD[1] - mBaseJointSPD[0])/RobotSpec.WHEELBASE_m };
+        return new float[]{(mBaseJointSPD[0] + mBaseJointSPD[1]) * 0.5f,
+                (mBaseJointSPD[1] - mBaseJointSPD[0]) / RobotSpec.WHEELBASE_m};
     }
 }

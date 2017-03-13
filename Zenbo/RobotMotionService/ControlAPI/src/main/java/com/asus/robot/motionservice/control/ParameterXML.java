@@ -3,8 +3,11 @@ package com.asus.robot.motionservice.control;
 import android.content.Context;
 import android.util.Log;
 import android.util.Xml;
+
 import com.asus.control.R;
+
 import org.xmlpull.v1.XmlPullParser;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -20,16 +23,18 @@ public class ParameterXML {
     private String filePath = "/sdcard/MotionParameter.xml";
     private Context context;
 
-    public Context getContext(){
+    public Context getContext() {
         return context;
     }
 
-    public void setContext(Context context){
+    public void setContext(Context context) {
         this.context = context;
     }
+
     InputStream xml;
     ArrayList<String> ZenboMotionParaList = new ArrayList<String>();
-    public void getMotionParameter(){
+
+    public void getMotionParameter() {
         try {
             File file = new File(filePath);
             try {
@@ -43,14 +48,14 @@ public class ParameterXML {
             XmlPullParser pullParser = Xml.newPullParser();
             pullParser.setInput(xml, "UTF-8");
             int event = pullParser.getEventType();
-            while(event != XmlPullParser.END_DOCUMENT){
+            while (event != XmlPullParser.END_DOCUMENT) {
                 String name = pullParser.getName();
-                switch(event){
+                switch (event) {
                     case XmlPullParser.START_DOCUMENT:
                         break;
                     case XmlPullParser.START_TAG:
-                        if(name.equals("mechanism")){
-                            ZenboMotionParaList.add(pullParser.getAttributeValue(null,"base"));
+                        if (name.equals("mechanism")) {
+                            ZenboMotionParaList.add(pullParser.getAttributeValue(null, "base"));
                         }
                         break;
                     case XmlPullParser.END_TAG:
@@ -58,7 +63,7 @@ public class ParameterXML {
                 }
                 event = pullParser.next();
             }
-            Log.i(TAG,String.format("ZenboMotionParaList: %s", ZenboMotionParaList.get(0)));
+            Log.i(TAG, String.format("ZenboMotionParaList: %s", ZenboMotionParaList.get(0)));
         } catch (Exception e) {
             Log.i(TAG, "Fail to open the file, Motion Parameter.xml!");
             e.printStackTrace();

@@ -4,7 +4,6 @@ package com.asus.robot.motionservice.control.Constant;
  * Created by gaujei on 1/10/16.
  */
 public class e_rtn {
-    public static final int Wait = -8;
     public static final int Initial = 0;
     public static final int Pass = 1;
 
@@ -12,9 +11,6 @@ public class e_rtn {
     public static final int FailSendCmdData = -1;
     public static final int BlockCommand = -2;
     public static final int FailOverflow = -3;
-
-    // relMoveTo
-    public static final int FailSendCmdSize = -6;
 
     // getAstarPath
     public static final int FailOpenFile = -11;
@@ -35,17 +31,6 @@ public class e_rtn {
     public static final int NoRouteB = -28;
     public static final int NoSectionPath = -29;
 
-    // Drop IR
-    public static final int FailDropIR_B60 = -110;
-    public static final int FailDropIR_R70 = -111;
-    public static final int FailDropIR_R45 = -112;
-    public static final int FailDropIR_L70 = -113;
-    public static final int FailDropIR_L45 = -114;
-    public static final int FailDropIR_LR70 = -115;
-    public static final int FailDropIR_Lifted = -116;    // B60, R70 and L70 are detected at the same time
-    public static final int FailDropIR_RecoverFail = -117;
-    public static final int FailDropIR_LR45 = -118;
-
     // ctrlBaseSP
     public static final int ExceedVelBound = -36;  // may cause time longer
 
@@ -63,9 +48,34 @@ public class e_rtn {
     public static final int TempoBound = -61;
     public static final int SpecificAction_OutOfDefinition = -62;
 
-    /**
-     * Safety Manager
-     */
+    // Bumping
+    public static final int Trapping = -81;
+    public static final int Bumping = -82;
+    public static final int Nothing = -83;  // This is not an error, so -83 should not be defined here.
+    public static final int Bumping_RecoverFail = -84;
+
+    // Drop IR
+    public static final int FailDropIR_B60 = -110;
+    public static final int FailDropIR_R70 = -111;
+    public static final int FailDropIR_R45 = -112;
+    public static final int FailDropIR_L70 = -113;
+    public static final int FailDropIR_L45 = -114;
+    public static final int FailDropIR_LR70 = -115;
+    public static final int FailDropIR_Lifted = -116;    // B60, R70 and L70 are detected at the same time
+    public static final int FailDropIR_RecoverFail = -117;
+    public static final int FailDropIR_LR45 = -118;
+
+    // Docking error code
+    public static final int FailDocking_3Times = -150;
+    public static final int FailDocking_Timeout = -151;
+    public static final int FailDocking_Error = -152;
+    public static final int FailDocking_Abort = -153;
+    public static final int FailDocking_Terminate = -154;   // Terminated by pressing the STOP button
+
+    // Follow User
+    public static final int WarnFollowUser_Obstacle = -201; // It's only a warning hint instead of a fail case.
+    public static final int FailFollowUser_Safety = -202;
+
     // Over Temperature (OT)
     public static final int OT_Neck_Yaw = -501;
     public static final int OT_Neck_Pitch = -502;// OT_Neck_Yaw + OT_Neck_Pitch = -503
@@ -86,23 +96,6 @@ public class e_rtn {
     public static final int OL_Wheel_L = -544;
     public static final int OL_Wheel_R = -548;
     public static final int OL_All = -555;
-
-    // Bumping
-    public static final int Trapping = -81;
-    public static final int Bumping = -82;
-    public static final int Nothing = -83;  // This is not an error, so -83 should not be defined here.
-    public static final int Bumping_RecoverFail = -84;
-
-    // Docking error code
-    public static final int FailDocking_3Times = -150;
-    public static final int FailDocking_Timeout = -151;
-    public static final int FailDocking_Error = -152;
-    public static final int FailDocking_Abort = -153;
-    public static final int FailDocking_Terminate = -154;   // Terminated by pressing the STOP button
-
-    // Follow User
-    public static final int WarnFollowUser_Obstacle = -201; // It's only a warning hint instead of a fail case.
-    public static final int FailFollowUser_Safety = -202;
 
     // Android internal error code
     public static final int RemoteException = -900;

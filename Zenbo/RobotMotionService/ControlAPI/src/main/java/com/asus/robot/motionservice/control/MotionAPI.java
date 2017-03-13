@@ -564,7 +564,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     result = e_rtn.FailSendCmdData;
                 }
             } else {
-                result = e_rtn.FailSendCmdSize;
+                result = e_rtn.FailSendCmdData;
+                Log.i(TAG, String.format("Fail send command size"));
             }
             // RobotAvoidanceManager
             cvRequest = false;
@@ -2428,7 +2429,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return new String(hexChars);
     }
 
-
     /**
      * aa55 + LengthByte + (CmdID + CmdSize + CmdData) + CheckSum, where CheckSum = bytesToHex( XOR(textCommandPacket) ).substring(6, 8)
      *
@@ -2436,13 +2436,26 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return e_rtn
      */
     private int sendCommand(String CmdPacket) {
+        int result = e_rtn.Initial;
+        int count = 0;
         String LengthByte = mMotionUtil.bytesToHex((ByteBuffer.allocate(4).putInt(CmdPacket.length() / 2).array())).substring(6, 8);    // Only take the last two byte, that is, 0xFFFFFFFF -> 0xFF
         String textCommandPacket = LengthByte + CmdPacket;
         String sendCommandPacket = "aa55" + textCommandPacket + mMotionUtil.bytesToHex(mMotionUtil.CheckSum(textCommandPacket)).substring(6, 8);
         try {
-            motionAPIRobotControlManager.writeCommand(mMotionUtil.hexStringToByteArray(sendCommandPacket));
-            Log.d(TAG, "--sendCommand()--> Success: " + sendCommandPacket);
-            return e_rtn.Pass;
+            do {
+                //result =
+                motionAPIRobotControlManager.writeCommand(mMotionUtil.hexStringToByteArray(sendCommandPacket));
+                Log.i(TAG, String.format("sendCommand: result = %d, retry = %d", result, count));
+                count++;
+            } while (result < 0 && count <= 3); //if fail, retry 3 times
+
+            if (result < 0) {
+                Log.d(TAG, "--sendCommand()--> failed: " + sendCommandPacket);
+                return e_rtn.FailSendCmdData;
+            } else {
+                Log.d(TAG, "--sendCommand()--> Success: " + sendCommandPacket);
+                return e_rtn.Pass;
+            }
         } catch (Exception e) {
             Log.d(TAG, "--sendCommand()--> failed: " + sendCommandPacket);
             return e_rtn.FailSendCmdData;

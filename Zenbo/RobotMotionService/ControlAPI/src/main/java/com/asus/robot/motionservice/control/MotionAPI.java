@@ -1271,7 +1271,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     cvPose3D cvRawPose3D = new cvPose3D(0, 0, 0);
-
     /**
      * Follow a user by inputting the speed commands for joints at yaw, pitch and both wheels,
      * in which the obstacle-avoidance algorithm based on APF is only relied on five ultrasonic sensors.
@@ -2355,11 +2354,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return status;
     }
 
-    /**
-     * Check the status while docking to the station
-     *
-     * @return
-     */
     /**
      * Check the status while docking to the station
      *

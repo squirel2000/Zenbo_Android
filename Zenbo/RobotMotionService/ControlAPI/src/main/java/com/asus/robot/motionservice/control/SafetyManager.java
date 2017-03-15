@@ -21,7 +21,33 @@ public class SafetyManager {
 
 
     /**
-     * check for RemoteCtrl
+     * check for RelMoveTo
+     * Detect OCP, OLP, bumping, drop IR status
+     *
+     * @param mSensorInfo
+     * @return
+     */
+    public int checkRelMoveToSafety(SensorInfo mSensorInfo) {
+
+        // Check the OTP, OLP or OCP protections
+        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag]);
+        if (result < e_rtn.Initial) return result;
+
+        // Check the Bumping detection
+        result = checkBumping(mSensorInfo.BumpingStatus);
+        if (result < e_rtn.Initial) return result;
+
+        // Check the DropIR status
+        result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.REL_MOVE_TO);
+        if (result < e_rtn.Initial) return result;
+
+        Log.i(TAG, String.format("checkRelMoveToSafety : BaseStatus = %d ; return = %d", mSensorInfo.SensorStatus[e_Status.BaseStatus], result));
+        return result;  // Since the default value of the "result" is "e_rtn.Pass" in
+    }
+
+
+    /**
+     * check for Docking
      * Detect OCP, OLP, bumping, drop IR, obstacle-avoidance status
      *
      * @param mSensorInfo
@@ -41,7 +67,7 @@ public class SafetyManager {
         result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.DOCKING_HOME);
         if (result < e_rtn.Initial) return result;
 
-        // Check the obstacle-avoidance status. Note this return value is only for warning the coordinator instead of stopping
+        // Check the obstacle-avoidance status.
         result = checkObstacleAvoidance(mSensorInfo, e_SafetyManager.DOCKING_HOME);
         if (result < e_rtn.Initial) return result;
 
@@ -70,7 +96,7 @@ public class SafetyManager {
         result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.REMOTE_CTRL_BASE);
         if (result < e_rtn.Initial) return result;
 
-        // Check the obstacle-avoidance status. Note this return value is only for warning the coordinator instead of stopping
+        // Check the obstacle-avoidance status.
         result = checkObstacleAvoidance(mSensorInfo, e_SafetyManager.REMOTE_CTRL_BASE);
         if (result < e_rtn.Initial) return result;
 
@@ -108,6 +134,29 @@ public class SafetyManager {
 
 
     /**
+     * check for Base status
+     * Detect Avoidance,  AntiDrop and FailTimeout
+     *
+     * @param mSensorInfo
+     * @return >0 Pass; <0 Fail
+     */
+    public int checkBaseSafety(int status, SensorInfo mSensorInfo) {
+
+        if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0) {
+            status = e_rtn.Avoidance;
+        } else if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.AntiDrop) > 0) {
+            status = e_rtn.AntiDrop;
+        } else if (((mSensorInfo.SensorStatus[e_Status.PathPlanningStatus] & e_Status.TimeOut) > 0) && ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Busy) == 0)) {
+            Log.i(TAG, String.format("Time out BaseStatus: %d, OCP/OLP/OTP: (%d, %d), PathPlanningStatus: %d",
+                    mSensorInfo.SensorStatus[e_Status.BaseStatus], mSensorInfo.SensorStatus[e_Status.CurrentFlag],
+                    mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.PathPlanningStatus]));
+            status = e_rtn.FailTimeout;
+        }
+        return status;
+    }
+
+
+    /**
      * Check if any alarm, OTP, OLP or OCP at neck/base, is triggered.
      * Note that the order of the protection, OTP, OLP and OCP, is exactly proportional to its importance. The former, the most.
      * Both neck and base are considered due to the issue induced by any motor should stop the following process, even if the neck is held at a constant position.
@@ -116,7 +165,7 @@ public class SafetyManager {
      */
     public int checkProtection(int TempStatus, int CurrentStatus) { // TempStatus = mSensorInfo.SensorStatus[e_Status.TempFlag];
 
-        if (TempStatus > 0)                     // OverTemp is the most important.
+        if (TempStatus > 0)                     // OverTemp is the most important
             return e_rtn.OT_Neck_Yaw - (TempStatus - 1);      // e_rtn.OT_Neck_Yaw is negative
         else {
             if (CurrentStatus == 0)

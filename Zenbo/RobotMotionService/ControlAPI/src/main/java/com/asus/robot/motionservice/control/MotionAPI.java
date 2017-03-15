@@ -2670,49 +2670,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         mAstarPathPlanning.setUriList(uri);
     }
 
-    private float[] determineNeck(int indexAngle, int yawAngle, float oldYawAngle, int pitchAngle, float oldPitchAngle) {
-        float[] Angle = new float[]{0, 0};
-        Angle[0] = oldYawAngle;
-        Angle[1] = oldPitchAngle;
-        if ((indexAngle & 0x00000001) == 1) {
-            Angle[0] = yawAngle;
-        } else {
-            Angle[0] += yawAngle;
-        }
-        if (((indexAngle >> 1) & 0x00000001) == 1) {
-            Angle[1] = pitchAngle;
-        } else {
-            Angle[1] += pitchAngle;
-        }
-        Log.i(TAG, String.format("AbsOrRel: yawAngle = %3.3f, pitchAngle = %3.3f", Angle[0], Angle[1]));
-        return Angle;
-    }
-
-    private float[] determineBase(int indexAngle, int BaseX, float oldBaseX, int BaseY, float oldBaseY, int BaseTheta, float oldBaseTheta) {
-        float[] Angle = new float[]{0, 0, 0};
-        Angle[0] = oldBaseX;
-        Angle[1] = oldBaseY;
-        Angle[2] = oldBaseTheta;
-        if (indexAngle == 1) {
-            Angle[0] = BaseX - Angle[0];
-            Angle[1] = BaseY - Angle[1];
-            Angle[2] = BaseTheta - Angle[2];
-        } else {
-            Angle[0] = BaseX;
-            Angle[1] = BaseY;
-            Angle[2] = BaseTheta;
-        }
-        Log.i(TAG, String.format("BaseAbsOrRel: BaseX = %3.3f, BaseY = %3.3f, BaseTheta = %3.3f", Angle[0], Angle[1], Angle[2]));
-        return Angle;
-    }
-
-    public float[] collectData(float yawAngle, float pitchAngle, float time) {
-        float[] A = new float[]{0, 0, 0};
-        A[0] = yawAngle;
-        A[1] = pitchAngle;
-        A[2] = time;
-        return A;
-    }
 
     final private static char[] hexArray = "0123456789ABCDEF".toCharArray();
 

@@ -1,0 +1,113 @@
+package com.asus.robot.motionservice.control;
+
+
+import android.os.RemoteException;
+import android.util.Log;
+
+import com.asus.android.robot.RobotControlManager;
+import com.asus.robot.motionservice.control.Constant.e_rtn;
+
+import java.nio.ByteBuffer;
+
+/**
+ * Created by Lucas_Lin on 2017/03/15.
+ */
+
+public class SendCommand {
+    private final String TAG = this.getClass().getSimpleName();
+
+    MotionUtil mMotionUtil = new MotionUtil();
+    public RobotControlManager motionAPIRobotControlManager;
+
+    /**
+     * Send a byte-array command given by user to MCU. This command is not used or defined in MotionService.
+     *
+     * @param CmdID   Command ID defined by MCU
+     * @param CmdSize Command size of the transmitted data
+     * @param CmdData Command data in byte array (less than 10 bytes) defined in MCU
+     * @return >0 Pass; <0 Fail
+     */
+    public int sendCommandDirect(int CmdID, int CmdSize, byte[] CmdData) throws RemoteException {
+        short[] temp_CmdData = new short[CmdSize];
+        short[] mCmdData = new short[CmdSize / 2];
+        String str = "";
+
+        for (int i = 0; i < CmdSize; i++) {
+            temp_CmdData[i] = (short) (CmdData[i] & 0xFF); // In order to be unsigned byte
+        }
+        for (int i = 0; i < CmdSize / 2; i++) {
+            mCmdData[i] = (short) (temp_CmdData[2 * i + 1] << 8 | temp_CmdData[2 * i]);
+            str += String.format("%d, ", mCmdData[i]);
+        }
+//        short[] mCmdData = new short[]{(short) (temp_CmdData[1] << 8 | temp_CmdData[0]), (short) (temp_CmdData[3] << 8 | temp_CmdData[2]), (short) (temp_CmdData[5] << 8 | temp_CmdData[4]), (short) (temp_CmdData[7] << 8 | temp_CmdData[6]), (short) (temp_CmdData[9] << 8 | temp_CmdData[8])};
+        Log.i(TAG, String.format("sendCommand = CmdID: %d; CmdSize: %d; mCmdData(short): ", CmdID, CmdSize) + str);
+        return sendCommand(sendCommandDirect((short) CmdID, (short) CmdSize / 2, mCmdData));
+    }
+
+    /**
+     * Send a command given by user to MCU
+     *
+     * @param CmdID
+     * @param CmdSize
+     * @param CmdData
+     * @return
+     */
+    public String sendCommandDirect(int CmdID, int CmdSize, short CmdData[]) {
+        String cmdHex = cmdBytesToHex((short) CmdID, CmdData);
+        return (cmdHex);
+    }
+
+    final private static char[] hexArray = "0123456789ABCDEF".toCharArray();
+
+    public String cmdBytesToHex(short CmdID, short[] CmdData) {
+        byte[] bytes = new byte[1 + 1 + CmdData.length * 2];
+        bytes[0] = (byte) CmdID;
+        bytes[1] = (byte) (CmdData.length * 2);
+        for (int i = 0; i < CmdData.length; i++) {
+            bytes[2 + i * 2] = (byte) (CmdData[i]);
+            bytes[3 + i * 2] = (byte) (CmdData[i] >> 8);
+        }
+
+        char[] hexChars = new char[bytes.length * 2];   // CmdID, CmdSize, CmdData
+        for (int j = 0; j < bytes.length; j++) {
+            int v = bytes[j] & 0xFF;
+            hexChars[j * 2] = hexArray[v >>> 4];
+            hexChars[j * 2 + 1] = hexArray[v & 0x0F];
+        }
+        return new String(hexChars);
+    }
+
+    /**
+     * aa55 + LengthByte + (CmdID + CmdSize + CmdData) + CheckSum, where CheckSum = bytesToHex( XOR(textCommandPacket) ).substring(6, 8)
+     *
+     * @param CmdPacket
+     * @return e_rtn
+     */
+    private int sendCommand(String CmdPacket) {
+        int result = e_rtn.Initial;
+        int count = 0;
+        String LengthByte = mMotionUtil.bytesToHex((ByteBuffer.allocate(4).putInt(CmdPacket.length() / 2).array())).substring(6, 8);    // Only take the last two byte, that is, 0xFFFFFFFF -> 0xFF
+        String textCommandPacket = LengthByte + CmdPacket;
+        String sendCommandPacket = "aa55" + textCommandPacket + mMotionUtil.bytesToHex(mMotionUtil.CheckSum(textCommandPacket)).substring(6, 8);
+        try {
+            do {
+                //result =
+                motionAPIRobotControlManager.writeCommand(mMotionUtil.hexStringToByteArray(sendCommandPacket));
+                Log.d(TAG, String.format("sendcommand: result = % d, retry = %d", result, count));
+                count++;
+            } while (result < 0 && count <= 3); //if fail, retry 3 times
+
+            if (result < 0) {
+                Log.d(TAG, "--sendCommand()--> failed: " + sendCommandPacket);
+                return e_rtn.FailSendCmdData;
+            }
+            else {
+                Log.d(TAG, "--sendCommand()--> Success: " + sendCommandPacket);
+                return e_rtn.Pass;
+            }
+        } catch (Exception e) {
+            Log.d(TAG, "--sendCommand()--> failed: " + sendCommandPacket);
+            return e_rtn.FailSendCmdData;
+        }
+    }
+}

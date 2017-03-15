@@ -5,6 +5,7 @@ import android.os.RemoteException;
 import android.util.Log;
 
 import com.asus.android.robot.RobotControlManager;
+import com.asus.robot.motionservice.control.Class.RobotSpec;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
 
 import java.nio.ByteBuffer;
@@ -13,11 +14,23 @@ import java.nio.ByteBuffer;
  * Created by Lucas_Lin on 2017/03/15.
  */
 
+
 public class SendCommand {
     private final String TAG = this.getClass().getSimpleName();
 
     MotionUtil mMotionUtil = new MotionUtil();
-    public RobotControlManager motionAPIRobotControlManager;
+    public RobotControlManager sendCommandRobotControlManager;
+
+    private final static int MCU_unit_M = 1000, MCU_unit_Deg = 10, MCU_unit_msec = 1000;
+
+
+    /**
+     * Set robot control manager.
+     */
+    public void setRobotControlManager(RobotControlManager robotControlManager) {
+        sendCommandRobotControlManager = robotControlManager;
+    }
+
 
     /**
      * Send a byte-array command given by user to MCU. This command is not used or defined in MotionService.
@@ -44,6 +57,7 @@ public class SendCommand {
         return sendCommand(sendCommandDirect((short) CmdID, (short) CmdSize / 2, mCmdData));
     }
 
+
     /**
      * Send a command given by user to MCU
      *
@@ -53,29 +67,27 @@ public class SendCommand {
      * @return
      */
     public String sendCommandDirect(int CmdID, int CmdSize, short CmdData[]) {
-        String cmdHex = cmdBytesToHex((short) CmdID, CmdData);
+        String cmdHex = mMotionUtil.cmdBytesToHex((short) CmdID, CmdData);
         return (cmdHex);
     }
 
-    final private static char[] hexArray = "0123456789ABCDEF".toCharArray();
 
-    public String cmdBytesToHex(short CmdID, short[] CmdData) {
-        byte[] bytes = new byte[1 + 1 + CmdData.length * 2];
-        bytes[0] = (byte) CmdID;
-        bytes[1] = (byte) (CmdData.length * 2);
-        for (int i = 0; i < CmdData.length; i++) {
-            bytes[2 + i * 2] = (byte) (CmdData[i]);
-            bytes[3 + i * 2] = (byte) (CmdData[i] >> 8);
+    public int blockNonsenseCommand(float x, float y, float theta) {
+        int result = e_rtn.Initial;
+        short x_Cmd = (short) (MCU_unit_M * x), y_Cmd = (short) (MCU_unit_M * y), theta_Cmd = (short) (MCU_unit_Deg * theta);
+        if (Math.abs(x_Cmd) >= Short.MAX_VALUE - 1 || Math.abs(y_Cmd) >= Short.MAX_VALUE - 1 || Math.abs(theta_Cmd) >= Short.MAX_VALUE - 1) {
+            Log.i(TAG, String.format("The input command is overflow!"));
+            result = e_rtn.FailOverflow;
+        } else {
+            float distance_Cmd = (float) Math.sqrt(x * x + y * y);
+            if (distance_Cmd <= RobotSpec.distance_min && Math.abs(theta) <= RobotSpec.angle_min) {
+                Log.i(TAG, String.format("The input command is too small!"));
+                result = e_rtn.BlockCommand;
+            } else result = e_rtn.Pass;
         }
-
-        char[] hexChars = new char[bytes.length * 2];   // CmdID, CmdSize, CmdData
-        for (int j = 0; j < bytes.length; j++) {
-            int v = bytes[j] & 0xFF;
-            hexChars[j * 2] = hexArray[v >>> 4];
-            hexChars[j * 2 + 1] = hexArray[v & 0x0F];
-        }
-        return new String(hexChars);
+        return result;
     }
+
 
     /**
      * aa55 + LengthByte + (CmdID + CmdSize + CmdData) + CheckSum, where CheckSum = bytesToHex( XOR(textCommandPacket) ).substring(6, 8)
@@ -83,7 +95,7 @@ public class SendCommand {
      * @param CmdPacket
      * @return e_rtn
      */
-    private int sendCommand(String CmdPacket) {
+    public int sendCommand(String CmdPacket) {
         int result = e_rtn.Initial;
         int count = 0;
         String LengthByte = mMotionUtil.bytesToHex((ByteBuffer.allocate(4).putInt(CmdPacket.length() / 2).array())).substring(6, 8);    // Only take the last two byte, that is, 0xFFFFFFFF -> 0xFF
@@ -92,7 +104,7 @@ public class SendCommand {
         try {
             do {
                 //result =
-                motionAPIRobotControlManager.writeCommand(mMotionUtil.hexStringToByteArray(sendCommandPacket));
+                sendCommandRobotControlManager.writeCommand(mMotionUtil.hexStringToByteArray(sendCommandPacket));
                 Log.d(TAG, String.format("sendcommand: result = % d, retry = %d", result, count));
                 count++;
             } while (result < 0 && count <= 3); //if fail, retry 3 times
@@ -100,13 +112,12 @@ public class SendCommand {
             if (result < 0) {
                 Log.d(TAG, "--sendCommand()--> failed: " + sendCommandPacket);
                 return e_rtn.FailSendCmdData;
-            }
-            else {
+            } else {
                 Log.d(TAG, "--sendCommand()--> Success: " + sendCommandPacket);
                 return e_rtn.Pass;
             }
         } catch (Exception e) {
-            Log.d(TAG, "--sendCommand()--> failed: " + sendCommandPacket);
+            Log.d(TAG, "--sendCommand()--> Exception failed: " + sendCommandPacket);
             return e_rtn.FailSendCmdData;
         }
     }

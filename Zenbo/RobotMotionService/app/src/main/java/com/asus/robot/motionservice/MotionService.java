@@ -41,6 +41,7 @@ import com.asus.robot.motionservice.control.Constant.e_Sensor;
 import com.asus.robot.motionservice.control.Constant.e_Status;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
 import com.asus.robot.motionservice.control.MotionAPI;
+import com.asus.robot.motionservice.control.SendCommand;
 import com.asus.robotvisionmanager.RobotAvoidanceCallback;
 import com.asus.robotvisionmanager.RobotAvoidanceManager;
 import com.asus.robotvisionmanager.response.RobotAvoidanceError;
@@ -70,6 +71,7 @@ public class MotionService extends Service implements SensorEventListener {
     private static final String MOTION_CONTENT_URI = "content://com.asus.robot.motionservice/motionbasewheelstatus";
     private static Context applicationContext;
     MotionAPI mMotionAPI = new MotionAPI();
+    SendCommand mSendCommand = new SendCommand();
     final RemoteCallbackList<ICallBack> mServerCallBacks = new RemoteCallbackList<ICallBack>();
     public RobotControlManager robotControlManager;
     public SensorManager mSensorManager;
@@ -2326,6 +2328,7 @@ public class MotionService extends Service implements SensorEventListener {
             robotControlManager.registerFeedbackPacketCallback(robotControlCallback);
             mMotionAPI.setContext(this);
             mMotionAPI.setRobotControlManager(robotControlManager);
+            mSendCommand.setRobotControlManager(robotControlManager);
             mMotionAPI.setSensorManager(mSensorManager);
             applicationContext = this.getApplicationContext();
             getContentResolver().registerContentObserver(motionUri, true, motionContentObserver);

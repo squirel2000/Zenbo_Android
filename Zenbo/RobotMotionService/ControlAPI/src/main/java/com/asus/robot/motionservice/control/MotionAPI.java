@@ -2437,17 +2437,29 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return e_rtn
      */
     private int sendCommand(String CmdPacket) {
+        int count = 0, result = e_rtn.Initial;
         String LengthByte = mMotionUtil.bytesToHex((ByteBuffer.allocate(4).putInt(CmdPacket.length() / 2).array())).substring(6, 8);    // Only take the last two byte, that is, 0xFFFFFFFF -> 0xFF
         String textCommandPacket = LengthByte + CmdPacket;
         String sendCommandPacket = "aa55" + textCommandPacket + mMotionUtil.bytesToHex(mMotionUtil.CheckSum(textCommandPacket)).substring(6, 8);
-        try {
-            motionAPIRobotControlManager.writeCommand(mMotionUtil.hexStringToByteArray(sendCommandPacket));
-            Log.d(TAG, "--sendCommand()--> Success: " + sendCommandPacket);
-            return e_rtn.Pass;
-        } catch (Exception e) {
-            Log.d(TAG, "--sendCommand()--> failed: " + sendCommandPacket);
-            return e_rtn.FailSendCmdData;
-        }
+        do {
+            try {
+                motionAPIRobotControlManager.writeCommand(mMotionUtil.hexStringToByteArray(sendCommandPacket));
+                Log.d(TAG, "--sendCommand()--> Success: " + sendCommandPacket);
+                result = e_rtn.Pass;
+            } catch (Exception e) {
+                count++;
+                Log.d(TAG, String.format("--sendCommand()--> failed: " + sendCommandPacket + ", retry = %d", count));
+                result = e_rtn.FailSendCmdData;
+
+                try {
+                    Thread.sleep(5);
+                } catch (InterruptedException e1) {
+                    e1.printStackTrace();
+                }
+            }
+        } while (count > 0 && count < 3); //Fail and retry 3 times
+
+        return result;
     }
 
     /**

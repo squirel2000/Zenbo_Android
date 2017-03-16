@@ -458,7 +458,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         if (vx != 0 || wz != 0) baseStopFlag = false;
 
-        do {
+//        do
+        {
             result = checkRemoteControlSafety(vx, wz, accTime, 100, AvoidMode); // dir = 100 just for ctrlBaseVel
             Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f); baseStopFlag = %b; result = %d, isCheckSafety = %b", vx, wz, baseStopFlag, result, isCheckSafety));
             if (baseStopFlag == true || result < 0) {
@@ -466,14 +467,15 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 RemoteControlRearSafety = true;
                 int temp_result = setTaskSpaceVel(0, 0, accTime, AvoidMode);
                 if (temp_result < 0) result = temp_result;
-                break;
+//                break;
             }
-            try {
-                Thread.sleep(100);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-        } while ((vx != 0 || wz != 0) && isCheckSafety == true);
+//            try {
+//                Thread.sleep(100);
+//            } catch (InterruptedException e) {
+//                e.printStackTrace();
+//            }
+        }
+//        while ((vx != 0 || wz != 0) && isCheckSafety == true);
 
         Log.i(TAG, String.format("ctrlBaseVel final result = %d", result));
         return result;
@@ -1271,7 +1273,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     cvPose3D cvRawPose3D = new cvPose3D(0, 0, 0);
-
     /**
      * Follow a user by inputting the speed commands for joints at yaw, pitch and both wheels,
      * in which the obstacle-avoidance algorithm based on APF is only relied on five ultrasonic sensors.
@@ -2360,24 +2361,19 @@ public class MotionAPI extends Thread implements SensorEventListener {
      *
      * @return
      */
-    /**
-     * Check the status while docking to the station
-     *
-     * @return
-     */
     private int checkDockingStatus() {
-        short Status = 0, State, OldStatus = 0;
+        int Status = 0, State, OldStatus = 0;
         int result = e_rtn.Initial, SampleCount = 0;
         int timeout_goBackDocking = (int) (180.0f * 1000.0f / time_Sleep);   // timeout = 180 sec
         docking_StatusBusy = true;
 
-        while (true) {
-            SampleCount++;
-            try {   // Check the process every 100 msec
+        try {   // Check the process every 100 msec
+            while (true) {
+                SampleCount++;
                 Thread.sleep(time_Sleep);
 
-                Status = (short) SensorStatus[e_Status.DockingStatus];
-                State = (short) (Status & 0x0F);      // The lower 4 bits are used to record the state machine of the docking process
+                Status = SensorStatus[e_Status.DockingStatus];
+                State = Status & 0x0F;      // The lower 4 bits are used to record the state machine of the docking process
                 if (Status != OldStatus) {
                     OldStatus = Status;
                     Log.i(TAG, String.format("checkDockingStatus(Status, State) @ MCU = %d (Hex), %d; DockIR_L/C/R(%.0f, %.0f, %.0f)", Status, State, SensorData[e_Sensor.DockIR_Left], SensorData[e_Sensor.DockIR_Center], SensorData[e_Sensor.DockIR_Right]) + mMotionUtil.generateSensorInfoString(mSensorInfo));
@@ -2386,8 +2382,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 // Check state in SafetyManager
                 result = mSafetyManager.checkDockingHomeSafety(mSensorInfo);
                 if ((result < e_rtn.Initial)) {      // OCP, OLP or OTP / bumping / drop
-                    State = (short) result;
                     Log.i(TAG, String.format("checkDockingStatus(Status, State, result) = %d (Hex), %d, %d", Status, State, result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
+                    State = result;
                     break;
                 } else if (!docking_StatusBusy) {    // If the docking stop is pressed, the status will become false.
                     Log.i(TAG, "checkDockingStatus: docking_StatusBusy is false! (Someone terminated the docking process!)");
@@ -2397,9 +2393,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     State = e_rtn.FailDocking_Timeout;
                     break;
                 } else if ((Status & e_Docking.Busy) == 0) {
-                    ctrlBaseVelBridge(0, 0, 0.2f);   // Make the robot braked to prevent the robot from slipping on the station.
-                    Thread.sleep(200);
-
+                    // In this case, the robot is stopped successfully/failed.
                     if (State == e_Docking.moveForwardSearchAgain || State == e_Docking.moveForwardALittleBit) {
                         break;
                     } else if (State == e_Docking.Finish) {
@@ -2414,13 +2408,14 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     } else if (State == e_Docking.Abort) {
                         State = e_rtn.FailDocking_Abort;
                         break;
-                    }
+                    }   // What's the "else" case?
                 }
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-                State = e_rtn.RemoteException;
-                break;
             }
+            ctrlBaseVelBridge(0, 0, 0.2f);   // Make the robot braked to prevent the robot from slipping on the station.
+            Thread.sleep(200);
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+            State = e_rtn.RemoteException;
         }
 
         Log.i(TAG, String.format("checkDockingStatus(Status, State) @Android = %d (Hex), %d; DockIR_L/C/R(%.0f, %.0f, %.0f)", Status, State, SensorData[e_Sensor.DockIR_Left], SensorData[e_Sensor.DockIR_Center], SensorData[e_Sensor.DockIR_Right]) + mMotionUtil.generateSensorInfoString(mSensorInfo));

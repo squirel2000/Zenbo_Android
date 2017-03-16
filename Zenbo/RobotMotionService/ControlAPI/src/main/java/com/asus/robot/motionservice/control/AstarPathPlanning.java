@@ -120,6 +120,10 @@ public class AstarPathPlanning {
 
 
     public List<Path2D> getRelSegPath() {
+
+        for (int i = 0; i < RelSegPath.size(); i++)
+            Log.i(TAG, String.format("RelSegPath SubmapID: %d, %d, %.3f, %.3f, %.3f, %d",
+                    RelSegPath.get(i).sessionID, RelSegPath.get(i).submapID, RelSegPath.get(i).x, RelSegPath.get(i).y, RelSegPath.get(i).theta, RelSegPath.get(i).Mode));
         return this.RelSegPath;
     }
 
@@ -149,9 +153,8 @@ public class AstarPathPlanning {
                         if (result > e_rtn.Initial) {
                             Log.i(TAG, "UniMap SubmapID: " + mMotionUtil.outputPathInfoString(SessionA, SubmapA, start, target));
 
-                            for (int i = 0; i < LocalSegPath.size(); i++) {
+                            for (int i = 0; i < LocalSegPath.size(); i++)
                                 RelSegPath.add(rotateAxes(LocalSegPath.get(i), start));
-                            }
                         }
                     }
                 } else {
@@ -163,14 +166,14 @@ public class AstarPathPlanning {
                         Log.i(TAG, String.format("Empty arrSection from CV"));
                         result = e_rtn.NoSectionPath;
                     } else {
-                        for (int i = 0; i < arrSection.size(); i++) {
+                        for (int i = 0; i < arrSection.size(); i++)
                             Log.i(TAG, "CV_arrSection: " + mMotionUtil.outputPathInfoString(arrSection.get(i).session, arrSection.get(i).submap, arrSection.get(i).start, arrSection.get(i).target));
-                        }
+
                         //Modified arrSection here
                         getCorrectedDoorOrientation(arrSection);
-                        for (int i = 0; i < arrSection.size(); i++) {
+                        for (int i = 0; i < arrSection.size(); i++)
                             Log.i(TAG, "DoorCorrected SubmapID: " + mMotionUtil.outputPathInfoString(arrSection.get(i).session, arrSection.get(i).submap, arrSection.get(i).start, arrSection.get(i).target));
-                        }
+
                         result = calculateRelSegPath(arrSection);
                     }
                     mRobotMap.release();
@@ -178,11 +181,6 @@ public class AstarPathPlanning {
             }
 
         }
-
-        if (result > e_rtn.Initial)
-            for (int i = 0; i < RelSegPath.size(); i++)
-                Log.i(TAG, String.format("RelSegPath SubmapID: %d, %d, %.3f, %.3f, %.3f, %d",
-                        RelSegPath.get(i).sessionID, RelSegPath.get(i).submapID, RelSegPath.get(i).x, RelSegPath.get(i).y, RelSegPath.get(i).theta, RelSegPath.get(i).Mode));
 
         return result;
     }
@@ -209,37 +207,33 @@ public class AstarPathPlanning {
     }
 
     private void getCorrectedDoorOrientation(List<Section> mArrSection) {
-        int result = 0;
         int[] Start, Target;
         Pose2D subStartPosInner = new Pose2D();
+
         for (int i = 0; i < mArrSection.size() - 1; i++) {
-            // maybe check points in here
+            // maybe check points here
             if (i == 0) {
                 Start = new int[]{mMotionUtil.FloatDiv(mArrSection.get(i).start.x, gridWidth, FactorM2CM), mMotionUtil.FloatDiv(mArrSection.get(i).start.y, gridWidth, FactorM2CM), Math.round(mArrSection.get(i).start.theta * 1000)};
             } else {
-                // check previous orientation of connected door is revised or not.
-                // find the start point inside the sub-map
                 subStartPosInner.shiftDoor(mArrSection.get(i).start, -AwayDoorDistance, 1);
                 Start = new int[]{mMotionUtil.FloatDiv(subStartPosInner.x, gridWidth, FactorM2CM), mMotionUtil.FloatDiv(subStartPosInner.y, gridWidth, FactorM2CM), Math.round(subStartPosInner.theta * 1000)};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
             }
             Target = new int[]{mMotionUtil.FloatDiv(mArrSection.get(i).target.x, gridWidth, FactorM2CM), mMotionUtil.FloatDiv(mArrSection.get(i).target.y, gridWidth, FactorM2CM), Math.round(mArrSection.get(i).target.theta * 1000)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
             Log.i(TAG, String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", i, Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
-            result = NativeGetCorrectedDoorOrientation(Start, Target, BitmapToArray(UriToBitmap(UriList, mArrSection.get(i).session, mArrSection.get(i).submap)));
-            // if result equals zero that means no route in path-planning
+            int result = NativeGetCorrectedDoorOrientation(Start, Target, BitmapToArray(UriToBitmap(UriList, mArrSection.get(i).session, mArrSection.get(i).submap)));  // 1, 0, -1; if result equals zero that means no route in path-planning
             Log.i(TAG, String.format("getCorrectedDoorOrientation result: %d", result));
 
-            if (result == -1) {
-                mArrSection.get(i).target.theta = (float) (mArrSection.get(i).target.theta + Math.PI);
-                // Normalize the angle in (-pi, pi]
-                mArrSection.get(i).target.theta = mMotionUtil.normAngle(mArrSection.get(i).target.theta, (float) (-Math.PI));
-                Log.i(TAG, String.format("Submap_%d_%d: TargetPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).target.theta));
-            } else { // maybe it should be stop calculating when result equal zero and report NoRoute
-                mArrSection.get(i + 1).start.theta = (float) (mArrSection.get(i + 1).start.theta + Math.PI);
-                // Normalize the angle in (-pi, pi]
-                mArrSection.get(i + 1).start.theta = mMotionUtil.normAngle(mArrSection.get(i + 1).start.theta, (float) (-Math.PI));
+            if (result == 1) {
+                mArrSection.get(i + 1).start.theta = (float) mMotionUtil.normAngle(mArrSection.get(i + 1).start.theta + Math.PI, (-Math.PI));// Normalize the angle in (-pi, pi]
                 Log.i(TAG, String.format("Submap_%d_%d: StartPose.theta is wrong! It should be %3.3f", mArrSection.get(i + 1).session.ID, mArrSection.get(i + 1).submap.ID, mArrSection.get(i + 1).start.theta));
+            } else if (result == -1) {  // Reverse the current target door orientation
+                mArrSection.get(i).target.theta = (float) mMotionUtil.normAngle(mArrSection.get(i).target.theta + Math.PI, (-Math.PI));// Normalize the angle in (-pi, pi]
+                Log.i(TAG, String.format("Submap_%d_%d: TargetPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).target.theta));
+            } else {    // result == 0, No route is found.
+                Log.i(TAG, String.format("Submap_%d_d: No route is found while calculating getCorrectDoorOrientation()", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID));
             }
         }
+
     }
 
 

@@ -1249,6 +1249,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     cvPose3D cvRawPose3D = new cvPose3D(0, 0, 0);
+
     /**
      * Follow a user by inputting the speed commands for joints at yaw, pitch and both wheels,
      * in which the obstacle-avoidance algorithm based on APF is only relied on five ultrasonic sensors.
@@ -2372,7 +2373,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public void sendMapToAstarPathPlanning(ArrayList<Uri> uri) {
         mAstarPathPlanning.setUriList(uri);
     }
-
 
     /**
      * Insert a initial point to let the robot face to the first target point (for submap function)

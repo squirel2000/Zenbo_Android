@@ -96,29 +96,28 @@ public class SendCommand {
      * @return e_rtn
      */
     public int sendCommand(String CmdPacket) {
-        int result = e_rtn.Initial;
-        int count = 0;
+        int count = 0, result = e_rtn.Initial;
         String LengthByte = mMotionUtil.bytesToHex((ByteBuffer.allocate(4).putInt(CmdPacket.length() / 2).array())).substring(6, 8);    // Only take the last two byte, that is, 0xFFFFFFFF -> 0xFF
         String textCommandPacket = LengthByte + CmdPacket;
         String sendCommandPacket = "aa55" + textCommandPacket + mMotionUtil.bytesToHex(mMotionUtil.CheckSum(textCommandPacket)).substring(6, 8);
-        try {
-            do {
-                //result =
+        do {
+            try {
                 sendCommandRobotControlManager.writeCommand(mMotionUtil.hexStringToByteArray(sendCommandPacket));
-                Log.d(TAG, String.format("sendcommand: result = % d, retry = %d", result, count));
-                count++;
-            } while (result < 0 && count <= 3); //if fail, retry 3 times
-
-            if (result < 0) {
-                Log.d(TAG, "--sendCommand()--> failed: " + sendCommandPacket);
-                return e_rtn.FailSendCmdData;
-            } else {
                 Log.d(TAG, "--sendCommand()--> Success: " + sendCommandPacket);
-                return e_rtn.Pass;
+                result = e_rtn.Pass;
+            } catch (Exception e) {
+                count++;
+                Log.d(TAG, String.format("--sendCommand()--> failed: " + sendCommandPacket + ", retry = %d", count));
+                result = e_rtn.FailSendCmdData;
+
+                try {
+                    Thread.sleep(5);
+                } catch (InterruptedException e1) {
+                    e1.printStackTrace();
+                }
             }
-        } catch (Exception e) {
-            Log.d(TAG, "--sendCommand()--> Exception failed: " + sendCommandPacket);
-            return e_rtn.FailSendCmdData;
-        }
+        } while (count > 0 && count < 3); //Fail and retry 3 times
+        Log.d(TAG, String.format("--sendCommand()--> failed: " + sendCommandPacket + ", result = %d", result));
+        return result;
     }
 }

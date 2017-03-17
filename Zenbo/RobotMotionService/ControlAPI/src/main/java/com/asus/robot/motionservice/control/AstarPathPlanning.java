@@ -157,7 +157,7 @@ public class AstarPathPlanning {
                                 RelSegPath.add(rotateAxes(LocalSegPath.get(i), start));
                         }
                     }
-                } else {
+                } else {    // In different submaps, the routes from one section to another section is calculated by CV's PathSection2Section
                     RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
                     mRobotMap.loadMapCreatedBySLAMService();
                     List<Section> arrSection = PathSection2Section(mRobotMap.computePathSections(SessionA.ID, SubmapA.ID, Pose2D2Motion2DPose(start), SessionB.ID, SubmapB.ID, Pose2D2Motion2DPose(target)));
@@ -169,7 +169,7 @@ public class AstarPathPlanning {
                         for (int i = 0; i < arrSection.size(); i++)
                             Log.i(TAG, "CV_arrSection: " + mMotionUtil.outputPathInfoString(arrSection.get(i).session, arrSection.get(i).submap, arrSection.get(i).start, arrSection.get(i).target));
 
-                        //Modified arrSection here
+                        // Check the door orientation by A* path planning algorithm, and rotate with 180 deg
                         getCorrectedDoorOrientation(arrSection);
                         for (int i = 0; i < arrSection.size(); i++)
                             Log.i(TAG, "DoorCorrected SubmapID: " + mMotionUtil.outputPathInfoString(arrSection.get(i).session, arrSection.get(i).submap, arrSection.get(i).start, arrSection.get(i).target));
@@ -206,13 +206,19 @@ public class AstarPathPlanning {
         return arrSection;
     }
 
+
+    /**
+     * Check the orientation of two adjacent doors by applying the A* path planning algorithm, and rotate the door with 180 deg if necessary.
+     * Since both doors in different sections are defined as heading toward the same direction, so only one door should be rotated with 180 deg.
+     * @param mArrSection
+     */
     private void getCorrectedDoorOrientation(List<Section> mArrSection) {
         int[] Start, Target;
         Pose2D subStartPosInner = new Pose2D();
 
         for (int i = 0; i < mArrSection.size() - 1; i++) {
             // maybe check points here
-            if (i == 0) {
+            if (i == 0) {   // Starting point A
                 Start = new int[]{mMotionUtil.FloatDiv(mArrSection.get(i).start.x, gridWidth, FactorM2CM), mMotionUtil.FloatDiv(mArrSection.get(i).start.y, gridWidth, FactorM2CM), Math.round(mArrSection.get(i).start.theta * 1000)};
             } else {
                 subStartPosInner.shiftDoor(mArrSection.get(i).start, -AwayDoorDistance, 1);
@@ -220,7 +226,9 @@ public class AstarPathPlanning {
             }
             Target = new int[]{mMotionUtil.FloatDiv(mArrSection.get(i).target.x, gridWidth, FactorM2CM), mMotionUtil.FloatDiv(mArrSection.get(i).target.y, gridWidth, FactorM2CM), Math.round(mArrSection.get(i).target.theta * 1000)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
             Log.i(TAG, String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", i, Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
+            // Check if the TargetPose of the door in this section is correct or not based on the direction of the planned path in this section.
             int result = NativeGetCorrectedDoorOrientation(Start, Target, BitmapToArray(UriToBitmap(UriList, mArrSection.get(i).session, mArrSection.get(i).submap)));  // 1, 0, -1; if result equals zero that means no route in path-planning
+
             Log.i(TAG, String.format("getCorrectedDoorOrientation result: %d", result));
 
             if (result == 1) {
@@ -272,25 +280,28 @@ public class AstarPathPlanning {
                 subTargetPosInner.shiftDoor(mSection.get(index).target, -AwayDoorDistance, 1);
                 subTargetPosOuter.shiftDoor(mSection.get(index).target, AwayDoorDistance, 1);
                 result = executeAstarAlgorithm(subStartPosInner, subTargetPosInner, mSection.get(index).submap, mSection.get(index).session);
-                // check there is a route or not
-                if (index == 0) {
-                    if (result == e_rtn.NoRoute) result = e_rtn.NoRouteA;
-                }
-                if (result > e_rtn.Initial) {  // Check if the paths are found
+                
+                // check if there is a route. If yes, continue; if not, terminate the for-loop process.
+                if (result > e_rtn.Initial) {  // Check if the shortest paths are found
                     Pose2D relPose = Pose2D.sub(subTargetPosOuter, subStartPosInner);
                     LocalSegPath.add(new Path2D(relPose.x, relPose.y, relPose.theta, e_AvoidMode.Door, mSection.get(index).session.ID, mSection.get(index).submap.ID));    // Pass through the door only if ( index != mSection.size()-1 )
-                } else {
-                    break;
+                } else {    // Any error will terminate the following process.
+                    if (index == 0 && result == e_rtn.NoRoute)  // For simply determining if the via point is blocked at the first section or not, this else-if case is added. (Requested by Eric.)
+                        result = e_rtn.NoRouteA;                // If yes, return NoRouteA. if not, return NoRoute.
+                    break;                                      // Terminate the following process.
                 }
             } else {    // ( index == mSection.size()-1 ) , the last/target point, in which    subTargetPosInner = mSection.get(index).target
                 subTargetPosInner.setPose2D(mSection.get(index).target.x, mSection.get(index).target.y, mSection.get(index).target.theta);
                 result = executeAstarAlgorithm(subStartPosInner, subTargetPosInner, mSection.get(index).submap, mSection.get(index).session);
-                if (result == e_rtn.NoRoute) result = e_rtn.NoRouteB;
+
+                // For simply determining if the via point is blocked at the last section or not, this else-if case is added. (Requested by Eric.)
                 if (result <= e_rtn.Initial) {
+                if (result == e_rtn.NoRoute) result = e_rtn.NoRouteB;
                     break;
                 }
             }
 
+            // Transform the relative paths to with respect to the "base pose in this section".
             // Log.i(TAG, String.format("subStartPoseInner (%.3f, %.3f, %.3f)", subStartPosInner.x, subStartPosInner.y, Math.toDegrees(subStartPosInner.theta)));
             // Log.i(TAG, String.format("subTargetPoseInner (%.3f, %.3f, %.3f)", subTargetPosInner.x, subTargetPosInner.y, Math.toDegrees(subTargetPosInner.theta)));
             // Log.i(TAG, String.format("subTargetPoseOuter (%.3f, %.3f, %.3f)", subTargetPosOuter.x, subTargetPosOuter.y, Math.toDegrees(subTargetPosOuter.theta)));
@@ -303,6 +314,7 @@ public class AstarPathPlanning {
             }
         }
 
+        // Transform all relative paths in each section to with respect to the "starting pose A".
         for (int i = 0; i < RelSegPath.size(); i++) {
             RelSegPath.set(i, rotateAxes(RelSegPath.get(i), new Pose2D(0, 0, mSection.get(0).start.theta)));
         }
@@ -311,6 +323,12 @@ public class AstarPathPlanning {
     }
 
 
+    /**
+     * Rotate a vector (OldPath.x, OldPath.y) from one coordinate with orientation OldPath.theta to another coordinate with orientation BasePath.theta
+     * @param OldPath
+     * @param BasePose
+     * @return
+     */
     private Path2D rotateAxes(Path2D OldPath, Pose2D BasePose) {        // Rotational matrix = [cos(theta) sin(theta); -sin(theta) cos(theta)]
         return new Path2D((float) (Math.cos(BasePose.theta) * OldPath.x + Math.sin(BasePose.theta) * OldPath.y),
                 (float) (-Math.sin(BasePose.theta) * OldPath.x + Math.cos(BasePose.theta) * OldPath.y),
@@ -341,20 +359,20 @@ public class AstarPathPlanning {
 
     private int executeAstarAlgorithm(Pose2D mStart, Pose2D mTarget, SubmapID mSubmap, SessionID mSession) {
         // For the A* path-finding, the basic unit used in algorithm is (grid, grid) instead of (mm, mm)
-        int[] Start, Target;
         int result = e_rtn.Initial;
         LocalSegPath.clear();
         int StartXPixel = mMotionUtil.FloatDiv(mStart.x, gridWidth, FactorM2CM), StartYPixel = mMotionUtil.FloatDiv(mStart.y, gridWidth, FactorM2CM);
         int TargetXPixel = mMotionUtil.FloatDiv(mTarget.x, gridWidth, FactorM2CM), TargetYPixel = mMotionUtil.FloatDiv(mTarget.y, gridWidth, FactorM2CM);
-        Start = new int[]{StartXPixel, StartYPixel};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
-        Target = new int[]{TargetXPixel, TargetYPixel};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
+        int[] Start = new int[]{StartXPixel, StartYPixel};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
+        int[] Target = new int[]{TargetXPixel, TargetYPixel};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
         Log.i(TAG, String.format("getAstarPath From (%d, %d, %.3f deg) to (%d, %d, %.3f deg)", Start[0], Start[1], Math.toDegrees(mStart.theta), Target[0], Target[1], Math.toDegrees(mTarget.theta)));
+
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
         int[] gridPath = NativeGoFromAToB3(Start, Target, BitmapToArray(UriToBitmap(UriList, mSession, mSubmap)));
 
         // Check the points if not in the map or in the obstacle
         if (gridPath == null) {
-            Log.i(TAG, String.format("No route found from (%d, %d, %3.3f) to (%d, %d, %3.3f)!", Start[0], Start[1], mStart.theta, Target[0], Target[1], mTarget.theta));
+            Log.i(TAG, String.format("No route found in (Session, Submap) = (%d, %d) from (%d, %d, %3.3f) to (%d, %d, %3.3f)!", mSession.ID, mSubmap.ID, Start[0], Start[1], mStart.theta, Target[0], Target[1], mTarget.theta));
             result = e_rtn.NoRoute;
         } else {
             for (int index = 0; index < (gridPath.length / 3); index++) {

@@ -325,7 +325,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private int checkRemoteControlSafety(float vx, float wz, float accTime, int dir, int AvoidMode) {
         // dir = 100: for ctrlBaseVel
         int result = mSafetyManager.checkRemoteControlSafety(mSensorInfo);
-        if (AvoidMode == e_AvoidMode.ByPass && result == e_rtn.Avoidance) result = e_rtn.Pass;
+        if (AvoidMode == e_AvoidMode.ByPass && result == e_rtn.Avoidance) result = e_rtn.Pass; //Filter Normal-avoid mode caused by Stop function called from coordinator
 
         if (result < 0)
             previousResult = result;   // Previous error result

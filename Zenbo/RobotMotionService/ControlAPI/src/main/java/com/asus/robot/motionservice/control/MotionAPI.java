@@ -326,7 +326,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         // dir = 100: for ctrlBaseVel
         int result = mSafetyManager.checkRemoteControlSafety(mSensorInfo);
         if (AvoidMode == e_AvoidMode.ByPass && result == e_rtn.Avoidance) result = e_rtn.Pass;
-        
+
         if (result < 0)
             previousResult = result;   // Previous error result
         Log.i(TAG, String.format("dir = %d, vx = %.3f, wz = %.3f, FrontObFlag = %b, RearObFlag = %b, previousResult: %d, result = %d; Sonar(FL/FC/FR/Rear): %.3f, %.3f, %.3f, %.3f; DropIR: %d",

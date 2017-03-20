@@ -230,8 +230,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 mRobotStatus.setBaseJointSPD(new float[]{0, 0});
                 break;
             case e_MotorNo.All:     // For simplicity, switch the order of AllNeck and AllWheel, and take off the "break;". By doing this way, AllNeck case will be executed.
-                clearProtection(false, true);
                 vx = wz = 0;        // The case of e_MotorNo.AllWheel
+                clearProtection(false, true);
                 result = setTaskSpaceVel(0, 0, stopTime, 1);        // mRobotStatus.setBaseJointSPD(new float[] {0, 0});
                 baseStopFlag = true;
             case e_MotorNo.AllNeck:
@@ -250,6 +250,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 break;
             case e_MotorNo.AllWheel:
                 vx = wz = 0;
+                RemoteControlFrontSafety = true;
+                RemoteControlRearSafety = true;
                 clearProtection(false, true);
                 result = setTaskSpaceVel(0, 0, stopTime, 1);        // mRobotStatus.setBaseJointSPD(new float[] {0, 0});
                 baseStopFlag = true;
@@ -328,11 +330,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
         Log.i(TAG, String.format("dir = %d, vx = %.3f, wz = %.3f, FrontObFlag = %b, RearObFlag = %b, SpecialCase: %d, result = %d; Sonar(FL/FC/FR/Rear): %.3f, %.3f, %.3f, %.3f; DropIR: %d",
                 dir, vx, wz, RemoteControlFrontSafety, RemoteControlRearSafety, RemoteSpecialCaseResult, result, mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Rear], mSensorInfo.SensorStatus[e_Status.DropIRFlag]));
 
-
         try {
             if ((!RemoteControlFrontSafety && vx > 0) || (!RemoteControlRearSafety && vx < 0)) { // Avoidance special case
                 Log.i(TAG, String.format("Remote control safety special case"));
-                Stop(e_MotorNo.AllWheel, RemoteCtrlBaseStopTime);
+                setTaskSpaceVel(0, 0, RemoteCtrlBaseStopTime, 1);
                 return RemoteSpecialCaseResult;
             } else if ((!RemoteControlFrontSafety || !RemoteControlRearSafety) && (wz > 0 || wz < 0)) {
                 vx = 0;

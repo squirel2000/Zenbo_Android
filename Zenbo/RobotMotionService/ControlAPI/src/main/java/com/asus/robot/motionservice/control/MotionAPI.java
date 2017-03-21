@@ -31,6 +31,7 @@ import com.asus.robot.motionservice.control.Constant.e_Encoder;
 import com.asus.robot.motionservice.control.Constant.e_MCUIndex;
 import com.asus.robot.motionservice.control.Constant.e_MotorNo;
 import com.asus.robot.motionservice.control.Constant.e_Neck;
+import com.asus.robot.motionservice.control.Constant.e_RemoteControl;
 import com.asus.robot.motionservice.control.Constant.e_SafetyManager;
 import com.asus.robot.motionservice.control.Constant.e_Sensor;
 import com.asus.robot.motionservice.control.Constant.e_SensorManager;
@@ -135,7 +136,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     // Mobile base remote control
     public static float VelYaw = 0, VelPitch = 0, vx = 0, wz = 0;
-    public final static int Release = -1, Stop = 0, Forward = 1, Backward = 2, TurnLeft = 3, TurnRight = 4, ForCVSlam = 5;
     private static boolean RemoteControlFrontSafety = true;
     private static boolean RemoteControlRearSafety = true;
     private static boolean RecoverBumpingFinish = true;
@@ -278,7 +278,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         float maxWZ = RobotSpec.Vmax / RobotSpec.WHEELBASEBy2_m;   // maxWZ = maxVX/WHEELBASEBy2_m = 0.5/0.10735 = 4.65766185
         float accTime = 0.2f;  // add the choice of the time, if want to use default, fill 200.
 
-        if (dir == Stop) {
+        if (dir == e_RemoteControl.Stop) {
             RemoteControlFrontSafety = true;
             RemoteControlRearSafety = true;
             clearProtection(true, true);    // All motors at neck and base are cleaned.
@@ -289,21 +289,21 @@ public class MotionAPI extends Thread implements SensorEventListener {
         if (result < e_rtn.Initial) return result;
 
         switch (dir) {
-            case Forward:       // Speed up
+            case e_RemoteControl.Forward:       // Speed up
                 if (vx < RobotSpec.Vmax)    // max. velocity = 400 mm/sec
                     vx += stepVX;
                 wz = 0;
                 break;
-            case Backward:     // Slow down
+            case e_RemoteControl.Backward:     // Slow down
                 if (vx > -(0.4 * RobotSpec.Vmax))    // The backward speed is limited by -0.2 m/sec because of the safety distance for Drop IR B60.
                     vx -= stepVX;
                 wz = 0;
                 break;
-            case TurnLeft:     // Turn left
+            case e_RemoteControl.TurnLeft:     // Turn left
                 if (wz < maxWZ)   // max. spin speed = 360 deg/sec
                     wz += stepWZ;   //
                 break;
-            case TurnRight:     // Turn right
+            case e_RemoteControl.TurnRight:     // Turn right
                 if (wz > -maxWZ)
                     wz -= stepWZ;
                 break;
@@ -336,7 +336,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         if (result < e_rtn.Initial)
             previousResult = result; // Previous error result
 
-        if (dir == ForCVSlam)
+        if (dir == e_RemoteControl.ForCVSlam)
             Log.i(TAG, String.format("checkRemoteControlSafety(dir, vx, wz, accTime, AvoidMode) = (ForCVSlam, %.3f, %.3f, %.3f, %d); (FrontObFlag, RearObFlag, previousResult, result) = (%b, %b, %d, %d)",
                     vx, wz, accTime, AvoidMode, RemoteControlFrontSafety, RemoteControlRearSafety, previousResult, result) + mMotionUtil.generateSimpleSensorInfoString(mSensorInfo));
         else
@@ -470,7 +470,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         if (vx != 0 || wz != 0) baseStopFlag = false;
 
 //        do {
-        result = checkRemoteControlSafety(ForCVSlam, vx, wz, accTime, AvoidMode);
+        result = checkRemoteControlSafety(e_RemoteControl.ForCVSlam, vx, wz, accTime, AvoidMode);
         Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f), baseStopFlag = %b, result = %d, isCheckSafety = %b", vx, wz, baseStopFlag, result, isCheckSafety));
         if (baseStopFlag == true || result < e_rtn.Initial) {
             RemoteControlFrontSafety = true;

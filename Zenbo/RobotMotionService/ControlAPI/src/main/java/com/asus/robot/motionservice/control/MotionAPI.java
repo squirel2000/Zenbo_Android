@@ -278,6 +278,16 @@ public class MotionAPI extends Thread implements SensorEventListener {
         float maxWZ = RobotSpec.Vmax / RobotSpec.WHEELBASEBy2_m;   // maxWZ = maxVX/WHEELBASEBy2_m = 0.5/0.10735 = 4.65766185
         float accTime = 0.2f;  // add the choice of the time, if want to use default, fill 200.
 
+        if (dir == Stop) {
+            RemoteControlFrontSafety = true;
+            RemoteControlRearSafety = true;
+            clearProtection(true, true);    // All motors at neck and base are cleaned.
+            baseStopFlag = true;
+        }
+
+        int result = checkRemoteControlSafety(dir, vx, wz, accTime, AvoidMode);
+        if (result < e_rtn.Initial) return result;
+
         switch (dir) {
             case Forward:       // Speed up
                 if (vx < RobotSpec.Vmax)    // max. velocity = 400 mm/sec
@@ -308,7 +318,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 break;
         }
 
-        return checkRemoteControlSafety(dir, vx, wz, accTime, AvoidMode);
+        return setTaskSpaceVel(vx, wz, accTime, AvoidMode);
     }
 
     /**
@@ -319,11 +329,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private int checkRemoteControlSafety(int dir, float vx, float wz, float accTime, int AvoidMode) {
         // dir = 100: for ctrlBaseVel
         int result = mSafetyManager.checkRemoteControlSafety(mSensorInfo);
-        if (AvoidMode == e_AvoidMode.ByPass && result == e_rtn.Avoidance)
-            result = e_rtn.Pass; //Filter Normal-avoid mode caused by Stop function called from coordinator
 
-        if (result < 0)
-            previousResult = result;   // Previous error result
+        if (AvoidMode == e_AvoidMode.ByPass && result == e_rtn.Avoidance)
+            result = e_rtn.Pass; // Filter Normal-avoid mode caused by Stop function called from coordinator
+
+        if (result < e_rtn.Initial)
+            previousResult = result; // Previous error result
 
         if (dir == ForCVSlam)
             Log.i(TAG, String.format("checkRemoteControlSafety(dir, vx, wz, accTime, AvoidMode) = (ForCVSlam, %.3f, %.3f, %.3f, %d); (FrontObFlag, RearObFlag, previousResult, result) = (%b, %b, %d, %d)",
@@ -387,7 +398,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             return e_rtn.RemoteException;
         }
 
-        return setTaskSpaceVel(vx, wz, accTime, AvoidMode);
+        return e_rtn.Pass;
     }
 
     /**
@@ -450,7 +461,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     public int ctrlBaseVel(float vx, float wz, float accTime, int AvoidMode, boolean isCheckSafety) {      // { m/sec, rad/s }
         //isCheckSafety: Set true only for CV Slam remote control
-        int result;
+        int result, setTaskSpaceVel_result;
 
         if (Math.abs(vx) > RobotSpec.Vmax) vx = Math.signum(vx) * RobotSpec.Vmax;
         if (Math.abs(wz) > RobotSpec.Vmax / RobotSpec.WHEELBASEBy2_m)
@@ -458,18 +469,16 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         if (vx != 0 || wz != 0) baseStopFlag = false;
 
-//        do
-//        {
-
+//        do {
         result = checkRemoteControlSafety(ForCVSlam, vx, wz, accTime, AvoidMode);
         Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f), baseStopFlag = %b, result = %d, isCheckSafety = %b", vx, wz, baseStopFlag, result, isCheckSafety));
-        if (baseStopFlag == true || result < 0) {
+        if (baseStopFlag == true || result < e_rtn.Initial) {
             RemoteControlFrontSafety = true;
             RemoteControlRearSafety = true;
-            int temp_result = setTaskSpaceVel(0, 0, accTime, AvoidMode);
-            if (temp_result < 0) result = temp_result;
+            setTaskSpaceVel_result = setTaskSpaceVel(0, 0, accTime, AvoidMode);
 //                break;
-        }
+        } else setTaskSpaceVel_result = setTaskSpaceVel(vx, wz, accTime, AvoidMode);
+        if (setTaskSpaceVel_result < e_rtn.Initial) result = setTaskSpaceVel_result;
 //            try {
 //                Thread.sleep(100);
 //            } catch (InterruptedException e) {

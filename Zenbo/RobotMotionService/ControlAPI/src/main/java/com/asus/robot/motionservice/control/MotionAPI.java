@@ -1867,8 +1867,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     private int setTaskSpaceVel(float Vel, float Omega, float time, int AvoidMode) {
         short CmdID = e_CmdID.TaskSpaceVelCtrl;
+        if (time < 0.005)  time = 0.005f;   // If time = 0.0f, the robot may not stop 2017/03/21
         short[] targetPose = new short[]{(short) (Vel * MCU_unit_M), (short) (Math.toDegrees(Omega) * MCU_unit_Deg), (short) (time * MCU_unit_msec), (short) AvoidMode};
         Log.i(TAG, String.format("setTaskSpaceVel (Vel, Omega, Time) = (%.3f(m/s), %.3f(deg/s), %.3f(s)), AvoidMode = %d", Vel, (Math.toDegrees(Omega)), time, AvoidMode));
+
         mRobotStatus.setBaseJointSPD(new float[]{Vel, Omega});
         return sendCommand(cmdBytesToHex(CmdID, targetPose));
     }
@@ -2383,6 +2385,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         int CmdID = e_CmdID.Vendor;
 
         try {
+            DataScienceDetectionStatus = e_BumpingStatus.Nothing;
             if (mSensorInfo.SensorStatus[e_Status.CurrentFlag] > 0 || mSensorInfo.SensorStatus[e_Status.TempFlag] > 0) {      // Only execute while any OCP/OLP/OTP flag at neck or base is raised.
                 for (byte type = 0; type < 3; type++) {                                            // type = 0 (OCP), 1 (OLP), 2 (OTP)
                     if (NeckFlag) {
@@ -2390,8 +2393,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
                         directSendBridge(CmdID, CmdData.length, CmdData);
                     }
                     if (BaseFlag) {
-                        DataScienceDetectionStatus = e_BumpingStatus.Nothing;
-
                         byte[] CmdData = {0, 3, 0, 1, 2, type, 12, 0, 0, 0};                        // 0x12 for left- and right-wheel bits (0x04 and 0x08)
                         directSendBridge(CmdID, CmdData.length, CmdData);
                     }

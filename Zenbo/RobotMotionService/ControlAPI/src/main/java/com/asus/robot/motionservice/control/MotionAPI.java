@@ -1948,10 +1948,10 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 Thread.sleep(time_Sleep);
 
                 // Check the OTP, OLP or OCP protections
-                status = mSafetyManager.checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag]);
+                status = mSafetyManager.checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag], mSensorInfo);
                 if (status < e_rtn.Initial) break;
 
-                // Check the Bumping detection
+                // Check the Bumping detection974412
                 status = mSafetyManager.checkBumping(mSensorInfo.BumpingStatus);
                 if (status < e_rtn.Initial) break;
             }
@@ -2121,7 +2121,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
-            status = mSafetyManager.checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag]);
+            status = mSafetyManager.checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag], mSensorInfo);
             if (!((status <= e_rtn.OT_Neck_Yaw && status > e_rtn.OT_Wheel_L) || (status <= e_rtn.OC_Neck_Yaw && status > e_rtn.OC_Wheel_L) || (status <= e_rtn.OL_Neck_Yaw && status >= e_rtn.OL_Wheel_L))) {
                 status = e_rtn.Pass; //Just return status about neck motors
             }

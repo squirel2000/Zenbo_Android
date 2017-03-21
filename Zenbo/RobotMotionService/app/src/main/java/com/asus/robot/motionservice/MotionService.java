@@ -2726,7 +2726,7 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public void onVisualObstacleDetect(float[] floats, long timestamp) {
                 mMotionAPI.setObstacle(floats);
-                Log.i(TAG_CV, "onVisualObstacleDetect : " + Arrays.toString(floats));
+                // Log.i(TAG_CV, "onVisualObstacleDetect : " + Arrays.toString(floats));
             }
         });
         if (mRobotAvoidanceManager != null) {

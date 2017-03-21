@@ -173,6 +173,10 @@ public class MotionUtil {
                 String.format("; IR_45 70(Dist/Rate): R: %.3f(%.2f), %.3f(%.2f); L: %.3f(%.2f), %.3f(%.2f); B: %.3f(%.2f)", mSensorInfo.SensorData[e_Sensor.DropIR_Dist_R45], mSensorInfo.SensorData[e_Sensor.DropIR_Rate_R45], mSensorInfo.SensorData[e_Sensor.DropIR_Dist_R70], mSensorInfo.SensorData[e_Sensor.DropIR_Rate_R70], mSensorInfo.SensorData[e_Sensor.DropIR_Dist_L45], mSensorInfo.SensorData[e_Sensor.DropIR_Rate_L45], mSensorInfo.SensorData[e_Sensor.DropIR_Dist_L70], mSensorInfo.SensorData[e_Sensor.DropIR_Rate_L70], mSensorInfo.SensorData[e_Sensor.DropIR_Dist_B60], mSensorInfo.SensorData[e_Sensor.DropIR_Rate_B60]));
     }
 
+    public String generateSimpleSensorInfoString(SensorInfo mSensorInfo) {
+
+        return (String.format("; Sonar(%.3f, %.3f, %.3f, %.3f); DropFlag = %d", mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Rear], mSensorInfo.SensorStatus[e_Status.DropIRFlag]));
+    }
 
     public String outputPathInfoString(SessionID Session, SubmapID Submap, Pose2D Start, Pose2D Target) {
 

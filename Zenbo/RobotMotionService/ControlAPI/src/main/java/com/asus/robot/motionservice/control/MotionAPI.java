@@ -308,7 +308,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 break;
         }
 
-        return checkRemoteControlSafety(vx, wz, accTime, dir, AvoidMode);
+        return checkRemoteControlSafety(dir, vx, wz, accTime, AvoidMode);
     }
 
     /**
@@ -316,7 +316,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
      *
      * @return >0 Pass; <0 Fail
      */
-    private int checkRemoteControlSafety(float vx, float wz, float accTime, int dir, int AvoidMode) {
+    private int checkRemoteControlSafety(int dir, float vx, float wz, float accTime, int AvoidMode) {
         // dir = 100: for ctrlBaseVel
         int result = mSafetyManager.checkRemoteControlSafety(mSensorInfo);
         if (AvoidMode == e_AvoidMode.ByPass && result == e_rtn.Avoidance)
@@ -324,12 +324,13 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         if (result < 0)
             previousResult = result;   // Previous error result
+
         if (dir == ForCVSlam)
-            Log.i(TAG, String.format("checkRemoteControlSafety: dir = ForCVSlam, vx = %.3f, wz = %.3f, FrontObFlag = %b, RearObFlag = %b, previousResult: %d, result = %d; Sonar(FL/FC/FR/Rear): %.3f, %.3f, %.3f, %.3f; DropIR: %d",
-                    vx, wz, RemoteControlFrontSafety, RemoteControlRearSafety, previousResult, result, mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Rear], mSensorInfo.SensorStatus[e_Status.DropIRFlag]));
+            Log.i(TAG, String.format("checkRemoteControlSafety(dir, vx, wz, accTime, AvoidMode) = (ForCVSlam, %.3f, %.3f, %.3f, %d); (FrontObFlag, RearObFlag, previousResult, result) = (%b, %b, %d, %d)",
+                    vx, wz, accTime, AvoidMode, RemoteControlFrontSafety, RemoteControlRearSafety, previousResult, result) + mMotionUtil.generateSimpleSensorInfoString(mSensorInfo));
         else
-            Log.i(TAG, String.format("checkRemoteControlSafety: dir = %d, vx = %.3f, wz = %.3f, FrontObFlag = %b, RearObFlag = %b, previousResult: %d, result = %d; Sonar(FL/FC/FR/Rear): %.3f, %.3f, %.3f, %.3f; DropIR: %d",
-                    dir, vx, wz, RemoteControlFrontSafety, RemoteControlRearSafety, previousResult, result, mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Rear], mSensorInfo.SensorStatus[e_Status.DropIRFlag]));
+            Log.i(TAG, String.format("checkRemoteControlSafety(dir, vx, wz, accTime, AvoidMode) = (%d, %.3f, %.3f, %.3f, %d); (FrontObFlag, RearObFlag, previousResult, result) = (%b, %b, %d, %d)",
+                    dir, vx, wz, accTime, AvoidMode, RemoteControlFrontSafety, RemoteControlRearSafety, previousResult, result) + mMotionUtil.generateSimpleSensorInfoString(mSensorInfo));
 
         try { // RemoteControlFrontSafety and RemoteControlRearSafety are used to hang on the error status to prevent network delay
             if (((!RemoteControlFrontSafety && vx > 0) || (!RemoteControlRearSafety && vx < 0))) {
@@ -460,7 +461,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 //        do
 //        {
 
-        result = checkRemoteControlSafety(vx, wz, accTime, ForCVSlam, AvoidMode);
+        result = checkRemoteControlSafety(ForCVSlam, vx, wz, accTime, AvoidMode);
         Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f), baseStopFlag = %b, result = %d, isCheckSafety = %b", vx, wz, baseStopFlag, result, isCheckSafety));
         if (baseStopFlag == true || result < 0) {
             RemoteControlFrontSafety = true;

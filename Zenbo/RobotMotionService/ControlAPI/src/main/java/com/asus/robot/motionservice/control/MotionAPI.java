@@ -214,7 +214,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private int Stop(int motorNo, float stopTime) throws RemoteException {
         int result = e_rtn.Initial;
         Log.i(TAG, String.format("Stop(motorNo, stopTime) = (%d, %.3f)", motorNo, stopTime));
-        clearProtection(true, true); //clea
+        clearProtection(true, true);
         switch (motorNo) {
             case e_MotorNo.ReleaseNeck:
                 result = sendCommand(cmdBytesToHex(e_CmdID.Vendor, new short[]{9 << 8 | 2}));    // Release neck joints : 0x25, 2, 9 (Byte)
@@ -248,6 +248,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 RemoteControlRearSafety = true;
                 result = setTaskSpaceVel(0, 0, stopTime, e_AvoidMode.Normal);        // mRobotStatus.setBaseJointSPD(new float[] {0, 0});
                 baseStopFlag = true;
+                previousResult = e_rtn.Pass; // for checkRemoteControl
                 break;
             default:
                 break;
@@ -279,10 +280,13 @@ public class MotionAPI extends Thread implements SensorEventListener {
         float accTime = 0.2f;  // add the choice of the time, if want to use default, fill 200.
 
         if (dir == e_RemoteControl.Stop) {
+            vx = 0;
+            wz = 0;
             RemoteControlFrontSafety = true;
             RemoteControlRearSafety = true;
             clearProtection(true, true);    // All motors at neck and base are cleaned.
             baseStopFlag = true;
+            previousResult = e_rtn.Pass; // for checkRemoteControl
         }
 
         int result = checkRemoteControlSafety(dir, vx, wz, accTime, AvoidMode);
@@ -307,15 +311,16 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 if (wz > -maxWZ)
                     wz -= stepWZ;
                 break;
-            default:    // Stop
-                vx = 0;
-                wz = 0;
-
-                RemoteControlFrontSafety = true;
-                RemoteControlRearSafety = true;
-                clearProtection(true, true);    // All motors at neck and base are cleaned.
-                baseStopFlag = true;
-                break;
+//            default:    // Stop
+//                vx = 0;
+//                wz = 0;
+//
+//                RemoteControlFrontSafety = true;
+//                RemoteControlRearSafety = true;
+//                clearProtection(true, true);    // All motors at neck and base are cleaned.
+//                baseStopFlag = true;
+//                previousResult = e_rtn.Pass; // for checkRemoteControl
+//                break;
         }
 
         return setTaskSpaceVel(vx, wz, accTime, AvoidMode);
@@ -327,17 +332,14 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return >0 Pass; <0 Fail
      */
     private int checkRemoteControlSafety(int dir, float vx, float wz, float accTime, int AvoidMode) {
-        // dir = 100: for ctrlBaseVel
         int result = mSafetyManager.checkRemoteControlSafety(mSensorInfo);
 
         if (AvoidMode == e_AvoidMode.ByPass && result == e_rtn.Avoidance)
             result = e_rtn.Pass; // Filter Normal-avoid mode caused by Stop function called from coordinator
-
-        if (result < e_rtn.Initial)
-            previousResult = result; // Previous error result
+        if (result < e_rtn.Initial) previousResult = result; // Previous error result
 
         Log.i(TAG, String.format("checkRemoteControlSafety(dir, vx, wz, accTime, AvoidMode) = (%d, %.3f, %.3f, %.3f, %d); (FrontObFlag, RearObFlag, previousResult, result) = (%b, %b, %d, %d)",
-                dir, vx, wz, accTime, AvoidMode, RemoteControlFrontSafety, RemoteControlRearSafety, previousResult, result) + mMotionUtil.generateSimpleSensorInfoString(mSensorInfo));
+                dir, vx, wz, accTime, AvoidMode, RemoteControlFrontSafety, RemoteControlRearSafety, previousResult, result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
 
         try { // RemoteControlFrontSafety and RemoteControlRearSafety are used to hang on the error status to prevent network delay
             if (((!RemoteControlFrontSafety && vx > 0) || (!RemoteControlRearSafety && vx < 0))) {

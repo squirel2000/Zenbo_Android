@@ -336,12 +336,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
         if (result < e_rtn.Initial)
             previousResult = result; // Previous error result
 
-        if (dir == e_RemoteControl.ForCVSlam)
-            Log.i(TAG, String.format("checkRemoteControlSafety(dir, vx, wz, accTime, AvoidMode) = (ForCVSlam, %.3f, %.3f, %.3f, %d); (FrontObFlag, RearObFlag, previousResult, result) = (%b, %b, %d, %d)",
-                    vx, wz, accTime, AvoidMode, RemoteControlFrontSafety, RemoteControlRearSafety, previousResult, result) + mMotionUtil.generateSimpleSensorInfoString(mSensorInfo));
-        else
-            Log.i(TAG, String.format("checkRemoteControlSafety(dir, vx, wz, accTime, AvoidMode) = (%d, %.3f, %.3f, %.3f, %d); (FrontObFlag, RearObFlag, previousResult, result) = (%b, %b, %d, %d)",
-                    dir, vx, wz, accTime, AvoidMode, RemoteControlFrontSafety, RemoteControlRearSafety, previousResult, result) + mMotionUtil.generateSimpleSensorInfoString(mSensorInfo));
+        Log.i(TAG, String.format("checkRemoteControlSafety(dir, vx, wz, accTime, AvoidMode) = (%d, %.3f, %.3f, %.3f, %d); (FrontObFlag, RearObFlag, previousResult, result) = (%b, %b, %d, %d)",
+                dir, vx, wz, accTime, AvoidMode, RemoteControlFrontSafety, RemoteControlRearSafety, previousResult, result) + mMotionUtil.generateSimpleSensorInfoString(mSensorInfo));
 
         try { // RemoteControlFrontSafety and RemoteControlRearSafety are used to hang on the error status to prevent network delay
             if (((!RemoteControlFrontSafety && vx > 0) || (!RemoteControlRearSafety && vx < 0))) {
@@ -450,17 +446,16 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public int ctrlBaseVelBridge(float vx, float wz, float accTime) {
         Log.i(TAG, String.format("ctrlBaseVelBridge = (%.3f, %.3f)", vx, wz));
         if (vx == 0 && wz == 0) baseStopFlag = true;
-        return ctrlBaseVel(vx, wz, accTime, gAvoidMode, false);
+        return ctrlBaseVel(vx, wz, accTime, gAvoidMode);
     }
 
     public int ctrlBaseVelBridge(float vx, float wz, float accTime, int AvoidMode) {
         Log.i(TAG, String.format("ctrlBaseVelBridge = (%.3f, %.3f)", vx, wz));
         if (vx == 0 && wz == 0) baseStopFlag = true;
-        return ctrlBaseVel(vx, wz, accTime, AvoidMode, true);
+        return ctrlBaseVel(vx, wz, accTime, AvoidMode);
     }
 
-    public int ctrlBaseVel(float vx, float wz, float accTime, int AvoidMode, boolean isCheckSafety) {      // { m/sec, rad/s }
-        //isCheckSafety: Set true only for CV Slam remote control
+    public int ctrlBaseVel(float vx, float wz, float accTime, int AvoidMode) {      // { m/sec, rad/s }
         int result, setTaskSpaceVel_result;
 
         if (Math.abs(vx) > RobotSpec.Vmax) vx = Math.signum(vx) * RobotSpec.Vmax;
@@ -470,8 +465,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
         if (vx != 0 || wz != 0) baseStopFlag = false;
 
 //        do {
-        result = checkRemoteControlSafety(e_RemoteControl.ForCVSlam, vx, wz, accTime, AvoidMode);
-        Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f), baseStopFlag = %b, result = %d, isCheckSafety = %b", vx, wz, baseStopFlag, result, isCheckSafety));
+        result = checkRemoteControlSafety(e_RemoteControl.CtrlBaseVel, vx, wz, accTime, AvoidMode);
+        Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f), baseStopFlag = %b, result = %d", vx, wz, baseStopFlag, result));
         if (baseStopFlag == true || result < e_rtn.Initial) {
             RemoteControlFrontSafety = true;
             RemoteControlRearSafety = true;
@@ -485,7 +480,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 //                e.printStackTrace();
 //            }
 //        }
-//        while ((vx != 0 || wz != 0) && isCheckSafety == true);
+//        while (vx != 0 || wz != 0);
 
         Log.i(TAG, String.format("ctrlBaseVel final result = %d", result));
         return result;
@@ -2232,7 +2227,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     }   // What's the "else" case?
                 }
             }
-            ctrlBaseVelBridge(0, 0, 0.2f);   // Make the robot braked to prevent the robot from slipping on the station.
+            setTaskSpaceVel(0, 0, 0.2f, gAvoidMode);   // Make the robot braked to prevent the robot from slipping on the station.
             Thread.sleep(200);
         } catch (InterruptedException e) {
             e.printStackTrace();
@@ -2340,7 +2335,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 status = e_rtn.FailDropIR_RecoverFail;
             } else {
                 // Rotate the base in opposite of DropIR_L/R70 until L/R45 are not triggered or timeout (about 180 degrees).
-                ctrlBaseVelBridge(0, turnDir * RotateSpeed, 1);               //
+                setTaskSpaceVel(0, turnDir * RotateSpeed, 1, gAvoidMode);
                 while (((SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L45) > 0 || (SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R45) > 0) && count < timeout_AntiDrop) {
                     count++;
                     Thread.sleep(100);

@@ -11,5 +11,5 @@ public class e_RemoteControl {
     public final static int Backward = 2;
     public final static int TurnLeft = 3;
     public final static int TurnRight = 4;
-    public final static int ForCVSlam = 5;
+    public final static int CtrlBaseVel = 5;
 }

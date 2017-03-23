@@ -2465,7 +2465,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 }
             }
         } while (count > 0 && count < 3); //Fail and retry 3 times
-        Log.d(TAG, String.format("--sendCommand()--> failed: " + sendCommandPacket + ", result = %d", result));
+        Log.d(TAG, String.format("--sendCommand()--> " + sendCommandPacket + ", result = %d", result));
         return result;
     }
 

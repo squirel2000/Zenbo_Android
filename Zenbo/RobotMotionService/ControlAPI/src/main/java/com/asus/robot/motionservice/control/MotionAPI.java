@@ -501,8 +501,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
         // clear over current, temperature, and load flag
         clearProtection(true, false);
 
-        sendCommand(ctrlNeckJoint(yawAngle, yawTime, pitchAngle, pitchTime));
-        int result = checkNeckStatus();
+        int result = sendCommand(ctrlNeckJoint(yawAngle, yawTime, pitchAngle, pitchTime));
+        result = checkNeckStatus(result);
         Long startTimeStamp2 = System.currentTimeMillis();
 
         if (result > 0) {
@@ -2115,8 +2115,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
         }
     }
 
-    public int checkNeckStatus() {
-        int status = e_rtn.Initial, count = 0;
+    public int checkNeckStatus(int status) {
+        int count = 0;
 
         do {
             try {
@@ -2124,15 +2124,17 @@ public class MotionAPI extends Thread implements SensorEventListener {
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
-            status = mSafetyManager.checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag], mSensorInfo);
-            if (!((status <= e_rtn.OT_Neck_Yaw && status > e_rtn.OT_Wheel_L) || (status <= e_rtn.OC_Neck_Yaw && status > e_rtn.OC_Wheel_L) || (status <= e_rtn.OL_Neck_Yaw && status >= e_rtn.OL_Wheel_L))) {
-                status = e_rtn.Pass; //Just return status about neck motors
+            if (status > e_rtn.Initial) {
+                status = mSafetyManager.checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag], mSensorInfo);
+                if (!((status <= e_rtn.OT_Neck_Yaw && status > e_rtn.OT_Wheel_L) || (status <= e_rtn.OC_Neck_Yaw && status > e_rtn.OC_Wheel_L) || (status <= e_rtn.OL_Neck_Yaw && status >= e_rtn.OL_Wheel_L))) {
+                    status = e_rtn.Pass; //Just return status about neck motors
+                }
             }
             count++;
         }
         while (((SensorStatus[e_Status.NeckStatus] & e_Neck.YawBusy) | (SensorStatus[e_Status.NeckStatus] & e_Neck.PitchBusy)) > 0 && count < timeout_NeckCtrl && status >= 0);
 
-        if (count > timeout_NeckCtrl) {
+        if (status > e_rtn.Initial && count > timeout_NeckCtrl) {
             Log.i(TAG, String.format("Time out with NeckStatus: %d, OCP/OLP/OTP = (%d, %d)", SensorStatus[e_Status.NeckStatus], SensorStatus[e_Status.CurrentFlag], SensorStatus[e_Status.TempFlag]));
             status = e_rtn.FailTimeout;
         }
@@ -2453,6 +2455,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 motionAPIRobotControlManager.writeCommand(mMotionUtil.hexStringToByteArray(sendCommandPacket));
                 Log.d(TAG, "--sendCommand()--> Success: " + sendCommandPacket);
                 result = e_rtn.Pass;
+                count = 0;
             } catch (Exception e) {
                 count++;
                 Log.d(TAG, String.format("--sendCommand()--> failed: " + sendCommandPacket + ", retry = %d", count));

@@ -73,18 +73,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private final static String TAG = "MotionAPI";
     private final static String TAG_CV = "MotionAPI_CV";
 
-    static {
-        System.loadLibrary("Asusdriver");
-//        System.loadLibrary("jni_zenbocv");
-//        System.loadLibrary("zenbocv");
-        Log.i(TAG, "Finish load Library......");
-    }
-
-    // Motion control for the neck joint and the wheel base
-    private native int NativeReloadMapFile();                         // Initialization: Load the specific-action file
-
-    private native int[] NativeGoFromAToB(int initPose[], int targetPose[], String FilePath);
-
     // for sendBroadcast(intent); 
     private Context context;
 
@@ -121,9 +109,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public final static int BUMP_MSG = 1;
     public final static int BUMP_SENSOR = 2;
     public static final int sampleTime = 100;   // Sampling Time for the sensor updated rate : 20 msec
-
-    private static final int FailMap = -4452, ResetStartPoint = 123456789, EndPointOutOfMap = 135792468, ResetEndPoint = -123456789, StartPointOutOfMap = -135792468;
-
 
     /**
      * Parse data packet recevied from MCU. Note that "aa55"
@@ -683,157 +668,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
 
     public int goFromAToBBridge(float ixA, float iyA, float ithetaA, float ixB, float iyB, float ithetaB) throws RemoteException {
-        Log.i(TAG, String.format("goFromAToBBridge(%.3f, %.3f, %.3f, %.3f, %.3f, %.3f)", ixA, iyA, ithetaA, ixB, iyB, ithetaB));
-        Log.i(TAG, String.format("goFromAToB Odometry before action(%.3f, %.3f, %.3f)", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
-        // clear over current, temperature, and load flag
-        clearWheelProtectionFlag();
-        return goFromAToB(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
-    }
 
-    /**
-     * Move from current position (xA, yA, thetaA) to a target (xB, yB, thetaB) based on the path-finding algorithm.
-     *
-     * @param ixA     current location of the robot in x-axis direction (m)
-     * @param iyA     current location of the robot in y-axis direction (m)
-     * @param ithetaA current heading direction of the robot (radian)
-     * @param ixB     target position of the robot in x-axis direction (m)
-     *                //             * @param iyB     target position of the robot in y-axis direction (m)
-     * @param ithetaB target heading direction of the robot (radian)
-     * @return >0 Pass; <0 FailsendCommand
-     */
-    private int goFromAToB(float ixA, float iyA, float ithetaA, float ixB, float iyB, float ithetaB) throws RemoteException {
-        int result = e_rtn.Initial;
-        float[] initPose = {ixA, iyA, ithetaA}, targetPose = {ixB, iyB, ithetaB};   // (m, m, rad)
-        if ((Math.abs(targetPose[0] - initPose[0]) < gridWidth) && (Math.abs(targetPose[1] - initPose[1]) < gridWidth)) {
-            result = relMoveToBridge(targetPose[0] - initPose[0], targetPose[1] - initPose[1], ithetaB - ithetaA, gAvoidMode);
-        }
-        // check the input is positive
-        if (ixA < 0 || iyA < 0) result = e_rtn.StartPointOutOfMap;
-        else if (ixB < 0 || iyB < 0) result = e_rtn.EndPointOutOfMap;
-
-        while (result == e_rtn.Initial || result == e_rtn.FailObstacle) {
-            Log.i(TAG, String.format("NativeGoFromAToB: A(%.3f, %.3f, %.3f) To B(%.3f, %.3f, %.3f)", initPose[0], initPose[1], initPose[2], targetPose[0], targetPose[1], targetPose[2]));
-            float[][] interPose = getAstarPath(initPose, targetPose);    // (mm, mm, 0.1 deg)
-            if (interPose != null) {
-                if (interPose[0][0] == ResetStartPoint) {
-                    result = e_rtn.ResetStartPoint;
-                } else if (interPose[0][0] == FailMap) {
-                    result = e_rtn.FailLoadMap;
-                } else if (interPose[0][0] == EndPointOutOfMap) {
-                    result = e_rtn.EndPointOutOfMap;
-                } else if (interPose[0][0] == ResetEndPoint) {
-                    result = e_rtn.ResetEndPoint;
-                } else if (interPose[0][0] == StartPointOutOfMap) {
-                    result = e_rtn.StartPointOutOfMap;
-                } else {
-                    short Volume = (short) interPose.length; // remove the (0, 0)
-                    Log.i(TAG, String.format("A* is calculated with volume = %d", Volume));
-                    // Check the buffer size and feed the gridPath to the system
-                    for (int index = 0; index < Volume; index++) {
-                        // interpolate points in unit : (m, m, rad)
-                        if (index == 0) {   // Send the data size of the following relMoveTo()
-                            result = sendCommand(MoveToSize((short) interPose.length));
-                        }
-                        float[] mInterPose = {interPose[index][0], interPose[index][1], interPose[index][2]};
-                        short AvoidMode = (short) Math.round(interPose[index][3]);      // Note that currently the mode is set as gAvoidMode. However, in the future the value should be calculated by getAstarPath.
-                        if (gAvoidanceMode == e_AvoidMode.ByPass) AvoidMode = e_AvoidMode.ByPass;
-
-                        if (sendCommand(relMoveTo(Volume, (short) index, mInterPose, AvoidMode)) > 0) {
-                            result = checkLocomotionBuffer();
-                            Log.i(TAG, String.format("result: %d", result));
-                            if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
-                                    || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
-                                result = recoverFromAntiDrop(result);
-                                break;
-                            } else if (result == e_rtn.Bumping) {
-                                result = recoverFromBumping(result);
-                                break;
-                            }
-                        } else {
-                            result = e_rtn.FailSendCmdData;    //
-                        }
-                    }
-
-                    // Wait for the robot finishing the least five points
-                    if (result == e_rtn.Pass) {
-                        result = checkLocomotionStatus();
-                        if (result == e_rtn.FailObstacle) {               // Go back to re-calculate the A* path-finding algorithm
-                            //initPose[0] = AvoidTargetX + ixA;  // rel. position (mm) to gridPoint
-                            //initPose[1] = AvoidTargetY + iyA;  //
-                        } else if (result == e_rtn.FailDropIR_L70 || result == e_rtn.FailDropIR_R70 || result == e_rtn.FailDropIR_LR70
-                                || result == e_rtn.FailDropIR_L45 || result == e_rtn.FailDropIR_R45 || result == e_rtn.FailDropIR_LR45) {
-                            result = recoverFromAntiDrop(result);
-                        } else if (result == e_rtn.Bumping) {
-                            result = recoverFromBumping(result);
-                        }
-                    }
-                }
-            } else {
-                result = e_rtn.NoRoute;
-            }
-        }
-        Log.i(TAG, String.format("goFromAToB result: %d", result));
-        Log.i(TAG, String.format("goFromAToB Odometry after action(%.3f, %.3f, %.3f)", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
-        return result;
-    }
-
-    private float[][] getAstarPath(float[] mInitPose, float[] mTargetPose) {
-        // For the A* path-finding, the basic unit used in algorithm is (grid, grid) instead of (mm, mm)
-        int[] initPose;
-        int[] targetPose;
-        if (mInitPose[0] == 0 || mInitPose[1] == 0) {
-            initPose = new int[]{Math.round(mInitPose[0] / gridWidth), Math.round(mInitPose[1] / gridWidth)};     // int initPose[] = {(int) xA, (int) yA, (int) thetaA}; //
-        } else {
-            initPose = new int[]{Math.round(mInitPose[0] / gridWidth) - 1, Math.round(mInitPose[1] / gridWidth) - 1};     // int initPose[] = {(int) xA, (int) yA, (int) thetaA}; //
-        }
-        if (mTargetPose[0] == 0 || mTargetPose[1] == 0) {
-            targetPose = new int[]{Math.round(mTargetPose[0] / gridWidth), Math.round(mTargetPose[1] / gridWidth)};     // int targetPose[] = {(int) xB, (int) yB, (int) thetaB};
-        } else {
-            targetPose = new int[]{Math.round(mTargetPose[0] / gridWidth) - 1, Math.round(mTargetPose[1] / gridWidth) - 1};     // int targetPose[] = {(int) xB, (int) yB, (int) thetaB};
-        }
-
-        int[] gridPath;
-        Log.i(TAG, String.format("getAstarPath From (%d, %d, %.3f deg) to (%d, %d, %.3f deg)", initPose[0], initPose[1], Math.toDegrees(mInitPose[2]), targetPose[0], targetPose[1], Math.toDegrees(mTargetPose[2])));
-//        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "submap_" + Integer.toString(1) + "_" + Integer.toString(1) + ".bmp";
-        String FilePath = Environment.getExternalStorageDirectory() + File.separator + "map.bmp";
-        gridPath = NativeGoFromAToB(initPose, targetPose, FilePath);  // relative path reference to (xA, yA, thetaA) instead of global position
-        if (gridPath != null) {
-            if (gridPath[0] == ResetStartPoint) {  // start point is obstacle
-                float[][] gridPathArray = new float[1][4];
-                gridPathArray[0][0] = ResetStartPoint;
-                return gridPathArray;
-            } else if (gridPath[0] == FailMap) {  // map does not exist
-                float[][] gridPathArray = new float[1][4];
-                gridPathArray[0][0] = FailMap;
-                return gridPathArray;
-            } else if (gridPath[0] == EndPointOutOfMap) {
-                float[][] gridPathArray = new float[1][4];
-                gridPathArray[0][0] = EndPointOutOfMap;
-                return gridPathArray;
-            } else if (gridPath[0] == StartPointOutOfMap) {
-                float[][] gridPathArray = new float[1][4];
-                gridPathArray[0][0] = StartPointOutOfMap;
-                return gridPathArray;
-            } else if (gridPath[0] == ResetEndPoint) {
-                float[][] gridPathArray = new float[1][4];
-                gridPathArray[0][0] = ResetEndPoint;
-                return gridPathArray;
-            } else {
-                int Volume = (gridPath.length) / 3;
-                float[][] gridPathArray = new float[Volume][4];     // (x, y, theta)
-                for (int index = 0; index < Volume; index++) {
-                    gridPathArray[index][0] = (float) (gridWidth * (gridPath[index * 3] * Math.cos(mInitPose[2]) + gridPath[index * 3 + 1] * Math.sin(mInitPose[2])));   // gridPath*0.05m
-                    gridPathArray[index][1] = (float) (gridWidth * (-gridPath[index * 3] * Math.sin(mInitPose[2]) + gridPath[index * 3 + 1] * Math.cos(mInitPose[2])));
-                    gridPathArray[index][2] = mTargetPose[2] - mInitPose[2];    // radian
-                    gridPathArray[index][3] = (float) gridPath[index * 3 + 2];
-                    Log.i(TAG, String.format("X = %3.3f(mm), Y = %3.3f(mm), Theta = %3.3f(0.1deg), AvoidMode = %d", gridPathArray[index][0] * MCU_unit_M, gridPathArray[index][1] * MCU_unit_M, Math.toDegrees(gridPathArray[index][2]) * MCU_unit_Deg, (short) gridPathArray[index][3]));
-                }
-                return gridPathArray;
-            }
-        } else {
-            Log.i(TAG, String.format("No route found from (%d, %d, %3.3f) to (%d, %d, %3.3f)!", initPose[0], initPose[1], mInitPose[2], targetPose[0], targetPose[1], mTargetPose[2]));
-            return null;
-        }
+        return e_rtn.Pass;
     }
 
     /**
@@ -951,7 +787,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                             break;
                         }
                     } else {
-                        result = e_rtn.FailSendCmdData;    //
+                        result = e_rtn.FailSendCmdData;
                     }
                 }
 
@@ -980,7 +816,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         LogOdometryOn = false;
         OldExecutedIndex = 0; // reset OldExecutedIndex
         // clean map info
-        mAstarPathPlanning.cleanUriList();
+        mAstarPathPlanning.release();
 
         return result;
     }
@@ -1910,10 +1746,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @param
      * @return
      */
-    private String reloadMapFile() {
-
-        return ("Reload Map : " + Integer.toString(NativeReloadMapFile()));
-    }
 
     public int setBaseTurningCoeffBridge(float cvSF, float cvSFL, float cvSFR, float cvSL, float cvSR) {
         return setBaseTurningCoeff(cvSF, cvSFL, cvSFR, cvSL, cvSR);

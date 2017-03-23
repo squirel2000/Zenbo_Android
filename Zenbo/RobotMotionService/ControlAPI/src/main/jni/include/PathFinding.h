@@ -5,24 +5,52 @@
 #ifndef ASUSBOT_PATHFINDING_H
 #define ASUSBOT_PATHFINDING_H
 
-#include <string.h>
+#include <string>
 #include <memory.h>
 #include <stdio.h>
 #include <vector>
 
-
+#define NEW2D(H, W, TYPE) (TYPE **)new2d(H, W, sizeof(TYPE))
 #define Android
 #define DebugMode	// Some necessary information will be recorded in log.txt and path.txt
 
 
-typedef struct {
-	int sizeSeg;             // size of the route
-	int relPathPt[3][256];   // each segment of the calculated path
-	int sizeNewSeg;          // size of the route
-	int shortCut[3][256];    // each segment of the calculated path
-	//int TmpSize;             // size of the route
-	//int Tmp[3][100];         // each segment of the calculated path
-}_ROUTE;
+using namespace std;
+
+class MotionPathPlan {
+
+	MotionPathPlan(){};
+
+public:
+	MotionPathPlan(int** gridmap, int height, int width);
+	int Width;
+	int Height;
+	int size_RelPathPt;
+	vector < vector<int> > relPathPt;
+	int Astar(int initPose[], int targetPose[]);
+	// it should be named PointProcessing including getShortcut and addWayPointForCorridor
+	void getShortcut(vector < vector<int> > &Route);
+	void addWaypointForCorridor(vector < vector<int> > &Route);
+	int getCorrectedDoorOrientation(vector < vector<int> > &Route);
+	void release();
+
+private:
+	int xStart;
+	int yStart;
+	int thetaStart;
+	int xFinish;
+	int yFinish;
+	int thetaFinish;
+	int** map;
+	bool isFreeSpace(int x, int y);
+	bool isLinePassObstacle(int x1, int y1, int x2, int y2);
+	void shiftAwayFromObstacle(vector < vector<int> > &Route, int dist);
+	void calDistFromObstacle(int x1, int y1, int x2, int y2, int** distArray);
+	void insertElement(vector < vector<int> > &Route, int index_insert, int x, int y, int mode);
+	void checkAllPointsSafety(vector < vector<int> > &Route);
+	void release2DVector(vector < vector<int> > &vector2D);
+	void printRelSegPath(const char* tag, vector < vector<int> > &Route);
+};
 
 class node {
     // current position
@@ -52,20 +80,7 @@ public:
     const int & estimate(const int & xDest, const int & yDest);
 };
 
-// const char * pathFind( int xStart, int yStart, int xFinish, int yFinish );
-// _ROUTE pathFind( int init[], int target[] );
-_ROUTE pathFind(int init[], int target[] );
-_ROUTE pathFind2(int init[], int target[] );
-_ROUTE AstarPathFinding(int xStart, int yStart, int xFinish, int yFinish);
-int getCorrectedDoorOrientation(int init[], int target[]);
-bool operator<(const node & a, const node & b);
-void release1DVector(std::vector<int> &InVector);
-void release2DVector(std::vector<std::vector<int> > &InVector);
-void fillDataIntoRouteMember(int indexA, int indexB);
-bool checkFreeSpace(int x, int y, int width, int height);
-void releaseGlobal2DVector();
+void* new2d(int height, int width, int data_type);
 float normalAngle(float angle);
-void eliminateSamePoint();
-void eliminateCorridorPoint();
-bool checkSegLinePassObstacle(int index_a, int array_a[3][256], int index_b, int array_b[3][256], int xStart, int yStart, int width, int height);
+
 #endif //ASUSBOT_PATHFINDING_H

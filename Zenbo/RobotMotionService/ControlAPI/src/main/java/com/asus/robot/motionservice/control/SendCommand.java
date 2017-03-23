@@ -107,7 +107,7 @@ public class SendCommand {
                 result = e_rtn.Pass;
             } catch (Exception e) {
                 count++;
-                Log.d(TAG, String.format("--sendCommand()--> failed: " + sendCommandPacket + ", retry = %d", count));
+                Log.d(TAG, String.format("--sendCommand()--> " + sendCommandPacket + ", retry = %d", count));
                 result = e_rtn.FailSendCmdData;
 
                 try {

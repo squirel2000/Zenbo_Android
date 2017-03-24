@@ -179,7 +179,6 @@ public class AstarPathPlanning {
                     mRobotMap.release();
                 }
             }
-
         }
 
         return result;
@@ -210,6 +209,7 @@ public class AstarPathPlanning {
     /**
      * Check the orientation of two adjacent doors by applying the A* path planning algorithm, and rotate the door with 180 deg if necessary.
      * Since both doors in different sections are defined as heading toward the same direction, so only one door should be rotated with 180 deg.
+     *
      * @param mArrSection
      */
     private void getCorrectedDoorOrientation(List<Section> mArrSection) {
@@ -280,7 +280,7 @@ public class AstarPathPlanning {
                 subTargetPosInner.shiftDoor(mSection.get(index).target, -AwayDoorDistance, 1);
                 subTargetPosOuter.shiftDoor(mSection.get(index).target, AwayDoorDistance, 1);
                 result = executeAstarAlgorithm(subStartPosInner, subTargetPosInner, mSection.get(index).submap, mSection.get(index).session);
-                
+
                 // check if there is a route. If yes, continue; if not, terminate the for-loop process.
                 if (result > e_rtn.Initial) {  // Check if the shortest paths are found
                     Pose2D relPose = Pose2D.sub(subTargetPosOuter, subStartPosInner);
@@ -296,7 +296,7 @@ public class AstarPathPlanning {
 
                 // For simply determining if the via point is blocked at the last section or not, this else-if case is added. (Requested by Eric.)
                 if (result <= e_rtn.Initial) {
-                if (result == e_rtn.NoRoute) result = e_rtn.NoRouteB;
+                    if (result == e_rtn.NoRoute) result = e_rtn.NoRouteB;
                     break;
                 }
             }
@@ -325,6 +325,7 @@ public class AstarPathPlanning {
 
     /**
      * Rotate a vector (OldPath.x, OldPath.y) from one coordinate with orientation OldPath.theta to another coordinate with orientation BasePath.theta
+     *
      * @param OldPath
      * @param BasePose
      * @return

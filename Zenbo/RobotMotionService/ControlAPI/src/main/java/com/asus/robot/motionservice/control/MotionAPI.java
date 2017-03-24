@@ -1491,6 +1491,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }
         } while (docking_StatusBusy);
 
+        try {
+            setTaskSpaceVel(0, 0, 0.2f, gAvoidMode);   // Make the robot braked to prevent the robot from slipping on the station.
+            Thread.sleep(200);
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
         return result;
     }
 
@@ -2044,8 +2050,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     }   // What's the "else" case?
                 }
             }
-            setTaskSpaceVel(0, 0, 0.2f, gAvoidMode);   // Make the robot braked to prevent the robot from slipping on the station.
-            Thread.sleep(200);
         } catch (InterruptedException e) {
             e.printStackTrace();
             State = e_rtn.RemoteException;

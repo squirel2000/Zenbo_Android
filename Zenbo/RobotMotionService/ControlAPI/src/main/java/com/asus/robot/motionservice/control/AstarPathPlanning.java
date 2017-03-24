@@ -1,15 +1,11 @@
 package com.asus.robot.motionservice.control;
 
-import android.content.ContentResolver;
 import android.content.Context;
-import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.net.Uri;
-import android.os.Environment;
 import android.os.ParcelFileDescriptor;
-import android.provider.MediaStore;
 import android.util.Log;
 
 import com.asus.robot.motionservice.control.Class.Path2D;
@@ -23,14 +19,10 @@ import com.asus.robotmap.PathSection;
 import com.asus.robotmap.RobotMap;
 import com.asus.transformation.Motion2DPose;
 
-import java.io.File;
 import java.io.FileDescriptor;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.math.BigDecimal;
-import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 

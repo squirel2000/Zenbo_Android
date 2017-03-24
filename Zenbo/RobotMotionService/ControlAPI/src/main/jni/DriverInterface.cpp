@@ -50,8 +50,8 @@ jint Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrec
     int result = mMotionPathPlan.getCorrectedDoorOrientation(mMotionPathPlan.relPathPt);
     LOGI("getCorrectedDoorOrientation result: %d", result);
     // release memory
-    env->ReleaseIntArrayElements(init, initPose, 0);
-    env->ReleaseIntArrayElements(target, targetPose, 0);
+    env->ReleaseIntArrayElements(init, initPose, JNI_ABORT);
+    env->ReleaseIntArrayElements(target, targetPose, JNI_ABORT);
     mMotionPathPlan.release();
     delete[] map;
 
@@ -100,8 +100,8 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFr
              targetPose[1]);
         LOGI("NativeGoFromAToB: Finish");
         // release memory
-        env->ReleaseIntArrayElements(init, initPose, 0);
-        env->ReleaseIntArrayElements(target, targetPose, 0);
+        env->ReleaseIntArrayElements(init, initPose, JNI_ABORT);
+        env->ReleaseIntArrayElements(target, targetPose, JNI_ABORT);
         mMotionPathPlan.release();
         delete[] map;
         delete[] Array;

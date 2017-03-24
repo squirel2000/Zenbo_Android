@@ -264,49 +264,40 @@ public class MotionAPI extends Thread implements SensorEventListener {
         float maxWZ = RobotSpec.Vmax / RobotSpec.WHEELBASEBy2_m;   // maxWZ = maxVX/WHEELBASEBy2_m = 0.5/0.10735 = 4.65766185
         float accTime = 0.2f;  // add the choice of the time, if want to use default, fill 200.
 
-        if (dir == e_RemoteControl.Stop) {
-            vx = 0;
-            wz = 0;
-            RemoteControlFrontSafety = true;
-            RemoteControlRearSafety = true;
-            clearProtection(true, true);    // All motors at neck and base are cleaned.
-            baseStopFlag = true;
-            previousResult = e_rtn.Pass; // for checkRemoteControl
-        }
-
         int result = checkRemoteControlSafety(dir, vx, wz, accTime, AvoidMode);
-        if (result < e_rtn.Initial) return result;
 
-        switch (dir) {
-            case e_RemoteControl.Forward:       // Speed up
-                if (vx < RobotSpec.Vmax)    // max. velocity = 400 mm/sec
-                    vx += stepVX;
-                wz = 0;
-                break;
-            case e_RemoteControl.Backward:     // Slow down
-                if (vx > -(0.4 * RobotSpec.Vmax))    // The backward speed is limited by -0.2 m/sec because of the safety distance for Drop IR B60.
-                    vx -= stepVX;
-                wz = 0;
-                break;
-            case e_RemoteControl.TurnLeft:     // Turn left
-                if (wz < maxWZ)   // max. spin speed = 360 deg/sec
-                    wz += stepWZ;   //
-                break;
-            case e_RemoteControl.TurnRight:     // Turn right
-                if (wz > -maxWZ)
-                    wz -= stepWZ;
-                break;
-//            default:    // Stop
-//                vx = 0;
-//                wz = 0;
-//
-//                RemoteControlFrontSafety = true;
-//                RemoteControlRearSafety = true;
-//                clearProtection(true, true);    // All motors at neck and base are cleaned.
-//                baseStopFlag = true;
-//                previousResult = e_rtn.Pass; // for checkRemoteControl
-//                break;
-        }
+        if (result > e_rtn.Initial || dir == e_RemoteControl.Stop) {
+            switch (dir) {
+                case e_RemoteControl.Forward:       // Speed up
+                    if (vx < RobotSpec.Vmax)    // max. velocity = 400 mm/sec
+                        vx += stepVX;
+                    wz = 0;
+                    break;
+                case e_RemoteControl.Backward:     // Slow down
+                    if (vx > -(0.4 * RobotSpec.Vmax))    // The backward speed is limited by -0.2 m/sec because of the safety distance for Drop IR B60.
+                        vx -= stepVX;
+                    wz = 0;
+                    break;
+                case e_RemoteControl.TurnLeft:     // Turn left
+                    if (wz < maxWZ)   // max. spin speed = 360 deg/sec
+                        wz += stepWZ;   //
+                    break;
+                case e_RemoteControl.TurnRight:     // Turn right
+                    if (wz > -maxWZ)
+                        wz -= stepWZ;
+                    break;
+                default:    // Stop
+                    vx = 0;
+                    wz = 0;
+
+                    RemoteControlFrontSafety = true;
+                    RemoteControlRearSafety = true;
+                    clearProtection(true, true);    // All motors at neck and base are cleaned.
+                    baseStopFlag = true;
+                    previousResult = e_rtn.Pass; // for checkRemoteControl
+                    break;
+            }
+        } else return result; // result < e_rtn.Initial
 
         return setTaskSpaceVel(vx, wz, accTime, AvoidMode);
     }

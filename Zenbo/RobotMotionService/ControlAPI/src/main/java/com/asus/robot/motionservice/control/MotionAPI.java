@@ -1823,7 +1823,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 Thread.sleep(time_Sleep);
                 status = mSafetyManager.checkRelMoveToSafety(mSensorInfo); // Check locomotion safety including drop, bumping and protection
                 setBaseTurningCoeffBridge(); // RobotAvoidanceManager
-                checkDropIRFalseAlarm(status); // To check if the Drop IR sensor triggered is false alarm.
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
@@ -1847,7 +1846,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
                 status = mSafetyManager.checkRelMoveToSafety(mSensorInfo); // Check locomotion safety including drop, bumping and protection
                 setBaseTurningCoeffBridge(); // RobotAvoidanceManager
-                checkDropIRFalseAlarm(status); // To check if the Drop IR sensor triggered is false alarm.
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
@@ -1858,19 +1856,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         status = mSafetyManager.checkBaseSafety(status, mSensorInfo);
         Log.i(TAG, String.format("checkLocoMotionStatus : BaseStatus = %d ; return = %d", SensorStatus[e_Status.BaseStatus], status));
         return status;
-    }
-
-    // To check if the Drop IR sensor triggered is false alarm.
-    private void checkDropIRFalseAlarm(int status) {
-        if ((status <= e_rtn.FailDropIR_B60) && (status >= e_rtn.FailDropIR_LR45)) {
-            int OldDropIRFlag = SensorStatus[e_Status.DropIRFlag];
-            try {
-                Thread.sleep(100);  // Since the update rate of drop IR sensors is 50 msec, so delay 100 msec and retrieve the status again for double confirm
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-            Log.i(TAG, String.format("checkDropIRFalseAlarm: status = %d, Old/New DropIRFlag = %d / %d", status, OldDropIRFlag, SensorStatus[e_Status.DropIRFlag]) + mMotionUtil.generateSensorInfoString(mSensorInfo));
-        }
     }
 
     // for goFromAToBSubmap to detect which map the robot is in
@@ -1990,7 +1975,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
                 status = mSafetyManager.checkRelMoveToSafety(mSensorInfo); // Check locomotion safety including drop, bumping and protection
                 setBaseTurningCoeffBridge(); // RobotAvoidanceManager
-                checkDropIRFalseAlarm(status); // To check if the Drop IR sensor triggered is false alarm.
                 Log.i(TAG, String.format("Loco. Status(Status, index) = (%d, %d)", SensorStatus[e_Status.BaseStatus], SensorStatus[e_Status.BaseStatus] >> 5)); // The 5th~7th bits indicate the index of the buffer in MCU
             } catch (InterruptedException e) {
                 e.printStackTrace();

@@ -42,7 +42,6 @@ public class SafetyManager {
         result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.REL_MOVE_TO);
         if (result < e_rtn.Initial) return result;
 
-        Log.i(TAG, String.format("checkRelMoveToSafety : BaseStatus = %d ; return = %d", mSensorInfo.SensorStatus[e_Status.BaseStatus], result));
         return result;  // Since the default value of the "result" is "e_rtn.Pass" in
     }
 

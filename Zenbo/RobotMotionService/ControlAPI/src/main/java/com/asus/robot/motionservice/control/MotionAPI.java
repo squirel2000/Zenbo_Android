@@ -832,7 +832,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public boolean checkPathExistenceBridge(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
         int result = checkPathExistence(iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB);
 
-        return result == e_rtn.Pass;
+        return (result == e_rtn.Pass);
     }
 
     /**

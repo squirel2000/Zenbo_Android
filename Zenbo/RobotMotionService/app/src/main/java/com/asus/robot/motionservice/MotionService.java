@@ -2241,6 +2241,25 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             /**
+             * Move from current position (xA, yA, thetaA) to a target (xB, yB, thetaB) based on the path-finding algorithm.
+             * @param SessionA the floor where start pose is
+             * @param SubmapA the room where start pose is
+             * @param ixA     current location of the robot in x-axis direction (m)
+             * @param iyA     current location of the robot in y-axis direction (m)
+             * @param ithetaA current heading direction of the robot (radian)
+             * @param SessionB the floor where target pose is
+             * @param SubmapB the room where target pose is
+             * @param ixB     target position of the robot in x-axis direction (m)
+             * @param iyB     target position of the robot in y-axis direction (m)
+             * @param ithetaB target heading direction of the robot (radian)
+             * @return path exist return true, else return false
+             */
+            @Override
+            public boolean checkPathExistence(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
+                return mMotionAPI.checkPathExistenceBridge(SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB);
+            }
+
+            /**
              * Set the tempo of the specific action
              * @param tempo if tempo smaller than 1, Zenbo will do specific action fast.
              * @return >0 Pass; <0 Fail

@@ -1343,6 +1343,12 @@ public class MotionService extends Service implements SensorEventListener {
                
                 }
                 
+                if (ACFlag == true)
+                {
+                    Log.i(TAG, String.format("Return e_rtn.FailBatteryPluggedAC -- ctrlBaseVel(float vx, float wz, float time) ACFlag: %b", ACFlag));
+                    return e_rtn.FailBatteryPluggedAC;
+                }
+                
                 int returnValue = mMotionAPI.ctrlBaseVelBridge(vx, wz, time);
                 dbLockBaseWheel();
                 // Log.i(TAG, "After dbLockBaseWheel() -- ctrlBaseVel(float vx, float wz, float time)");                                
@@ -1637,6 +1643,12 @@ public class MotionService extends Service implements SensorEventListener {
                
                 }
                 
+                if (ACFlag == true)
+                {
+                    Log.i(TAG, String.format("Return e_rtn.FailBatteryPluggedAC -- ctrlBaseVelWithoutAvoidance(float vx, float wz, float time) ACFlag: %b", ACFlag));
+                    return e_rtn.FailBatteryPluggedAC;
+                }
+ 
                 int returnValue = mMotionAPI.ctrlBaseVelBridge(vx, wz, time, e_AvoidMode.ByPass);
                 dbLockBaseWheel();
                 // Log.i(TAG, "After dbLockBaseWheel() -- ctrlBaseVelWithoutAvoidance(float vx, float wz, float time)");                                

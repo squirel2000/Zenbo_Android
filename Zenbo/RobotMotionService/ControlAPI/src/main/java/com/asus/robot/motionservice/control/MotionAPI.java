@@ -864,6 +864,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         }
         Log.i(TAG, String.format("checkPathExistence: receive map info from Sampling takes: %d(ms)", count * 10));
         if (count >= timeout_map) return e_rtn.NoSLAMMap;
+        mAstarPathPlanning.initMap();
 
         return mAstarPathPlanning.calculatePathFromAToB();
     }

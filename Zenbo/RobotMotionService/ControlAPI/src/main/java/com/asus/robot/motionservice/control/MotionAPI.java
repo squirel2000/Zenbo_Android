@@ -14,7 +14,6 @@ import android.Manifest;
 import android.view.ViewDebug;
 
 import com.asus.android.robot.RobotControlManager;
-import com.asus.control.R;
 import com.asus.robot.motionservice.control.Class.Path2D;
 import com.asus.robot.motionservice.control.Class.Pose2D;
 import com.asus.robot.motionservice.control.Class.RobotSpec;
@@ -145,7 +144,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private static short gAvoidanceMode = e_AvoidMode.Normal;    // Only for relMoveTo, goFromAToB
     private final static float gridWidth = 0.05f;                // The width of each grid in the SLAM map (50 mm)
     private final static int time_Sleep = 100;                // Thread.sleep(time_sleep) = 100 msec
-    //    private final static int timeout_BaseCtrl = 600;    // cycles  = 200*100 msec = 20 sec
+    private final static int timeout_map = 40;    // receive map uri from sampling service 40 * 10 = 400(ms)
     private final static int timeout_NeckCtrl = 400;
     private final static int MCU_unit_M = 1000, MCU_unit_Deg = 10, MCU_unit_msec = 1000;
     private static boolean docking_StatusBusy = true;
@@ -696,26 +695,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return >0 Pass; <0 FailsendCommand
      */
     private int goFromAToBSubmap(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB, boolean execute) throws RemoteException {
-        Pose2D PoseA = new Pose2D(ixA, iyA, ithetaA);   // (m, m, rad)
-        Pose2D PoseB = new Pose2D(ixB, iyB, ithetaB);
-        mAstarPathPlanning.setAstarPathPlanning(new SessionID(iSessionA), new SubmapID(iSubmapA), PoseA, new SessionID(iSessionB), new SubmapID(iSubmapB), PoseB);
-        int result = e_rtn.Initial;
         LogOdometryOn = true;
         // RobotAvoidanceManager, enable vision-based obstacle detection
         cvRequest = true;
-        // make sure the uri list is not empty
-        int count = 1;
-        while (!mAstarPathPlanning.receiveUriFromSampling()) {
-            try {
-                Thread.sleep(20);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-            count++;
-        }
-        Log.i(TAG, String.format("goFromAToBSubmap: receive map info from Sampling takes: %d(ms)", count * 10));
+        int result = checkPathExistence(iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB);
 
-        result = mAstarPathPlanning.calculatePathFromAToB();
         if (result > e_rtn.Initial) {
             List<Path2D> RelSegPath = mAstarPathPlanning.getRelSegPath();
             // insert initial point
@@ -749,7 +733,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     float[] mInterPose = {RelSegPath.get(index).x, RelSegPath.get(index).y, RelSegPath.get(index).theta};
                     short AvoidMode = (short) Math.round(RelSegPath.get(index).Mode);      // Note that currently the mode is set as gAvoidMode. However, in the future the value should be calculated by getAstarPath.
                     if (gAvoidanceMode == e_AvoidMode.ByPass) AvoidMode = e_AvoidMode.ByPass;
-
                     if (sendCommand(relMoveTo(Volume, (short) index, mInterPose, AvoidMode)) > 0) {
                         Log.i(TAG, String.format("RelSegPath index: %d", index));
                         result = checkLocomotionBuffer();
@@ -844,6 +827,45 @@ public class MotionAPI extends Thread implements SensorEventListener {
             result = relMoveToBridge(relX, relY, relTheta, AvoidMode);
         }
         return result;
+    }
+
+    public boolean checkPathExistenceBridge(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
+        int result = checkPathExistence(iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB);
+
+        return result == e_rtn.Pass;
+    }
+
+    /**
+     * Move from current position (xA, yA, thetaA) to a target (xB, yB, thetaB) based on the path-finding algorithm.
+     * @param iSessionA the floor where start pose is
+     * @param iSubmapA the room where start pose is
+     * @param ixA     current location of the robot in x-axis direction (m)
+     * @param iyA     current location of the robot in y-axis direction (m)
+     * @param ithetaA current heading direction of the robot (radian)
+     * @param iSessionB the floor where target pose is
+     * @param iSubmapB the room where target pose is
+     * @param ixB     target position of the robot in x-axis direction (m)
+     * @param iyB     target position of the robot in y-axis direction (m)
+     * @param ithetaB target heading direction of the robot (radian)
+     * @return
+     */
+    private int checkPathExistence(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB) {
+        Pose2D PoseA = new Pose2D(ixA, iyA, ithetaA);   // (m, m, rad)
+        Pose2D PoseB = new Pose2D(ixB, iyB, ithetaB);
+        mAstarPathPlanning.setAstarPathPlanning(new SessionID(iSessionA), new SubmapID(iSubmapA), PoseA, new SessionID(iSessionB), new SubmapID(iSubmapB), PoseB);
+        int count = 1;
+        while (!mAstarPathPlanning.receiveUriFromSampling() && count <= timeout_map) {
+            try {
+                Thread.sleep(10);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+            count++;
+        }
+        Log.i(TAG, String.format("checkPathExistence: receive map info from Sampling takes: %d(ms)", count * 10));
+        if (count >= timeout_map) return e_rtn.NoSLAMMap;
+
+        return mAstarPathPlanning.calculatePathFromAToB();
     }
 
 

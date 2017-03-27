@@ -169,7 +169,7 @@ void MotionPathPlan::shiftAwayFromObstacle(vector < vector<int> > &Route, int di
 * Route: path after shiftAwayFromObstacle
 */
 void MotionPathPlan::getShortcut(vector < vector<int> > &Route){
-	if (Route[0].size() == 0) LOGI("Do A* first!");
+	if (Route[X_index].size() == 0) LOGI("Do A* first!");
 	else{
 		shiftAwayFromObstacle(Route, 5);
 		int nextTwo = 2, current = 0, redundant = 0, x1 = 0, y1 = 0, x2 = 0, y2 = 0, size = 0;

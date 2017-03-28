@@ -153,7 +153,24 @@ interface MotionInterface {
       */
      int absMoveToWithoutAvoidance(in float absX, in float absY, in float absTheta, in float Time);
 
-
      int initFollowUser();
+ 
+     /**
+      * Move from current position (xA, yA, thetaA) to a target (xB, yB, thetaB) based on the path-finding algorithm.
+      * @param SessionA the floor where start pose is
+      * @param SubmapA the room where start pose is
+      * @param ixA     current location of the robot in x-axis direction (m)
+      * @param iyA     current location of the robot in y-axis direction (m)
+      * @param ithetaA current heading direction of the robot (radian)
+      * @param SessionB the floor where target pose is
+      * @param SubmapB the room where target pose is
+      * @param ixB     target position of the robot in x-axis direction (m)
+      * @param iyB     target position of the robot in y-axis direction (m)
+      * @param ithetaB target heading direction of the robot (radian)
+      * @return path exist return true, else return false
+      */   
+       
+     boolean checkPathExistence(in int SessionA, in int SubmapA, in float ixA, in float iyA, in float ithetaA, in int SessionB, in int SubmapB, in float ixB, in float iyB, in float ithetaB);     
+
  }
 

@@ -93,6 +93,10 @@ public class AstarPathPlanning {
         this.target = target;
     }
 
+    /**
+     * set uri from sampling service in array list
+     * @param uri
+     */
     public void setUriList(ArrayList<Uri> uri) {
         UriList = uri;
         for (int i = 0; i < UriList.size(); i++) {
@@ -100,11 +104,18 @@ public class AstarPathPlanning {
         }
     }
 
+    /**
+     * release uri list
+     */
     public void release() {
 //        UriList.clear();
         Log.i(TAG, String.format("Clean the map info!"));
     }
 
+    /**
+     * check uri list is empty or not
+     * @return if yes return false, else return true
+     */
     public boolean receiveUriFromSampling() {
         boolean uri_flag = false;
         if (!UriList.isEmpty()) uri_flag = true;
@@ -112,7 +123,10 @@ public class AstarPathPlanning {
         return uri_flag;
     }
 
-
+    /**
+     * return RelSegPath
+     * @return path2D in list
+     */
     public List<Path2D> getRelSegPath() {
 
         for (int i = 0; i < RelSegPath.size(); i++)
@@ -121,7 +135,10 @@ public class AstarPathPlanning {
         return this.RelSegPath;
     }
 
-
+    /**
+     * calculate the path from start pose to target pose
+     * @return
+     */
     public int calculatePathFromAToB() {
         int result = e_rtn.Initial;
         RelSegPath.clear();
@@ -352,6 +369,14 @@ public class AstarPathPlanning {
         return (float) (AngleOfDoor1 - (AngleOfDoor2 - Math.PI)); //
     }
 
+    /**
+     * execute A* path planning
+     * @param mStart
+     * @param mTarget
+     * @param mSubmap
+     * @param mSession
+     * @return
+     */
     private int executeAstarAlgorithm(Pose2D mStart, Pose2D mTarget, SubmapID mSubmap, SessionID mSession) {
         // For the A* path-finding, the basic unit used in algorithm is (grid, grid) instead of (mm, mm)
         int result = e_rtn.Initial;
@@ -381,7 +406,6 @@ public class AstarPathPlanning {
         return result;
     }
 
-
     /**
      * transfer uri to bitmap
      *
@@ -390,7 +414,6 @@ public class AstarPathPlanning {
      * @param mSubmapID  map submapID
      * @return
      */
-
     private Bitmap UriToBitmap(ArrayList<Uri> UriList, SessionID mSessionID, SubmapID mSubmapID) {
         Log.i(TAG, String.format("UriToBitmap start!"));
         RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
@@ -431,7 +454,6 @@ public class AstarPathPlanning {
      * @param mBitmap
      * @return
      */
-
     private int[][] BitmapToArray(Bitmap mBitmap) {
         Log.i(TAG, String.format("BitmapToArray start!"));
         int width = mBitmap.getWidth();
@@ -512,6 +534,7 @@ public class AstarPathPlanning {
         return mBitmap;
     }
 
+    // test for reduce consuming time
     public void initMap(){
         Log.i(TAG,String.format("initMap start!"));
         if(MapList.isEmpty()) {
@@ -534,6 +557,7 @@ public class AstarPathPlanning {
         } else {
             index = mSubmapID.ID;
         }
+        mRobotMap.release();
 
         return map.get(index);
     }

@@ -1,6 +1,10 @@
 package com.asus.robot.motionservice.control;
 
-
+import android.content.Context;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.os.RemoteException;
 import android.util.Log;
 
@@ -17,6 +21,17 @@ import java.nio.ByteBuffer;
 
 public class SendCommand {
     private final String TAG = this.getClass().getSimpleName();
+
+    // for sendBroadcast(intent);
+    private Context context;
+
+    public Context getContext() {
+        return this.context;
+    }
+
+    public void setContext(Context context) {
+        this.context = context;
+    }
 
     MotionUtil mMotionUtil = new MotionUtil();
     public RobotControlManager sendCommandRobotControlManager;
@@ -96,7 +111,7 @@ public class SendCommand {
      * @return e_rtn
      */
     public int sendCommand(String CmdPacket) {
-        int count = 0, result = e_rtn.Initial;
+        int count = 0, result;
         String LengthByte = mMotionUtil.bytesToHex((ByteBuffer.allocate(4).putInt(CmdPacket.length() / 2).array())).substring(6, 8);    // Only take the last two byte, that is, 0xFFFFFFFF -> 0xFF
         String textCommandPacket = LengthByte + CmdPacket;
         String sendCommandPacket = "aa55" + textCommandPacket + mMotionUtil.bytesToHex(mMotionUtil.CheckSum(textCommandPacket)).substring(6, 8);

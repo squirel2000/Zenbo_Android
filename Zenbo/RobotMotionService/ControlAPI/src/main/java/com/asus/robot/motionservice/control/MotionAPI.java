@@ -97,13 +97,14 @@ public class MotionAPI extends Thread implements SensorEventListener {
         this.mSpecificAction.setContext(context);
         // this.mParameterXML.setContext(context);
         this.mAstarPathPlanning.setContext(context);
+        this.mSendCommand.setContext(context);
     }
 
     public Object syncObject = new Object();
 
     SensorInfo mSensorInfo = new SensorInfo();
     SafetyManager mSafetyManager = new SafetyManager();
-    SendCommand mSendCommand = new SendCommand();
+    public SendCommand mSendCommand = new SendCommand();
     SpecificAction mSpecificAction = new SpecificAction();
     TrajectoryPlanning mTrajectoryPlanning = new TrajectoryPlanning();
     // ParameterXML mParameterXML = new ParameterXML();

@@ -2322,10 +2322,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
 
-    public void setRobotControlManager(RobotControlManager robotControlManager) {
-        motionAPIRobotControlManager = robotControlManager;
-    }
-
     public void setSensorManager(SensorManager mSensorManager) {
         motionAPISensorManager = mSensorManager;
     }

@@ -71,7 +71,6 @@ public class MotionService extends Service implements SensorEventListener {
     private static final String MOTION_CONTENT_URI = "content://com.asus.robot.motionservice/motionbasewheelstatus";
     private static Context applicationContext;
     MotionAPI mMotionAPI = new MotionAPI();
-    SendCommand mSendCommand = new SendCommand();
     final RemoteCallbackList<ICallBack> mServerCallBacks = new RemoteCallbackList<ICallBack>();
     public RobotControlManager robotControlManager;
     public SensorManager mSensorManager;
@@ -2329,7 +2328,6 @@ public class MotionService extends Service implements SensorEventListener {
             mMotionAPI.setContext(this);
             mMotionAPI.setRobotControlManager(robotControlManager);
             mMotionAPI.mSendCommand.setRobotControlManager(robotControlManager);
-            //mSendCommand.setRobotControlManager(robotControlManager);
             mMotionAPI.setSensorManager(mSensorManager);
             applicationContext = this.getApplicationContext();
             getContentResolver().registerContentObserver(motionUri, true, motionContentObserver);

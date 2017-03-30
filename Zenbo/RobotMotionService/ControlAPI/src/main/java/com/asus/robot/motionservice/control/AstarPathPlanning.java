@@ -1,15 +1,11 @@
 package com.asus.robot.motionservice.control;
 
-import android.content.ContentResolver;
 import android.content.Context;
-import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.net.Uri;
-import android.os.Environment;
 import android.os.ParcelFileDescriptor;
-import android.provider.MediaStore;
 import android.util.Log;
 
 import com.asus.robot.motionservice.control.Class.Path2D;
@@ -23,14 +19,10 @@ import com.asus.robotmap.PathSection;
 import com.asus.robotmap.RobotMap;
 import com.asus.transformation.Motion2DPose;
 
-import java.io.File;
 import java.io.FileDescriptor;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.math.BigDecimal;
-import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -106,7 +98,7 @@ public class AstarPathPlanning {
         }
     }
 
-    public void cleanUriList() {
+    public void release() {
         UriList.clear();
         Log.i(TAG, String.format("Clean the map info!"));
     }
@@ -179,7 +171,6 @@ public class AstarPathPlanning {
                     mRobotMap.release();
                 }
             }
-
         }
 
         return result;
@@ -210,6 +201,7 @@ public class AstarPathPlanning {
     /**
      * Check the orientation of two adjacent doors by applying the A* path planning algorithm, and rotate the door with 180 deg if necessary.
      * Since both doors in different sections are defined as heading toward the same direction, so only one door should be rotated with 180 deg.
+     *
      * @param mArrSection
      */
     private void getCorrectedDoorOrientation(List<Section> mArrSection) {
@@ -280,7 +272,7 @@ public class AstarPathPlanning {
                 subTargetPosInner.shiftDoor(mSection.get(index).target, -AwayDoorDistance, 1);
                 subTargetPosOuter.shiftDoor(mSection.get(index).target, AwayDoorDistance, 1);
                 result = executeAstarAlgorithm(subStartPosInner, subTargetPosInner, mSection.get(index).submap, mSection.get(index).session);
-                
+
                 // check if there is a route. If yes, continue; if not, terminate the for-loop process.
                 if (result > e_rtn.Initial) {  // Check if the shortest paths are found
                     Pose2D relPose = Pose2D.sub(subTargetPosOuter, subStartPosInner);
@@ -296,7 +288,7 @@ public class AstarPathPlanning {
 
                 // For simply determining if the via point is blocked at the last section or not, this else-if case is added. (Requested by Eric.)
                 if (result <= e_rtn.Initial) {
-                if (result == e_rtn.NoRoute) result = e_rtn.NoRouteB;
+                    if (result == e_rtn.NoRoute) result = e_rtn.NoRouteB;
                     break;
                 }
             }
@@ -325,6 +317,7 @@ public class AstarPathPlanning {
 
     /**
      * Rotate a vector (OldPath.x, OldPath.y) from one coordinate with orientation OldPath.theta to another coordinate with orientation BasePath.theta
+     *
      * @param OldPath
      * @param BasePose
      * @return
@@ -363,8 +356,9 @@ public class AstarPathPlanning {
         LocalSegPath.clear();
         int StartXPixel = mMotionUtil.FloatDiv(mStart.x, gridWidth, FactorM2CM), StartYPixel = mMotionUtil.FloatDiv(mStart.y, gridWidth, FactorM2CM);
         int TargetXPixel = mMotionUtil.FloatDiv(mTarget.x, gridWidth, FactorM2CM), TargetYPixel = mMotionUtil.FloatDiv(mTarget.y, gridWidth, FactorM2CM);
-        int[] Start = new int[]{StartXPixel, StartYPixel};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
-        int[] Target = new int[]{TargetXPixel, TargetYPixel};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
+        int[] Start = new int[]{StartXPixel, StartYPixel, 0};     // int Start[] = {(int) xA, (int) yA, (int) thetaA}; //
+        int[] Target = new int[]{TargetXPixel, TargetYPixel, 0};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
+
         Log.i(TAG, String.format("getAstarPath From (%d, %d, %.3f deg) to (%d, %d, %.3f deg)", Start[0], Start[1], Math.toDegrees(mStart.theta), Target[0], Target[1], Math.toDegrees(mTarget.theta)));
 
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
@@ -385,6 +379,7 @@ public class AstarPathPlanning {
         return result;
     }
 
+
     /**
      * transfer uri to bitmap
      *
@@ -395,6 +390,7 @@ public class AstarPathPlanning {
      */
 
     private Bitmap UriToBitmap(ArrayList<Uri> UriList, SessionID mSessionID, SubmapID mSubmapID) {
+        Log.i(TAG, String.format("UriToBitmap start!"));
         RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
         mRobotMap.loadMapCreatedBySLAMService();
         // calculate the start map index in specific sessionID
@@ -406,9 +402,7 @@ public class AstarPathPlanning {
         } else {
             index = mSubmapID.ID;
         }
-        Log.i(TAG, String.format("UriToBitmap"));
         Uri uri = UriList.get(index);
-        Log.i(TAG, String.format("Uri: %s", uri));
         ParcelFileDescriptor mFileDescriptor = null;
         try {
             mFileDescriptor = context.getContentResolver().openFileDescriptor(uri, "r");
@@ -424,6 +418,7 @@ public class AstarPathPlanning {
             e.printStackTrace();
         }
         mRobotMap.release();
+        Log.i(TAG, String.format("UriToBitmap end!"));
 
         return mBitmap;
     }
@@ -436,6 +431,7 @@ public class AstarPathPlanning {
      */
 
     private int[][] BitmapToArray(Bitmap mBitmap) {
+        Log.i(TAG, String.format("BitmapToArray start!"));
         int width = mBitmap.getWidth();
         int height = mBitmap.getHeight();
         int[] pixels = new int[width * height];
@@ -446,16 +442,15 @@ public class AstarPathPlanning {
         for (int row = height - 1; row >= 0; row--) {
             for (int col = 0; col < width; col++) {
                 String color = Integer.toHexString(pixels[pixelsIndex]);
-                if (color.equals("ffffffff")) {
-                    // white
-                    table[col][row] = 0;
-                } else {
+                if (!color.equals("ffffffff")) {
                     // grey or black
                     table[col][row] = 1;
                 }
+//                if(mBitmap.getPixel(col, height - 1 - row) != Color.WHITE) table[col][row] = 1;
                 pixelsIndex++;
             }
         }
+        Log.i(TAG, String.format("BitmapToArray end!"));
 
         return table;
     }

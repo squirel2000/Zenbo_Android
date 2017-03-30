@@ -1344,6 +1344,12 @@ public class MotionService extends Service implements SensorEventListener {
                
                 }
                 
+                if (ACFlag == true)
+                {
+                    Log.i(TAG, String.format("Return e_rtn.FailBatteryPluggedAC -- ctrlBaseVel(float vx, float wz, float time) ACFlag: %b", ACFlag));
+                    return e_rtn.FailBatteryPluggedAC;
+                }
+                
                 int returnValue = mMotionAPI.ctrlBaseVelBridge(vx, wz, time);
                 dbLockBaseWheel();
                 // Log.i(TAG, "After dbLockBaseWheel() -- ctrlBaseVel(float vx, float wz, float time)");                                
@@ -1638,6 +1644,12 @@ public class MotionService extends Service implements SensorEventListener {
                
                 }
                 
+                if (ACFlag == true)
+                {
+                    Log.i(TAG, String.format("Return e_rtn.FailBatteryPluggedAC -- ctrlBaseVelWithoutAvoidance(float vx, float wz, float time) ACFlag: %b", ACFlag));
+                    return e_rtn.FailBatteryPluggedAC;
+                }
+ 
                 int returnValue = mMotionAPI.ctrlBaseVelBridge(vx, wz, time, e_AvoidMode.ByPass);
                 dbLockBaseWheel();
                 // Log.i(TAG, "After dbLockBaseWheel() -- ctrlBaseVelWithoutAvoidance(float vx, float wz, float time)");                                
@@ -1774,6 +1786,35 @@ public class MotionService extends Service implements SensorEventListener {
                 return returnValue;
               
             }
+
+            /**
+             * Move from current position (xA, yA, thetaA) to a target (xB, yB, thetaB) based on the path-finding algorithm.
+             * @param SessionA the floor where start pose is
+             * @param SubmapA the room where start pose is
+             * @param ixA     current location of the robot in x-axis direction (m)
+             * @param iyA     current location of the robot in y-axis direction (m)
+             * @param ithetaA current heading direction of the robot (radian)
+             * @param SessionB the floor where target pose is
+             * @param SubmapB the room where target pose is
+             * @param ixB     target position of the robot in x-axis direction (m)
+             * @param iyB     target position of the robot in y-axis direction (m)
+             * @param ithetaB target heading direction of the robot (radian)
+             * @return path exist return true, else return false
+             */
+            @Override
+            public boolean checkPathExistence(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
+
+                Log.i(TAG, String.format("Start -- checkPathExistence(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB)"));
+                Log.i(TAG, String.format("Start -- SessionA: %d SubmapA: %d ixA: %3.5f iyA: %3.5f ithetaA: %3.5f SessionB: %d SubmapB: %d ixB: %3.5f iyB: %3.5f ithetaB: %3.5f ACFlag: %b", SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB, ACFlag));
+                requestMapPermission();
+                boolean returnValue = mMotionAPI.checkPathExistenceBridge(SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB);
+
+                Log.i(TAG, String.format("End -- checkPathExistence(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB)"));
+                Log.i(TAG, String.format("End -- SessionA: %d SubmapA: %d ixA: %3.5f iyA: %3.5f ithetaA: %3.5f SessionB: %d SubmapB: %d ixB: %3.5f iyB: %3.5f ithetaB: %3.5f returnValue: %b ACFlag: %b", SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB, returnValue, ACFlag));
+
+                return returnValue;
+            }
+
         };
     }
 
@@ -2227,6 +2268,26 @@ public class MotionService extends Service implements SensorEventListener {
             public boolean enableDataScienceService(boolean EnableSwitch) throws RemoteException {
                 DataScienceOn = EnableSwitch;
                 return DataScienceOn;
+            }
+
+            /**
+             * Move from current position (xA, yA, thetaA) to a target (xB, yB, thetaB) based on the path-finding algorithm.
+             * @param SessionA the floor where start pose is
+             * @param SubmapA the room where start pose is
+             * @param ixA     current location of the robot in x-axis direction (m)
+             * @param iyA     current location of the robot in y-axis direction (m)
+             * @param ithetaA current heading direction of the robot (radian)
+             * @param SessionB the floor where target pose is
+             * @param SubmapB the room where target pose is
+             * @param ixB     target position of the robot in x-axis direction (m)
+             * @param iyB     target position of the robot in y-axis direction (m)
+             * @param ithetaB target heading direction of the robot (radian)
+             * @return path exist return true, else return false
+             */
+            @Override
+            public boolean checkPathExistence(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
+                requestMapPermission();
+                return mMotionAPI.checkPathExistenceBridge(SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB);
             }
 
             /**
@@ -2728,7 +2789,7 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public void onVisualObstacleDetect(float[] floats, long timestamp) {
                 mMotionAPI.setObstacle(floats);
-                Log.i(TAG_CV, "onVisualObstacleDetect : " + Arrays.toString(floats));
+                // Log.i(TAG_CV, "onVisualObstacleDetect : " + Arrays.toString(floats));
             }
         });
         if (mRobotAvoidanceManager != null) {

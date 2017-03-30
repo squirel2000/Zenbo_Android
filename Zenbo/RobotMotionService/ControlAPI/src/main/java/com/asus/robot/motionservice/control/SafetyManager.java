@@ -6,6 +6,7 @@ import android.util.Log;
 import com.asus.robot.motionservice.control.Class.SensorInfo;
 import com.asus.robot.motionservice.control.Constant.e_Base;
 import com.asus.robot.motionservice.control.Constant.e_BumpingStatus;
+import com.asus.robot.motionservice.control.Constant.e_Neck;
 import com.asus.robot.motionservice.control.Constant.e_Sensor;
 import com.asus.robot.motionservice.control.Constant.e_Status;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
@@ -30,7 +31,7 @@ public class SafetyManager {
     public int checkRelMoveToSafety(SensorInfo mSensorInfo) {
 
         // Check the OTP, OLP or OCP protections
-        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag]);
+        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag], mSensorInfo);
         if (result < e_rtn.Initial) return result;
 
         // Check the Bumping detection
@@ -41,7 +42,6 @@ public class SafetyManager {
         result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.REL_MOVE_TO);
         if (result < e_rtn.Initial) return result;
 
-        Log.i(TAG, String.format("checkRelMoveToSafety : BaseStatus = %d ; return = %d", mSensorInfo.SensorStatus[e_Status.BaseStatus], result));
         return result;  // Since the default value of the "result" is "e_rtn.Pass" in
     }
 
@@ -56,7 +56,7 @@ public class SafetyManager {
     public int checkDockingHomeSafety(SensorInfo mSensorInfo) {
 
         // Check the OTP, OLP or OCP protections
-        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag]);
+        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag], mSensorInfo);
         if (result < e_rtn.Initial) return result;
 
         // Check the Bumping detection
@@ -85,7 +85,7 @@ public class SafetyManager {
     public int checkRemoteControlSafety(SensorInfo mSensorInfo) {
 
         // Check the OTP, OLP or OCP protections
-        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag]);
+        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag], mSensorInfo);
         if (result < e_rtn.Initial) return result;
 
         // Check the Bumping detection
@@ -114,7 +114,7 @@ public class SafetyManager {
     public int checkFollowUserSafety(SensorInfo mSensorInfo) {
 
         // Check the OTP, OLP or OCP protections
-        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag]);
+        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag], mSensorInfo);
         if (result < e_rtn.Initial) return result;
 
         // Check the Bumping detection
@@ -163,18 +163,23 @@ public class SafetyManager {
      *
      * @param TempStatus = mSensorInfo.SensorStatus[e_Status.TempFlag]
      */
-    public int checkProtection(int TempStatus, int CurrentStatus) { // TempStatus = mSensorInfo.SensorStatus[e_Status.TempFlag];
+    public int checkProtection(int TempStatus, int CurrentStatus, SensorInfo mSensorInfo) { // TempStatus = mSensorInfo.SensorStatus[e_Status.TempFlag];
 
-        if (TempStatus > 0)                     // OverTemp is the most important
+        if (TempStatus > 0)                // OverTemp is the most important
             return e_rtn.OT_Neck_Yaw - (TempStatus - 1);      // e_rtn.OT_Neck_Yaw is negative
-        else {
-            if (CurrentStatus == 0)
-                return e_rtn.Pass;
+        else if (CurrentStatus > 0) {
             if (CurrentStatus > 0x0F)           // OverLoad
                 return e_rtn.OL_Neck_Yaw - ((CurrentStatus >>> 4) - 1);    // The higher four bits (0xF0) are indicated as over load.
             else // ( CurrentStatus>0 )         // OverCurrent
                 return e_rtn.OC_Neck_Yaw - (CurrentStatus - 1);          // The lower four bits (0x0F) are indicated as over current
-        }
+        } else if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Error) > 0)        // 0x02
+            return (e_rtn.OL_Neck_Yaw - (0x0C - 1));  // In case, the controller error in MCU is too large and saturated over 1 sec (Short-term solution 2017/03/21 by TingYing)
+        else if ((mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.YawFWError) > 0)
+            return e_rtn.OL_Neck_Yaw;
+        else if ((mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.PitchFWError) > 0)
+            return e_rtn.OL_Neck_Pitch;
+        else // (TempStatus <= 0 && CurrentStatus <= 0 && No error bit)
+            return e_rtn.Pass;
     }
 
 

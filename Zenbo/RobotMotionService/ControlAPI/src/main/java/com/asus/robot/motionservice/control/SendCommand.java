@@ -22,17 +22,6 @@ import java.nio.ByteBuffer;
 public class SendCommand {
     private final String TAG = this.getClass().getSimpleName();
 
-    // for sendBroadcast(intent);
-    private Context context;
-
-    public Context getContext() {
-        return this.context;
-    }
-
-    public void setContext(Context context) {
-        this.context = context;
-    }
-
     MotionUtil mMotionUtil = new MotionUtil();
     public RobotControlManager sendCommandRobotControlManager;
 

@@ -85,7 +85,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         this.mSpecificAction.setContext(context);
         // this.mParameterXML.setContext(context);
         this.mAstarPathPlanning.setContext(context);
-        this.mSendCommand.setContext(context);
     }
 
     public Object syncObject = new Object();

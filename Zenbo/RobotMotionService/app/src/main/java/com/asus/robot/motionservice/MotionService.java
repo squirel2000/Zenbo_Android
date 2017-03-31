@@ -2388,6 +2388,7 @@ public class MotionService extends Service implements SensorEventListener {
             mMotionAPI.setContext(this);
             mMotionAPI.setRobotControlManager(robotControlManager);
             mMotionAPI.setSensorManager(mSensorManager);
+            mMotionAPI.mRobotSensorManager.setSensorManager(mSensorManager);
             applicationContext = this.getApplicationContext();
             getContentResolver().registerContentObserver(motionUri, true, motionContentObserver);
             Log.i(TAG, "--onCreate().RegisterFeedbackPacketCB-->");

@@ -91,6 +91,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     SensorInfo mSensorInfo = new SensorInfo();
     SafetyManager mSafetyManager = new SafetyManager();
+    public RobotSensorManager mRobotSensorManager = new RobotSensorManager();
     SpecificAction mSpecificAction = new SpecificAction();
     TrajectoryPlanning mTrajectoryPlanning = new TrajectoryPlanning();
     // ParameterXML mParameterXML = new ParameterXML();

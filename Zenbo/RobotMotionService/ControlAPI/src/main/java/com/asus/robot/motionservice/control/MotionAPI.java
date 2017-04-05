@@ -201,12 +201,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
         clearProtection(true, true);
         switch (motorNo) {
             case e_MotorNo.ReleaseNeck:
-                result = sendCommand(cmdBytesToHex(e_CmdID.Vendor, new short[]{9 << 8 | 2}));    // Release neck joints : 0x25, 2, 9 (Byte)
+                result = sendCommand(mMotionUtil.cmdBytesToHex(e_CmdID.Vendor, new short[]{9 << 8 | 2}));    // Release neck joints : 0x25, 2, 9 (Byte)
                 mRobotStatus.setNeckJointSPD(new float[]{0, 0});
                 break;
             case e_MotorNo.ReleaseBase:
                 vx = wz = 0;
-                result = sendCommand(cmdBytesToHex(e_CmdID.Vendor, new short[]{9 << 8 | 1}));    // Release base joints : 0x25, 1, 9
+                result = sendCommand(mMotionUtil.cmdBytesToHex(e_CmdID.Vendor, new short[]{9 << 8 | 1}));    // Release base joints : 0x25, 1, 9
                 mRobotStatus.setBaseJointSPD(new float[]{0, 0});
                 break;
             case e_MotorNo.All:     // For simplicity, switch the order of AllNeck and AllWheel, and take off the "break;". By doing this way, AllNeck case will be executed.
@@ -214,7 +214,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 result = setTaskSpaceVel(0, 0, stopTime, e_AvoidMode.Normal);        // mRobotStatus.setBaseJointSPD(new float[] {0, 0});
                 baseStopFlag = true;
             case e_MotorNo.AllNeck:
-                result = sendCommand(cmdBytesToHex(e_CmdID.NeckVelCtrl, new short[]{0, 0, (short) (stopTime * MCU_unit_msec), (short) (stopTime * MCU_unit_msec)}));
+                result = sendCommand(mMotionUtil.cmdBytesToHex(e_CmdID.NeckVelCtrl, new short[]{0, 0, (short) (stopTime * MCU_unit_msec), (short) (stopTime * MCU_unit_msec)}));
                 VelYaw = VelPitch = 0;
                 stopFlag = 1;
                 try {   // Update the current position for the neck joints
@@ -409,7 +409,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         // CMD_Yaw_Velocity, CMD_Pitch_Velocity, CMD_Yaw_Time and CMD_Pitch_Time (0.1 deg/sec , msec)
         short[] CmdData = {(short) (Math.toDegrees(VelYaw) * MCU_unit_Deg), (short) (Math.toDegrees(VelPitch) * MCU_unit_Deg), (short) (mYawTime * MCU_unit_msec), (short) (mPitchTime * MCU_unit_msec)};
         Log.i(TAG, String.format("ctrlNeckVel (VelYaw, VelPitch, YawTime, PitchTime) = %d, %d, %d, %d (0.1deg/sec, msec)", CmdData[0], CmdData[1], CmdData[2], CmdData[3]));
-        return cmdBytesToHex(e_CmdID.NeckVelCtrl, CmdData);
+        return mMotionUtil.cmdBytesToHex(e_CmdID.NeckVelCtrl, CmdData);
     }
 
 
@@ -441,23 +441,23 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         if (vx != 0 || wz != 0) baseStopFlag = false;
 
-//        do {
-        result = checkRemoteControlSafety(e_RemoteControl.CtrlBaseVel, vx, wz, accTime, AvoidMode);
-        Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f), baseStopFlag = %b, result = %d", vx, wz, baseStopFlag, result));
-        if (baseStopFlag == true || result < e_rtn.Initial) {
-            RemoteControlFrontSafety = true;
-            RemoteControlRearSafety = true;
-            setTaskSpaceVel_result = setTaskSpaceVel(0, 0, accTime, AvoidMode);
-//                break;
-        } else setTaskSpaceVel_result = setTaskSpaceVel(vx, wz, accTime, AvoidMode);
-        if (setTaskSpaceVel_result < e_rtn.Initial) result = setTaskSpaceVel_result;
-//            try {
-//                Thread.sleep(100);
-//            } catch (InterruptedException e) {
-//                e.printStackTrace();
-//            }
-//        }
-//        while (vx != 0 || wz != 0);
+        do {
+            result = checkRemoteControlSafety(e_RemoteControl.CtrlBaseVel, vx, wz, accTime, AvoidMode);
+            Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f), baseStopFlag = %b, result = %d", vx, wz, baseStopFlag, result));
+            if (baseStopFlag == true || result < e_rtn.Initial) {
+                RemoteControlFrontSafety = true;
+                RemoteControlRearSafety = true;
+                setTaskSpaceVel_result = setTaskSpaceVel(0, 0, accTime, AvoidMode);
+                break;
+            } else setTaskSpaceVel_result = setTaskSpaceVel(vx, wz, accTime, AvoidMode);
+            if (setTaskSpaceVel_result < e_rtn.Initial) result = setTaskSpaceVel_result;
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }
+        while (vx != 0 || wz != 0);
 
         Log.i(TAG, String.format("ctrlBaseVel final result = %d", result));
         return result;
@@ -480,7 +480,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         result = checkNeckStatus(result);
         Long startTimeStamp2 = System.currentTimeMillis();
 
-        if (result > 0) {
+        if (result > e_rtn.Initial) {
             JointAngle = new float[]{yawAngle, pitchAngle};
         } else {
             JointAngle = new float[]{SensorData[e_Sensor.NeckYawEnc], SensorData[e_Sensor.NeckPitchEnc]};
@@ -502,13 +502,13 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private String ctrlNeckJoint(float yawAngle, float yawTime, float pitchAngle, float pitchTime) {
 
         short targetPose[] = {(short) (Math.toDegrees(yawAngle) * MCU_unit_Deg), (short) (Math.toDegrees(pitchAngle) * MCU_unit_Deg), (short) (yawTime * MCU_unit_msec), (short) (pitchTime * MCU_unit_msec)};  // Convert to 0.1 deg and msec
-        String cmdHex = cmdBytesToHex(e_CmdID.NeckJointCtrl, targetPose);
+        String cmdHex = mMotionUtil.cmdBytesToHex(e_CmdID.NeckJointCtrl, targetPose);
         return (cmdHex);
     }
 
     private String ctrlNeckJoint(short[] targetPose) {
 
-        String cmdHex = cmdBytesToHex(e_CmdID.NeckJointCtrl, targetPose);
+        String cmdHex = mMotionUtil.cmdBytesToHex(e_CmdID.NeckJointCtrl, targetPose);
         return (cmdHex);
     }
 
@@ -533,8 +533,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
         if (result > e_rtn.Initial) {
             float[] targetPose = {relX, relY, relTheta};
 
-            if (sendCommand(MoveToSize(Volume)) > 0) {
-                if (sendCommand(relMoveTo(Volume, Index, targetPose, (short) AvoidMode)) > 0) {
+            if (sendCommand(MoveToSize(Volume)) > e_rtn.Initial) {
+                if (sendCommand(relMoveTo(Volume, Index, targetPose, (short) AvoidMode)) > e_rtn.Initial) {
 
                     result = checkLocomotionStatus();
                     if ((result <= e_rtn.OT_Neck_Yaw && result >= e_rtn.OL_All) || (result == e_rtn.FailDropIR_Lifted)) {      // If OCP, OLP or OTP is triggered, the process should be terminated and stopped
@@ -572,7 +572,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private String relMoveTo(short Volume, short Index, float[] target, short AvoidMode) {
         short targetPose[] = {Index, (short) (target[0] * MCU_unit_M), (short) (target[1] * MCU_unit_M), (short) (Math.toDegrees(target[2]) * MCU_unit_Deg), AvoidMode};
         Log.i(TAG, String.format("Send to MCU relMoveTo(Volume, Index, iRelX, iRelY, iRelTheta, Mode) = (%d, %d, %d, %d, %d, %d)", Volume, targetPose[0], targetPose[1], targetPose[2], targetPose[3], targetPose[4]));
-        return cmdBytesToHex(e_CmdID.BaseTaskData, targetPose);
+        return mMotionUtil.cmdBytesToHex(e_CmdID.BaseTaskData, targetPose);
     }
 
     public int relMoveToPolarBridge(float relRho, float relAlpha, float relBeta) {
@@ -605,7 +605,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public String MoveToSize(short mVolume) {
 
         short[] CmdData = {mVolume};
-        return (cmdBytesToHex(e_CmdID.BaseTaskSize, CmdData));
+        return (mMotionUtil.cmdBytesToHex(e_CmdID.BaseTaskSize, CmdData));
     }
 
     public int basePosCtrlBridge(float X, float Y, float Theta, float Time) throws RemoteException {
@@ -621,7 +621,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         clearProtection(false, true);
 
         short[] targetPose = new short[]{(short) (X * MCU_unit_M), (short) (Y * MCU_unit_M), (short) (Math.toDegrees(Theta) * MCU_unit_Deg), (short) (Time * MCU_unit_msec), (short) AvoidMode};
-        if (sendCommand(ctrlBasePosition(targetPose)) > 0) {
+        if (sendCommand(ctrlBasePosition(targetPose)) > e_rtn.Initial) {
             result = checkBasePosCtrlStatus();
 
             if (result < e_rtn.Initial) {
@@ -630,6 +630,8 @@ public class MotionAPI extends Thread implements SensorEventListener {
             } else if (SensorStatus[e_Status.ExceedVelBound] > 0) {
                 result = e_rtn.ExceedVelBound;
             }
+        } else {
+            result = e_rtn.FailSendCmdData;
         }
         Log.i(TAG, String.format("basePosCtrlBridge Odometry after action(%.3f, %.3f, %.3f) and result: %d", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta]), result));
 
@@ -639,7 +641,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private String ctrlBasePosition(short[] targetPose) {
         Log.i(TAG, String.format("Send to MCU ctrlBasePosition(X, Y, Theta, Time, Mode) = (%d, %d, %d, %d, %d)", targetPose[0], targetPose[1], targetPose[2], targetPose[3], targetPose[4]));
 
-        String cmdHex = cmdBytesToHex(e_CmdID.BasePosCtrl, targetPose);
+        String cmdHex = mMotionUtil.cmdBytesToHex(e_CmdID.BasePosCtrl, targetPose);
         return cmdHex;
     }
 
@@ -733,7 +735,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     float[] mInterPose = {RelSegPath.get(index).x, RelSegPath.get(index).y, RelSegPath.get(index).theta};
                     short AvoidMode = (short) Math.round(RelSegPath.get(index).Mode);      // Note that currently the mode is set as gAvoidMode. However, in the future the value should be calculated by getAstarPath.
                     if (gAvoidanceMode == e_AvoidMode.ByPass) AvoidMode = e_AvoidMode.ByPass;
-                    if (sendCommand(relMoveTo(Volume, (short) index, mInterPose, AvoidMode)) > 0) {
+                    if (sendCommand(relMoveTo(Volume, (short) index, mInterPose, AvoidMode)) > e_rtn.Initial) {
                         Log.i(TAG, String.format("RelSegPath index: %d", index));
                         result = checkLocomotionBuffer();
                         getRobotLocation(RelSegPath, index);
@@ -903,7 +905,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     pitchAngle = (short) ActionArray[index][pitchNum];
                     time = (short) ActionArray[index][timeNum];
                     targetPose = new short[]{(short) (yawAngle * 10), (short) (pitchAngle * 10), time, time};
-                    sendCommand(ctrlNeckJoint(targetPose));
+                    result = sendCommand(ctrlNeckJoint(targetPose));
                     Log.i(TAG, String.format("yawAngle = %d ,pitchAngle = %d, time = %d", ActionArray[index][yawNum], ActionArray[index][pitchNum], ActionArray[index][timeNum]));
                     try {
                         Thread.sleep(ActionArray[index][timeNum] + durationTime);
@@ -920,11 +922,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     if (index == 0) {
                         result = sendCommand(NeckTaskSize(Volume));
                     }
-                    if (result > 0 && stopFlag == 0) {
+                    if (result > e_rtn.Initial && stopFlag == 0) {
                         targetPose = new short[]{(short) (yawAngle * 10), (short) (pitchAngle * 10), time, time, (short) (index + 1)};
                         result = sendCommand(NeckJointSmooth(targetPose));
                         Log.i(TAG, String.format("yawAngle = %d ,pitchAngle = %d, time = %d", ActionArray[index][yawNum], ActionArray[index][pitchNum], ActionArray[index][timeNum]));
-                        if (result > 0) {
+                        if (result > e_rtn.Initial) {
 //                            bufferStatus = checkLocomotionBuffer(e_Status.NeckBufferFlag);
                         }
                         Log.i(TAG, String.format("bufferStatus = %d, index = %d", bufferStatus, index)); // return -8 means wait for MCU call, -1 means pass.
@@ -940,8 +942,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 }
             } else {
                 Volume = 1;
-                result = sendCommand(NeckTaskSize(Volume));
-                if (result > 0) {
+                if (sendCommand(NeckTaskSize(Volume)) > e_rtn.Initial) {
                     yawAngle = 20;
                     pitchAngle = 35;
                     time = 500;
@@ -979,7 +980,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             pitchAngle = -pitchAngle - alpha;
             short Volume = 1;
             result = sendCommand(NeckTaskSize(Volume));
-            if (result > 0) {
+            if (result > e_rtn.Initial) {
                 short[] targetPose = new short[]{(short) (Math.toDegrees(yawAngle) * MCU_unit_Deg), (short) (Math.toDegrees(pitchAngle) * MCU_unit_Deg), (short) (time * MCU_unit_msec), (short) (time * MCU_unit_msec), 1};
                 Log.i(TAG, String.format("moveSmoothTask: yawAngle = %3.3f ,pitchAngle = %3.3f, time = %3.3f, A = %3.3f", Math.toDegrees(yawAngle), Math.toDegrees(pitchAngle), time, A));
                 result = sendCommand(NeckJointSmooth(targetPose));
@@ -992,7 +993,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     private String NeckJointSmooth(short[] targetPose) {
 
-        String cmdHex = cmdBytesToHex(e_CmdID.NeckJointCtrlSmooth, targetPose);
+        String cmdHex = mMotionUtil.cmdBytesToHex(e_CmdID.NeckJointCtrlSmooth, targetPose);
         return (cmdHex);
     }
 
@@ -1000,7 +1001,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     public String NeckTaskSize(short mVolume) {
 
         short[] CmdData = {mVolume};
-        return (cmdBytesToHex(e_CmdID.NeckTaskSize, CmdData));
+        return (mMotionUtil.cmdBytesToHex(e_CmdID.NeckTaskSize, CmdData));
     }
 
 
@@ -1039,7 +1040,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
             }
 
             float[] mInterPose = {interPose[index][0], interPose[index][1], interPose[index][2]};
-            if (sendCommand(relMoveTo(Volume, index, mInterPose, AvoidMode)) > 0) {
+            if (sendCommand(relMoveTo(Volume, index, mInterPose, AvoidMode)) > e_rtn.Initial) {
                 bufferStatus = checkLocomotionBuffer();
                 Log.i(TAG, String.format("MultiSegments(Volume, index, x, y, theta, Mode) = (%d, %d, %.3f, %.3f, %.3f, %d), result = %d bufferStatus = %d", Volume, index, mInterPose[0], mInterPose[1], mInterPose[2], AvoidMode, result, bufferStatus));
             } else {
@@ -1148,7 +1149,11 @@ public class MotionAPI extends Thread implements SensorEventListener {
                         cmdFollowUser = mTrackFollowUser.followUser(cvRawPose3D, PersonDetectFlag, 0x02, ACFlag, mSensorInfo);  // 0x02: only rotational speed allowed
 
                     // Only send the command which is different from previous one.  If the command is the same with the previous one (==null), then just skip it
-                    if (cmdFollowUser != null) sendCommand(cmdFollowUser);
+                    if (cmdFollowUser != null) {
+                        if (sendCommand(cmdFollowUser) < e_rtn.Initial) {
+                            result = e_rtn.FailSendCmdData;
+                        }
+                    }
                 }
             } else {
                 result = e_rtn.FailFollowUser_Safety;
@@ -1189,6 +1194,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         long timeStamp0 = 0, timeStamp1 = 0;
         boolean Acce_Yaw = false, Acce_Pitch = false, Acce_Base = false;
         boolean Log_EVB = true;
+        int result = e_rtn.Initial;
 
         int[] ActionArray_N = mSpecificAction.loadSpecificFile(ItemNo, "Neck");
         int[] ActionArray_B = mSpecificAction.loadSpecificFile(ItemNo, "Base");
@@ -1223,28 +1229,28 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     }
                     if (ActionArray_N[index_N + e_SpecificAction.Acceleration_Yaw] != -1) {
                         CmdData = new float[]{(float) Math.toRadians(ActionArray_N[index_N + e_SpecificAction.Acceleration_Yaw]), (float) Math.toRadians(ActionArray_N[index_N + e_SpecificAction.Acceleration_Yaw])};
-                        sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckYaw, e_MCUPara.Acceleration, CmdData));
+                        result = sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckYaw, e_MCUPara.Acceleration, CmdData));
                         Acce_Yaw = true;
                         Log.i(TAG, String.format("setMCUPara Neck Yaw Acceleration: %3.3f", CmdData[0]));
                     } else if (Acce_Yaw) {
                         CmdData = new float[]{(float) Math.toRadians(250), (float) Math.toRadians(250)};
-                        sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckYaw, e_MCUPara.Acceleration, CmdData));
+                        result = sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckYaw, e_MCUPara.Acceleration, CmdData));
                         Acce_Yaw = false;
                         Log.i(TAG, String.format("setMCUPara Neck Yaw Acceleration: %3.3f", CmdData[0]));
                     }
                     if (ActionArray_N[index_N + e_SpecificAction.Acceleration_Pitch] != -1) {
                         CmdData = new float[]{(float) Math.toRadians(ActionArray_N[index_N + e_SpecificAction.Acceleration_Pitch]), (float) Math.toRadians(ActionArray_N[index_N + e_SpecificAction.Acceleration_Pitch])};
-                        sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckPitch, e_MCUPara.Acceleration, CmdData));
+                        result = sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckPitch, e_MCUPara.Acceleration, CmdData));
                         Acce_Pitch = true;
                         Log.i(TAG, String.format("setMCUPara Neck Pitch Acceleration: %3.3f", CmdData[0]));
                     } else if (Acce_Pitch) {
                         CmdData = new float[]{(float) Math.toRadians(280), (float) Math.toRadians(280)};
-                        sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckPitch, e_MCUPara.Acceleration, CmdData));
+                        result = sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckPitch, e_MCUPara.Acceleration, CmdData));
                         Acce_Pitch = false;
                         Log.i(TAG, String.format("setMCUPara Neck Pitch Acceleration: %3.3f", CmdData[0]));
                     }
                     Log.i(TAG, String.format("Neck(%d, %d) in %d (ms) and delay time: %d(ms), index_N: %d, tempo: %.3f", targetPose_N[0] / 10, targetPose_N[1] / 10, targetPose_N[2], delay_N, index_N, TempoGain));
-                    sendCommand(ctrlNeckJoint(targetPose_N));
+                    result = sendCommand(ctrlNeckJoint(targetPose_N));
                     JointAngle[e_Encoder.Yaw] = (float) Math.toRadians(targetPose_N[0] / 10);
                     JointAngle[e_Encoder.Pitch] = (float) Math.toRadians(targetPose_N[1] / 10);
                     index_N = index_N + unit_N;
@@ -1269,19 +1275,19 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     }
                     if (ActionArray_B[index_B + e_SpecificAction.Acceleration_Base] != -1) {
                         CmdData = new float[]{ActionArray_B[index_B + e_SpecificAction.Acceleration_Base] / 1000, ActionArray_B[index_B + e_SpecificAction.Acceleration_Base] / 1000};
-                        sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_L, e_MCUPara.Acceleration, CmdData));
-                        sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_R, e_MCUPara.Acceleration, CmdData));
+                        result = sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_L, e_MCUPara.Acceleration, CmdData));
+                        result = sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_R, e_MCUPara.Acceleration, CmdData));
                         Acce_Base = true;
                         Log.i(TAG, String.format("setMCUPara Base Acceleration: %3.3f", CmdData[0]));
                     } else if (Acce_Base) {
                         CmdData = new float[]{0.5f, 0.5f};
-                        sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_L, e_MCUPara.Acceleration, CmdData));
-                        sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_R, e_MCUPara.Acceleration, CmdData));
+                        result = sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_L, e_MCUPara.Acceleration, CmdData));
+                        result = sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_R, e_MCUPara.Acceleration, CmdData));
                         Acce_Base = false;
                         Log.i(TAG, String.format("setMCUPara Base Acceleration: %3.3f", CmdData[0]));
                     }
                     Log.i(TAG, String.format("Base(%d, %d, %d) in %d (ms) and delay time: %d(ms), index_B: %d, tempo: %.3f", targetPose_B[0], targetPose_B[1], targetPose_B[2] / 10, targetPose_B[3], delay_B, index_B, TempoGain));
-                    if (!chargingStatus) sendCommand(ctrlBasePosition(targetPose_B));
+                    if (!chargingStatus) result = sendCommand(ctrlBasePosition(targetPose_B));
                     index_B = index_B + unit_B;
                     delay_B = (short) (TempoGain * ActionArray_B[index_B + e_SpecificAction.Delay_Base - unit_B]);
                     timeStamp1 = System.currentTimeMillis();
@@ -1323,12 +1329,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 // Neck reset to original configuration
                 duration_N = 2000;
                 targetPose_N = new short[]{(short) (Config_Yaw * 10), (short) (Config_Pitch * 10), duration_N, duration_N};
-                sendCommand(ctrlNeckJoint(targetPose_N));
+                result = sendCommand(ctrlNeckJoint(targetPose_N));
                 // Base reset to original configuration
                 duration_B = 4000;
                 targetPose_B = new short[]{0, 0, (short) (((Config_Theta - Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])) % 360) * 10), duration_B, e_AvoidMode.ByPass};
                 Log.i(TAG, String.format("Config_Theta_i: %.3f, Config_Theta_f: %.3f, back to %d", Config_Theta, Math.toDegrees(SensorData[e_Sensor.Odometry_Theta]), targetPose_B[2]));
-                sendCommand(ctrlBasePosition(targetPose_B));
+                result = sendCommand(ctrlBasePosition(targetPose_B));
                 timeStamp0 = System.currentTimeMillis();
                 while (System.currentTimeMillis() - timeStamp0 < duration_B) {
                     try {
@@ -1341,16 +1347,16 @@ public class MotionAPI extends Thread implements SensorEventListener {
             // reset acceleration to default
             Log.i(TAG, String.format("Reset default acceleration of neck"));
             CmdData = new float[]{(float) Math.toRadians(250), (float) Math.toRadians(250)};
-            sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckYaw, e_MCUPara.Acceleration, CmdData));
+            result = sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckYaw, e_MCUPara.Acceleration, CmdData));
             CmdData = new float[]{(float) Math.toRadians(280), (float) Math.toRadians(280)};
-            sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckPitch, e_MCUPara.Acceleration, CmdData));
+            result = sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckPitch, e_MCUPara.Acceleration, CmdData));
             Log.i(TAG, String.format("Reset default acceleration of Base"));
             CmdData = new float[]{0.5f, 0.5f};
-            sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_L, e_MCUPara.Acceleration, CmdData));
-            sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_R, e_MCUPara.Acceleration, CmdData));
+            result = sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_L, e_MCUPara.Acceleration, CmdData));
+            result = sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_R, e_MCUPara.Acceleration, CmdData));
             TempoGain = 1;
             Log.i(TAG, String.format("<<<<<<<<<<<<<<  Finish the Specific Action : %d >>>>>>>>>>>>>", ItemNo));
-            return e_rtn.Pass;
+            return result;
         }
 
     }
@@ -1401,20 +1407,20 @@ public class MotionAPI extends Thread implements SensorEventListener {
     }
 
     private int startDocking(boolean DockingFlag) throws RemoteException {
-
+        int result = e_rtn.Initial;
         short CmdSize = 10;
         byte[] cmdByte;
         if (DockingFlag) {
             docking_StatusBusy = true;
             cmdByte = new byte[]{1, 0, 1, 0, 0, 0, 0, 0, 0, 0};
-            sendCommandDirect(e_CmdID.Docking, CmdSize, cmdByte);
+            result = sendCommandDirect(e_CmdID.Docking, CmdSize, cmdByte);
         } else {
             docking_StatusBusy = false;
             cmdByte = new byte[]{3, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-            sendCommandDirect(e_CmdID.Docking, CmdSize, cmdByte);
-            ctrlNeckJointBridge(0, 2, (float) Math.toRadians(40), 2);
+            result = sendCommandDirect(e_CmdID.Docking, CmdSize, cmdByte);
+            result = ctrlNeckJointBridge(0, 2, (float) Math.toRadians(40), 2);
         }
-        return 0;
+        return result;
     }
 
     /**
@@ -1471,7 +1477,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 result = e_rtn.FailDocking_3Times;
                 Log.i(TAG, String.format("goBackToDocking: Fail docking time result = %d", result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
                 break;
-            } else if (sendCommand(cmdBytesToHex(e_CmdID.goToAwayDockingStation, new short[]{backforth, dir})) > e_rtn.Initial) {
+            } else if (sendCommand(mMotionUtil.cmdBytesToHex(e_CmdID.goToAwayDockingStation, new short[]{backforth, dir})) > e_rtn.Initial) {
                 result = checkDockingStatus();
                 if (result == e_Docking.moveForwardSearchAgain) {    // moveForwardSearchAgain = 2
                     Log.i(TAG, String.format("goBackToDocking: moveForwardSearchAgain with count = %d, result = %d", count, result) + mMotionUtil.generateSensorInfoString(mSensorInfo));
@@ -1583,7 +1589,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
      * @return
      */
     public String sendCommandDirect(int CmdID, int CmdSize, short CmdData[]) {
-        String cmdHex = cmdBytesToHex((short) CmdID, CmdData);
+        String cmdHex = mMotionUtil.cmdBytesToHex((short) CmdID, CmdData);
         return (cmdHex);
     }
 
@@ -1599,7 +1605,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
     private int getParameters(int CmdID, int Type) throws RemoteException {
         short[] CmdData = {(short) Type};
         Log.i(TAG, String.format("getParameters(CmdID, Type) = (%d, %d)", CmdID, Type));
-        return sendCommand(cmdBytesToHex((short) CmdID, CmdData));
+        return sendCommand(mMotionUtil.cmdBytesToHex((short) CmdID, CmdData));
     }
 
     /**
@@ -1672,12 +1678,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
                     targetPose = new short[]{(short) (MotorNo << 8 | Type), (short) (CmdData[0] * MCU_unit_M), (short) (CmdData[1] * MCU_unit_M)};
                 }
                 Log.i(TAG, String.format("ControllerLimit:(motor, type, max, min) = (%d, %d, %d, %d)", MotorNo, Type, targetPose[1], targetPose[2]));
-                cmdHex = cmdBytesToHex(e_CmdID.ControllerLimit, targetPose);
+                cmdHex = mMotionUtil.cmdBytesToHex(e_CmdID.ControllerLimit, targetPose);
                 break;
             case e_CmdID.ControllerGain:
                 targetPose = new short[]{(short) (MotorNo << 8 | Type), (short) CmdData[0], (short) CmdData[1], (short) CmdData[2]};
                 Log.i(TAG, String.format("ControllerGain:(motor, type, P, I, D) = (%d, %d, %d, %d, %d)", MotorNo, Type, targetPose[1], targetPose[2], targetPose[3]));
-                cmdHex = cmdBytesToHex(e_CmdID.ControllerGain, targetPose);
+                cmdHex = mMotionUtil.cmdBytesToHex(e_CmdID.ControllerGain, targetPose);
                 break;
             case e_CmdID.SetOdometry:
                 // The X, Y, Theta in MCU is int_32, so we have to desperate the data into low(last 16 bits) and high(first 16 bits) part
@@ -1689,7 +1695,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 short highShort_Theta = (short) ((short) (Math.toDegrees(CmdData[2]) * MCU_unit_Deg) >> 16);
                 targetPose = new short[]{(short) (MotorNo << 8 | Type), lowShort_X, highShort_X, lowShort_Y, highShort_Y, lowShort_Theta, highShort_Theta};
                 Log.i(TAG, String.format("SetOdometry:(X, Y, Theta) = (%.3f(m), %.3f(m), %.3f(deg))", CmdData[0], CmdData[1], Math.toDegrees(CmdData[2])));
-                cmdHex = cmdBytesToHex(e_CmdID.SetOdometry, targetPose);
+                cmdHex = mMotionUtil.cmdBytesToHex(e_CmdID.SetOdometry, targetPose);
                 break;
             default:
                 break;
@@ -1712,7 +1718,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         short[] CmdData = {01, (short) AvoidanceMode};   // AvoidanceMode = 0x01, 0x02
         //short[] CmdData = { (short) ( AvoidanceMode <<8 | 0x10) };   // AvoidanceMode = 0x01, 0x02
         Log.i(TAG, String.format("setAvoidanceMode(%d)", AvoidanceMode));
-        return sendCommand(cmdBytesToHex(e_CmdID.AvoidanceMode, CmdData));
+        return sendCommand(mMotionUtil.cmdBytesToHex(e_CmdID.AvoidanceMode, CmdData));
     }
 
 
@@ -1732,7 +1738,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         Log.i(TAG, String.format("setTaskSpaceVel (Vel, Omega, Time) = (%.3f(m/s), %.3f(deg/s), %.3f(s)), AvoidMode = %d", Vel, (Math.toDegrees(Omega)), time, AvoidMode));
 
         mRobotStatus.setBaseJointSPD(new float[]{Vel, Omega});
-        return sendCommand(cmdBytesToHex(CmdID, targetPose));
+        return sendCommand(mMotionUtil.cmdBytesToHex(CmdID, targetPose));
     }
 
     public String getVersionNOBridge() throws RemoteException {
@@ -1761,7 +1767,7 @@ public class MotionAPI extends Thread implements SensorEventListener {
         short CmdID = e_CmdID.BaseTurningCoefficient;
         short[] targetPose = new short[]{(short) (cvSF * MCU_unit_M), (short) (cvSFL * MCU_unit_M), (short) (cvSFR * MCU_unit_M), (short) (cvSL * MCU_unit_M), (short) (cvSR * MCU_unit_M)};
 
-        return sendCommand(cmdBytesToHex(CmdID, targetPose));
+        return sendCommand(mMotionUtil.cmdBytesToHex(CmdID, targetPose));
     }
 
     /**
@@ -2168,8 +2174,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         try {
             Thread.sleep(2000);
-            if (sendCommand(MoveToSize(Volume)) > 0) {                  // Move backward about -0.095 m
-                sendCommand(relMoveTo(Volume, Index, targetPose, e_AvoidMode.ByPass));   // Disable the obstacle avoidance for preventing from interfereing the backward movement.
+            if (sendCommand(MoveToSize(Volume)) > e_rtn.Initial) {                  // Move backward about -0.095 m
+                if(sendCommand(relMoveTo(Volume, Index, targetPose, e_AvoidMode.ByPass)) < e_rtn.Initial)   // Disable the obstacle avoidance for preventing from interfereing the backward movement.
+                    status = e_rtn.FailSendCmdData;
+            } else {
+                status = e_rtn.FailSendCmdData;
+                Log.i(TAG, String.format("recoverFromAntiDrop: Fail send command size"));
             }
             Thread.sleep(1000);
 
@@ -2185,8 +2195,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
                 }
                 Log.i(TAG, String.format("Recover & Stop"));
                 setTaskSpaceVel(0, 0, 0.1f, e_AvoidMode.Normal);
-                if (sendCommand(MoveToSize(Volume)) > 0) {                  // Move backward about -0.095 m
-                    sendCommand(relMoveTo(Volume, Index, new float[]{0, 0, (float) (turnDir * Math.toRadians(RotateAngle))}, (short) 0));   // Disable the obstacle avoidance for preventing from interfereing the backward movement.
+                if (sendCommand(MoveToSize(Volume)) > e_rtn.Initial) {                  // Move backward about -0.095 m
+                    if (sendCommand(relMoveTo(Volume, Index, new float[]{0, 0, (float) (turnDir * Math.toRadians(RotateAngle))}, (short) 0)) < e_rtn.Initial)    // Disable the obstacle avoidance for preventing from interfereing the backward movement.
+                        status = e_rtn.FailSendCmdData;
+                } else {
+                    status = e_rtn.FailSendCmdData;
+                    Log.i(TAG, String.format("recoverFromAntiDrop: Fail send command size"));
                 }
             }
 
@@ -2209,8 +2223,12 @@ public class MotionAPI extends Thread implements SensorEventListener {
         setBaseVelocityBridge(new float[]{0.2f, 0.2f});  //set velocity for both Wheel_L and Wheel_R (Limit the backward speed as 0.2 m/s)
         try {
             Thread.sleep(2000);
-            if (sendCommand(MoveToSize(Volume)) > 0) {                  // Move backward about -0.095 m
-                sendCommand(relMoveTo(Volume, Index, targetPose, e_AvoidMode.ByPass));   // Disable the obstacle avoidance for preventing from interfering the backward movement.
+            if (sendCommand(MoveToSize(Volume)) > e_rtn.Initial) {                  // Move backward about -0.095 m
+                if (sendCommand(relMoveTo(Volume, Index, targetPose, e_AvoidMode.ByPass)) < e_rtn.Initial)   // Disable the obstacle avoidance for preventing from interfering the backward movement.
+                    status = e_rtn.FailSendCmdData;
+            } else {
+                status = e_rtn.FailSendCmdData;
+                Log.i(TAG, String.format("recoverFromBumping: Fail send command size"));
             }
             Thread.sleep(1000);
             if ((SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60) > 0) {
@@ -2256,26 +2274,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
     public void sendMapToAstarPathPlanning(ArrayList<Uri> uri) {
         mAstarPathPlanning.setUriList(uri);
-    }
-
-    final private static char[] hexArray = "0123456789ABCDEF".toCharArray();
-
-    public String cmdBytesToHex(short CmdID, short[] CmdData) {
-        byte[] bytes = new byte[1 + 1 + CmdData.length * 2];
-        bytes[0] = (byte) CmdID;
-        bytes[1] = (byte) (CmdData.length * 2);
-        for (int i = 0; i < CmdData.length; i++) {
-            bytes[2 + i * 2] = (byte) (CmdData[i]);
-            bytes[3 + i * 2] = (byte) (CmdData[i] >> 8);
-        }
-
-        char[] hexChars = new char[bytes.length * 2];   // CmdID, CmdSize, CmdData
-        for (int j = 0; j < bytes.length; j++) {
-            int v = bytes[j] & 0xFF;
-            hexChars[j * 2] = hexArray[v >>> 4];
-            hexChars[j * 2 + 1] = hexArray[v & 0x0F];
-        }
-        return new String(hexChars);
     }
 
     /**

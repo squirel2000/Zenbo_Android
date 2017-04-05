@@ -169,8 +169,7 @@ interface MotionInterface {
       * @param ithetaB target heading direction of the robot (radian)
       * @return path exist return true, else return false
       */   
-       
-     boolean checkPathExistence(in int SessionA, in int SubmapA, in float ixA, in float iyA, in float ithetaA, in int SessionB, in int SubmapB, in float ixB, in float iyB, in float ithetaB);     
 
+     boolean checkPathExistence(in int SessionA, in int SubmapA, in float ixA, in float iyA, in float ithetaA, in int SessionB, in int SubmapB, in float ixB, in float iyB, in float ithetaB);
  }
 

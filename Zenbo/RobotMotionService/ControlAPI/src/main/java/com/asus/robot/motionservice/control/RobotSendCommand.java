@@ -15,11 +15,10 @@ import com.asus.robot.motionservice.control.Constant.e_rtn;
 import java.nio.ByteBuffer;
 
 /**
- * Created by Lucas_Lin on 2017/03/15.
+ * Created by Lucas2_Lin on 2017/4/5.
  */
 
-
-public class SendCommand {
+public class RobotSendCommand {
     private final String TAG = this.getClass().getSimpleName();
 
     MotionUtil mMotionUtil = new MotionUtil();

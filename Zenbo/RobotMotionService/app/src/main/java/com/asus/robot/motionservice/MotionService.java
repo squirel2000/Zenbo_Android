@@ -41,6 +41,7 @@ import com.asus.robot.motionservice.control.Constant.e_Sensor;
 import com.asus.robot.motionservice.control.Constant.e_Status;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
 import com.asus.robot.motionservice.control.MotionAPI;
+import com.asus.robot.motionservice.control.SendCommand;
 import com.asus.robotvisionmanager.RobotAvoidanceCallback;
 import com.asus.robotvisionmanager.RobotAvoidanceManager;
 import com.asus.robotvisionmanager.response.RobotAvoidanceError;
@@ -2386,7 +2387,7 @@ public class MotionService extends Service implements SensorEventListener {
         try {
             robotControlManager.registerFeedbackPacketCallback(robotControlCallback);
             mMotionAPI.setContext(this);
-            mMotionAPI.setRobotControlManager(robotControlManager);
+            mMotionAPI.mSendCommand.setRobotControlManager(robotControlManager);
             mMotionAPI.setSensorManager(mSensorManager);
             applicationContext = this.getApplicationContext();
             getContentResolver().registerContentObserver(motionUri, true, motionContentObserver);

@@ -441,23 +441,23 @@ public class MotionAPI extends Thread implements SensorEventListener {
 
         if (vx != 0 || wz != 0) baseStopFlag = false;
 
-        do {
+//        do {
             result = checkRemoteControlSafety(e_RemoteControl.CtrlBaseVel, vx, wz, accTime, AvoidMode);
             Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f), baseStopFlag = %b, result = %d", vx, wz, baseStopFlag, result));
             if (baseStopFlag == true || result < e_rtn.Initial) {
                 RemoteControlFrontSafety = true;
                 RemoteControlRearSafety = true;
                 setTaskSpaceVel_result = setTaskSpaceVel(0, 0, accTime, AvoidMode);
-                break;
+//                break;
             } else setTaskSpaceVel_result = setTaskSpaceVel(vx, wz, accTime, AvoidMode);
             if (setTaskSpaceVel_result < e_rtn.Initial) result = setTaskSpaceVel_result;
-            try {
-                Thread.sleep(100);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-        }
-        while (vx != 0 || wz != 0);
+//            try {
+//                Thread.sleep(100);
+//            } catch (InterruptedException e) {
+//                e.printStackTrace();
+//            }
+//        }
+//        while (vx != 0 || wz != 0);
 
         Log.i(TAG, String.format("ctrlBaseVel final result = %d", result));
         return result;

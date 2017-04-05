@@ -1675,7 +1675,7 @@ public class MotionService extends Service implements SensorEventListener {
             public boolean getBaseWheelLockStatus() throws RemoteException {
              
                 Log.i(TAG, String.format("Start -- getBaseWheelLockStatus()"));
-                int[] sensorStatus = mMotionAPI.getSensorStatus();
+                int[] sensorStatus = mMotionAPI.mRobotSensorManager.getSensorStatus();
 
                 if ((sensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_R) > 0) {
                        dbUnlockBaseWheel();             
@@ -2313,9 +2313,9 @@ public class MotionService extends Service implements SensorEventListener {
 
         @Override
         public void onFeedbackPacket(byte [] buffer) {  // buffer is the original packet including "aa55"
-            mMotionAPI.setSensorStatus(mMotionAPI.sensorParser(buffer), mMotionAPI.getFirmwareInfo(buffer));
-            mMotionAPI.updateSensorData(mMotionAPI.getSensorStatus(), mMotionAPI.getSensorData(), mMotionAPI.getFirmwareStatus()); // update sensor data in every 20ms
-            mSensorHandler.sendMessage(mSensorHandler.obtainMessage(MotionAPI.BUMP_SENSOR)); // send sensor data and show the result in every second
+            mMotionAPI.mRobotSensorManager.setSensorStatus(mMotionAPI.mRobotSensorManager.sensorParser(buffer), mMotionAPI.mRobotSensorManager.getFirmwareInfo(buffer));
+            mMotionAPI.mRobotSensorManager.updateSensorData(mMotionAPI.mRobotSensorManager.getSensorStatus(), mMotionAPI.mRobotSensorManager.getSensorData(), mMotionAPI.mRobotSensorManager.getFirmwareStatus()); // update sensor data in every 20ms
+            mSensorHandler.sendMessage(mSensorHandler.obtainMessage(mMotionAPI.mRobotSensorManager.BUMP_SENSOR)); // send sensor data and show the result in every second
         }
 
     };
@@ -2352,14 +2352,14 @@ public class MotionService extends Service implements SensorEventListener {
                 case MotionAPI.BUMP_SENSOR:
                     for (int i=0; i<N; i++) {
                         try {
-                            String StatusMsg = mMotionAPI.convertStatusMsg(mMotionAPI.getSensorStatus(), mMotionAPI.getSensorData(), mMotionAPI.getFirmwareStatus());
+                            String StatusMsg = mMotionAPI.mRobotSensorManager.convertStatusMsg(mMotionAPI.mRobotSensorManager.getSensorStatus(), mMotionAPI.mRobotSensorManager.getSensorData(), mMotionAPI.mRobotSensorManager.getFirmwareStatus());
                             mServerCallBacks.getBroadcastItem(i).outSensorStatus(StatusMsg);
                         } catch (RemoteException e) {
                             Log.i(TAG, "RemoteException");
                         }
                     }
                     mServerCallBacks.finishBroadcast();
-                    sendMessageDelayed(obtainMessage(MotionAPI.BUMP_SENSOR), MotionAPI.sampleTime);
+                    sendMessageDelayed(obtainMessage(mMotionAPI.mRobotSensorManager.BUMP_SENSOR), mMotionAPI.mRobotSensorManager.sampleTime);
                     break;
                 default:
                     super.handleMessage(msg);
@@ -2388,7 +2388,7 @@ public class MotionService extends Service implements SensorEventListener {
             robotControlManager.registerFeedbackPacketCallback(robotControlCallback);
             mMotionAPI.setContext(this);
             mMotionAPI.mSendCommand.setRobotControlManager(robotControlManager);
-            mMotionAPI.setSensorManager(mSensorManager);
+            mMotionAPI.mRobotSensorManager.setSensorManager(mSensorManager);
             applicationContext = this.getApplicationContext();
             getContentResolver().registerContentObserver(motionUri, true, motionContentObserver);
             Log.i(TAG, "--onCreate().RegisterFeedbackPacketCB-->");
@@ -2396,12 +2396,12 @@ public class MotionService extends Service implements SensorEventListener {
             e.printStackTrace();
         }
         // Init Sensor Manager
-        mMotionAPI.initSensorManager();
+        mMotionAPI.mRobotSensorManager.initSensorManager();
         this.initSensorManager();
         // bind data science service
         bindDataScienceService();
 	// Register Sensor Manager
-        mMotionAPI.sensorManagerRegister();
+        mMotionAPI.mRobotSensorManager.sensorManagerRegister();
         this.sensorManagerRegister();
         // init robot avoidance manager
         initRobotAvoidanceManager();
@@ -2491,7 +2491,7 @@ public class MotionService extends Service implements SensorEventListener {
         this.unregisterReceiver(this.kidnappingInfoReceiver);
         mSensorManager.unregisterListener(mMotionAPI);
         mServerCallBacks.kill();
-        mHandler.removeMessages(MotionAPI.BUMP_SENSOR);
+        mHandler.removeMessages(mMotionAPI.mRobotSensorManager.BUMP_SENSOR);
         getContentResolver().unregisterContentObserver(motionContentObserver);
         unbindDataScienceService();
         super.onDestroy();
@@ -2533,7 +2533,7 @@ public class MotionService extends Service implements SensorEventListener {
     public void onRebind(Intent intent){
         // Register Sensor Manager again
         Log.i(TAG,String.format("--onRebind()-->"));
-        mMotionAPI.sensorManagerRegister();
+        mMotionAPI.mRobotSensorManager.sensorManagerRegister();
         robotControlManager.registerFeedbackPacketCallback(robotControlCallback);
         this.sensorManagerRegister();
     }
@@ -2631,9 +2631,9 @@ public class MotionService extends Service implements SensorEventListener {
         @Override
         public void reportDetectionStatus(int detectionStatus) throws RemoteException {
             // Log.d(TAG, "Detection Status: " + detectionStatus);
-            if(mMotionAPI.DataScienceDetectionStatus == e_BumpingStatus.Nothing && DataScienceOn){
+            if(mMotionAPI.mRobotSensorManager.DataScienceDetectionStatus == e_BumpingStatus.Nothing && DataScienceOn){
 //                Log.i(TAG,String.format("DataScience On!"));
-                mMotionAPI.DataScienceDetectionStatus = detectionStatus;
+                mMotionAPI.mRobotSensorManager.DataScienceDetectionStatus = detectionStatus;
             }
             switch (detectionStatus) {
                 case e_BumpingStatus.Trapping:

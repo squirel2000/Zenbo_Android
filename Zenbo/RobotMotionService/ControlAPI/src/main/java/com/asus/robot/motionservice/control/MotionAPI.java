@@ -69,7 +69,7 @@ import java.util.concurrent.locks.ReadWriteLock;
  * Velocity: mm/s
  * Angular velocity: 0.1deg/s
  */
-public class MotionAPI extends Thread implements SensorEventListener {
+public class MotionAPI {
     private final static String TAG = "MotionAPI";
     private final static String TAG_CV = "MotionAPI_CV";
 
@@ -99,7 +99,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
     RobotStatus mRobotStatus = new RobotStatus();
     MotionUtil mMotionUtil = new MotionUtil();
     TrackFollowUser mTrackFollowUser = new TrackFollowUser();
-    public RobotControlManager motionAPIRobotControlManager;
 
     private int stopFlag = 0, CanStopFlag = 0;
     private boolean baseStopFlag = false; //Stop flag for base control
@@ -2279,88 +2278,6 @@ public class MotionAPI extends Thread implements SensorEventListener {
         return 0;
     }
 
-    @Override
-    public void onSensorChanged(SensorEvent event) {
-
-        if (event.sensor.getType() == e_SensorManager.TYPE_CAPACITY) {
-//            Log.i(TAG, String.format("Cap touch: %d", (int)event.values[0]));
-        } else if (event.sensor.getType() == e_SensorManager.TYPE_DROP_LASER) {
-            mRobotSensorManager.SensorData[e_Sensor.TimeStamp] = (float) event.timestamp * 0.001f;      // The type of event.timestamp is long
-            mRobotSensorManager.SensorData[e_Sensor.DropIR_Dist_B60] = event.values[0];    // Distance of the drop IR
-            mRobotSensorManager.SensorData[e_Sensor.DropIR_Dist_R70] = event.values[1];
-            mRobotSensorManager.SensorData[e_Sensor.DropIR_Dist_R45] = event.values[2];
-            mRobotSensorManager.SensorData[e_Sensor.DropIR_Dist_L70] = event.values[3];
-            mRobotSensorManager.SensorData[e_Sensor.DropIR_Dist_L45] = event.values[4];
-            mRobotSensorManager.SensorData[e_Sensor.DropIR_Rate_B60] = event.values[5];     // Reflection rate of the drop IR (mcps)
-            mRobotSensorManager.SensorData[e_Sensor.DropIR_Rate_R70] = event.values[6];
-            mRobotSensorManager.SensorData[e_Sensor.DropIR_Rate_R45] = event.values[7];
-            mRobotSensorManager.SensorData[e_Sensor.DropIR_Rate_L70] = event.values[8];
-            mRobotSensorManager.SensorData[e_Sensor.DropIR_Rate_L45] = event.values[9];
-
-            mRobotSensorManager.mSensorInfo = mRobotSensorManager.mSensorInfo.updateSensorInfo(mRobotSensorManager.SensorData, mRobotSensorManager.SensorStatus, mRobotSensorManager.FirmwareInfo, mRobotSensorManager.DataScienceDetectionStatus);
-        } else if (event.sensor.getType() == e_SensorManager.TYPE_SONAR) {
-            mRobotSensorManager.SensorData[e_Sensor.Sonar_FC] = event.values[5];    // The original unit is meter.
-            mRobotSensorManager.SensorData[e_Sensor.Sonar_FL] = event.values[4];
-            mRobotSensorManager.SensorData[e_Sensor.Sonar_FR] = event.values[3];
-            mRobotSensorManager.SensorData[e_Sensor.Sonar_Rear] = event.values[2];
-            mRobotSensorManager.SensorData[e_Sensor.Sonar_Left] = event.values[1];
-            mRobotSensorManager.SensorData[e_Sensor.Sonar_Right] = event.values[0];
-        } else if (event.sensor.getType() == e_SensorManager.TYPE_WHEEL_ENCODER) {
-            mRobotSensorManager.SensorData[e_Sensor.LeftWheelEnc] = event.values[0];
-            mRobotSensorManager.SensorData[e_Sensor.RightWheelEnc] = event.values[1];
-        } else if (event.sensor.getType() == e_SensorManager.TYPE_WHEEL_ENCODER) {  // Wheel position in degree
-            mRobotSensorManager.SensorData[e_Sensor.LeftWheelEnc] = event.values[0];
-            mRobotSensorManager.SensorData[e_Sensor.RightWheelEnc] = event.values[1];
-        } else if (event.sensor.getType() == e_SensorManager.TYPE_NECK_ENCODER) {   // Neck position in degree
-            mRobotSensorManager.SensorData[e_Sensor.NeckYawEnc] = event.values[0];
-            mRobotSensorManager.SensorData[e_Sensor.NeckPitchEnc] = event.values[1];
-        } else if (event.sensor.getType() == e_SensorManager.TYPE_ODOMETRY) {
-            mRobotSensorManager.SensorData[e_Sensor.Odometry_X] = event.values[0];
-            mRobotSensorManager.SensorData[e_Sensor.Odometry_Y] = event.values[1];
-            mRobotSensorManager.SensorData[e_Sensor.Odometry_Theta] = event.values[2];  // radians
-        } else if (event.sensor.getType() == e_SensorManager.TYPE_AVOID_TARGET) {
-            mRobotSensorManager.SensorData[e_Sensor.AvoidTarget_X] = event.values[0];
-            mRobotSensorManager.SensorData[e_Sensor.AvoidTarget_Y] = event.values[1];
-        } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_BODY_ACCELEROMETER_RAW) {
-            mRobotSensorManager.SensorData[e_Sensor.AccelBody_X] = event.values[0];                     // Accelerometer in m/s^2
-            mRobotSensorManager.SensorData[e_Sensor.AccelBody_Y] = event.values[1];
-            mRobotSensorManager.SensorData[e_Sensor.AccelBody_Z] = event.values[2];
-        } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_BODY_GYROSCOPE_RAW) {
-            mRobotSensorManager.SensorData[e_Sensor.GyroBody_X] = event.values[0];                      // Gyroscope in rad/s
-            mRobotSensorManager.SensorData[e_Sensor.GyroBody_Y] = event.values[1];
-            mRobotSensorManager.SensorData[e_Sensor.GyroBody_Z] = event.values[2];
-        } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_MOTOR) {
-            mRobotSensorManager.SensorData[e_Sensor.MotorCurrent_Yaw] = event.values[0];
-            mRobotSensorManager.SensorData[e_Sensor.MotorCurrent_Pitch] = event.values[1];
-            mRobotSensorManager.SensorData[e_Sensor.MotorCurrent_LeftWheel] = event.values[2];
-            mRobotSensorManager.SensorData[e_Sensor.MotorCurrent_RightWheel] = event.values[3];
-            mRobotSensorManager.SensorData[e_Sensor.MotorPWM_Yaw] = event.values[4];
-            mRobotSensorManager.SensorData[e_Sensor.MotorPWM_Pitch] = event.values[5];
-            mRobotSensorManager.SensorData[e_Sensor.MotorPWM_LeftWheel] = event.values[6];
-            mRobotSensorManager.SensorData[e_Sensor.MotorPWM_RightWheel] = event.values[7];
-        } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_DOCK_IR) {
-            mRobotSensorManager.SensorData[e_Sensor.DockIR_Right] = event.values[0];
-            mRobotSensorManager.SensorData[e_Sensor.DockIR_Center] = event.values[1];
-            mRobotSensorManager.SensorData[e_Sensor.DockIR_Left] = event.values[2];
-        } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_NECK_TRAJECTORY) {   // Ref. trajectory of yaw and pitch in rad
-            mRobotSensorManager.SensorData[e_Sensor.RefTraj_Yaw] = event.values[0];
-            mRobotSensorManager.SensorData[e_Sensor.RefTraj_Pitch] = event.values[1];
-        } else if (event.sensor.getType() == Sensor.TYPE_ROBOT_WHEEL_TRAJECTORY) {
-            mRobotSensorManager. SensorData[e_Sensor.RefSpeed_LeftWheel] = event.values[0];              // Ref. speed of wheels in m/s
-            mRobotSensorManager.SensorData[e_Sensor.RefSpeed_RightWheel] = event.values[1];
-        }
-        // Justin debug
-        if (LogOdometryOn) {
-            if (System.currentTimeMillis() - timeStamp_Debug > 1000) {
-                timeStamp_Debug = System.currentTimeMillis();
-                Log.i(TAG, String.format("Changed -- onSensorChanged Odometry_X: %3.3f Odometry_Y: %3.3f Odometry_Theta: %3.3f ", mRobotSensorManager.SensorData[e_Sensor.Odometry_X], mRobotSensorManager.SensorData[e_Sensor.Odometry_Y], Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.Odometry_Theta])));
-            }
-        }
-    }
-
-    @Override
-    public void onAccuracyChanged(Sensor sensor, int accuracy) {
-    }
 
     // RobotAvoidanceManager
     public void setObstacle(float[] inputs) {

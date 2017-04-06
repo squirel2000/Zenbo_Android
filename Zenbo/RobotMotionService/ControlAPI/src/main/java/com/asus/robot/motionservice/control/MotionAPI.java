@@ -1344,13 +1344,6 @@ public class MotionAPI {
             // reset acceleration to default
             Log.i(TAG, String.format("Reset default acceleration of neck"));
             CmdData = new float[]{(float) Math.toRadians(250), (float) Math.toRadians(250)};
-            mRobotSendCommand.sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckYaw, e_MCUPara.Acceleration, CmdData));
-            CmdData = new float[]{(float) Math.toRadians(280), (float) Math.toRadians(280)};
-            mRobotSendCommand.sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckPitch, e_MCUPara.Acceleration, CmdData));
-            Log.i(TAG, String.format("Reset default acceleration of Base"));
-            CmdData = new float[]{0.5f, 0.5f};
-            mRobotSendCommand.sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_L, e_MCUPara.Acceleration, CmdData));
-            mRobotSendCommand.sendCommand(setMCUPara(e_CmdID.ControllerLimit, e_MotorNo.Wheel_R, e_MCUPara.Acceleration, CmdData));
             result = mRobotSendCommand.sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckYaw, e_MCUPara.Acceleration, CmdData));
             CmdData = new float[]{(float) Math.toRadians(280), (float) Math.toRadians(280)};
             result = mRobotSendCommand.sendCommand(setMCUPara(e_CmdID.ControllerLimit, (short) e_MotorNo.NeckPitch, e_MCUPara.Acceleration, CmdData));

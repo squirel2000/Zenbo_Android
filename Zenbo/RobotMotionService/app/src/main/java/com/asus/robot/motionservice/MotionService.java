@@ -2487,7 +2487,7 @@ public class MotionService extends Service implements SensorEventListener {
 	robotControlManager.unregisterFeedbackPacketCallback(robotControlCallback);
         this.unregisterReceiver(this.batteryInfoReceiver);
         this.unregisterReceiver(this.kidnappingInfoReceiver);
-        mSensorManager.unregisterListener(mMotionAPI);
+        mSensorManager.unregisterListener(mMotionAPI.mRobotSensorManager);
         mServerCallBacks.kill();
         mHandler.removeMessages(mMotionAPI.mRobotSensorManager.BUMP_SENSOR);
         getContentResolver().unregisterContentObserver(motionContentObserver);

@@ -430,23 +430,23 @@ public class MotionAPI {
 
         if (vx != 0 || wz != 0) baseStopFlag = false;
 
-//        do {
+        do {
             result = checkRemoteControlSafety(e_RemoteControl.CtrlBaseVel, vx, wz, accTime, AvoidMode);
             Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f), baseStopFlag = %b, result = %d", vx, wz, baseStopFlag, result));
             if (baseStopFlag == true || result < e_rtn.Initial) {
                 RemoteControlFrontSafety = true;
                 RemoteControlRearSafety = true;
                 setTaskSpaceVel_result = setTaskSpaceVel(0, 0, accTime, AvoidMode);
-//                break;
+                break;
             } else setTaskSpaceVel_result = setTaskSpaceVel(vx, wz, accTime, AvoidMode);
             if (setTaskSpaceVel_result < e_rtn.Initial) result = setTaskSpaceVel_result;
-//            try {
-//                Thread.sleep(100);
-//            } catch (InterruptedException e) {
-//                e.printStackTrace();
-//            }
-//        }
-//        while (vx != 0 || wz != 0);
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }
+        while (vx != 0 || wz != 0);
 
         Log.i(TAG, String.format("ctrlBaseVel final result = %d", result));
         return result;
@@ -832,16 +832,17 @@ public class MotionAPI {
 
     /**
      * Move from current position (xA, yA, thetaA) to a target (xB, yB, thetaB) based on the path-finding algorithm.
+     *
      * @param iSessionA the floor where start pose is
-     * @param iSubmapA the room where start pose is
-     * @param ixA     current location of the robot in x-axis direction (m)
-     * @param iyA     current location of the robot in y-axis direction (m)
-     * @param ithetaA current heading direction of the robot (radian)
+     * @param iSubmapA  the room where start pose is
+     * @param ixA       current location of the robot in x-axis direction (m)
+     * @param iyA       current location of the robot in y-axis direction (m)
+     * @param ithetaA   current heading direction of the robot (radian)
      * @param iSessionB the floor where target pose is
-     * @param iSubmapB the room where target pose is
-     * @param ixB     target position of the robot in x-axis direction (m)
-     * @param iyB     target position of the robot in y-axis direction (m)
-     * @param ithetaB target heading direction of the robot (radian)
+     * @param iSubmapB  the room where target pose is
+     * @param ixB       target position of the robot in x-axis direction (m)
+     * @param iyB       target position of the robot in y-axis direction (m)
+     * @param ithetaB   target heading direction of the robot (radian)
      * @return
      */
     private int checkPathExistence(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB) {
@@ -1281,7 +1282,8 @@ public class MotionAPI {
                         Log.i(TAG, String.format("setMCUPara Base Acceleration: %3.3f", CmdData[0]));
                     }
                     Log.i(TAG, String.format("Base(%d, %d, %d) in %d (ms) and delay time: %d(ms), index_B: %d, tempo: %.3f", targetPose_B[0], targetPose_B[1], targetPose_B[2] / 10, targetPose_B[3], delay_B, index_B, TempoGain));
-                    if (!chargingStatus) result = mRobotSendCommand.sendCommand(ctrlBasePosition(targetPose_B));
+                    if (!chargingStatus)
+                        result = mRobotSendCommand.sendCommand(ctrlBasePosition(targetPose_B));
                     index_B = index_B + unit_B;
                     delay_B = (short) (TempoGain * ActionArray_B[index_B + e_SpecificAction.Delay_Base - unit_B]);
                     timeStamp1 = System.currentTimeMillis();
@@ -1705,7 +1707,7 @@ public class MotionAPI {
     private String getVersionNO() throws RemoteException {
         return VersionNO;
     }
-    
+
     public int setBaseTurningCoeffBridge(float cvSF, float cvSFL, float cvSFR, float cvSL, float cvSR) {
         return setBaseTurningCoeff(cvSF, cvSFL, cvSFR, cvSL, cvSR);
     }
@@ -1996,7 +1998,7 @@ public class MotionAPI {
                 SampleCount++;
                 Thread.sleep(time_Sleep);
 
-                Status =mRobotSensorManager.SensorStatus[e_Status.DockingStatus];
+                Status = mRobotSensorManager.SensorStatus[e_Status.DockingStatus];
                 State = Status & 0x0F;      // The lower 4 bits are used to record the state machine of the docking process
                 if (Status != OldStatus) {
                     OldStatus = Status;
@@ -2132,7 +2134,7 @@ public class MotionAPI {
         try {
             Thread.sleep(2000);
             if (mRobotSendCommand.sendCommand(MoveToSize(Volume)) > e_rtn.Initial) {                  // Move backward about -0.095 m
-                if(mRobotSendCommand.sendCommand(relMoveTo(Volume, Index, targetPose, e_AvoidMode.ByPass)) < e_rtn.Initial)   // Disable the obstacle avoidance for preventing from interfereing the backward movement.
+                if (mRobotSendCommand.sendCommand(relMoveTo(Volume, Index, targetPose, e_AvoidMode.ByPass)) < e_rtn.Initial)   // Disable the obstacle avoidance for preventing from interfereing the backward movement.
                     status = e_rtn.FailSendCmdData;
             } else {
                 status = e_rtn.FailSendCmdData;

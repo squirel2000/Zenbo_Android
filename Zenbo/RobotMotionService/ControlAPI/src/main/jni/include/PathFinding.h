@@ -36,20 +36,37 @@ public:
 
 private:
 	int xStart;
-	int yStart;
-	int thetaStart;
-	int xFinish;
-	int yFinish;
-	int thetaFinish;
-	int** map;
-	bool isFreeSpace(int x, int y);
-	bool isLinePassObstacle(int x1, int y1, int x2, int y2);
-	void shiftAwayFromObstacle(vector < vector<int> > &Route, int dist);
-	void calDistFromObstacle(int x1, int y1, int x2, int y2, int** distArray);
-	void insertElement(vector < vector<int> > &Route, int index_insert, int x, int y, int mode);
-	void checkAllPointsSafety(vector < vector<int> > &Route);
-	void release2DVector(vector < vector<int> > &vector2D);
-	void printRelSegPath(const char* tag, vector < vector<int> > &Route);
+    int yStart;
+    int thetaStart;
+    int xFinish;
+    int yFinish;
+    int thetaFinish;
+    int** map;
+    bool isFreeSpace(int x, int y);
+    bool isLinePassObstacle(int xf, int yf, int xi, int yi);
+    void shiftAwayFromObstacle(vector < vector<int> > &Route, int dist);
+    void calDistFromObstacle(int xf, int yf, int xi, int yi, int** distArray);
+    void insertElement(vector < vector<int> > &Route, int index_insert, int x, int y, int mode);
+    void checkAllPointsSafety(vector < vector<int> > &Route);
+    void release2DVector(vector < vector<int> > &vector2D);
+    void printRelSegPath(const char* tag, vector < vector<int> > &Route);
+};
+
+class Line {
+	Line(){};
+
+public:
+	Line(int xf, int yf, int xi, int yi);
+	int delta_temp;
+	int delta_x;
+	int delta_y;
+	float slope;
+	int getLineElement(int type, int index);
+	void release();
+
+private:
+	int xi;
+	int yi;
 };
 
 class node {
@@ -82,5 +99,6 @@ public:
 
 void* new2d(int height, int width, int data_type);
 float normalAngle(float angle);
+int findMinOfArray(int mode, int height, int width, int** A);
 
 #endif //ASUSBOT_PATHFINDING_H

@@ -51,7 +51,7 @@ void node::updatePriority(const int & xDest, const int & yDest) {
 
 // give better priority to going strait instead of diagonally
 void node::nextLevel(const int & i) {	// i: direction
-    level += (i%2==0? 10:14);
+	level += (i % 2 == 0 ? 10 : 14);	// level += (i%2==0? 1000:1001);
 }
 
 
@@ -108,33 +108,23 @@ bool MotionPathPlan::isFreeSpace(int x, int y) {
 * x1 and y1: the coordinator of the point1
 * x2 and y2: the coordinator of the point2
 */
-bool MotionPathPlan::isLinePassObstacle(int x1, int y1, int x2, int y2){
-	float slope = 0;
-	int delta_x = 0, delta_y = 0, x = 0, y = 0, delta_temp = 0;
-	bool flag = false;
+bool MotionPathPlan::isLinePassObstacle(int xf, int yf, int xi, int yi){
+	bool result = false;
+    int x, y;
+	Line mLine(xf, yf, xi, yi);
 
-	delta_x = x1 - x2;
-	delta_y = y1 - y2;
-	if (delta_x != 0) {
-		slope = ((float)delta_y / delta_x);
-		delta_temp = delta_x;
-	}
-	else {
-		slope = 1;
-		delta_temp = delta_y;
-		x = x2;
-	}
-	for (int i = 0; i < abs(delta_temp); i++) {
-		if (delta_x != 0) x = x2 + Sign(delta_temp) * i;
-		y = y2 + round(Sign(delta_temp) * slope * i);
+	for (int i = 0; i < abs(mLine.delta_temp); i++) {
+		x = mLine.getLineElement(X_index, i);
+        y = mLine.getLineElement(Y_index, i);
 		if (!isFreeSpace(x, y)){
-		    LOGI("Seg-Line pass through the obstacle! (%d, %d) to (%d, %d)", x1 + xStart, y1 + yStart, x2 + xStart, y2 + yStart);
-			flag = true;
+		    LOGI("Seg-Line pass through the obstacle! (%d, %d) to (%d, %d)", xf + xStart, yf + yStart, xi + xStart, yi + yStart);
+			result = true;
 			break;
 		}
 	}
+    mLine.release();
 
-	return flag;
+	return result;
 }
 
 /*
@@ -144,23 +134,50 @@ bool MotionPathPlan::isLinePassObstacle(int x1, int y1, int x2, int y2){
 * dist: the distance from obstacle
 */
 void MotionPathPlan::shiftAwayFromObstacle(vector < vector<int> > &Route, int dist){
-	int xdi = 0, ydj = 0;
-	int size = Route[X_index].size();
+	// compare x-direction with y-direction of via point which is more narrow
+    // if the distance from obstacle is less than dist(input), then move via point to middle of the passageway
+    // else move the via points dist from obstacle
+    // except start and target point
+    int size = Route[X_index].size() - 1;
+    int index = 1, shift_x, shift_y;
 
-	for (int i = 0; i < size; i++) {
-		int x = Route[X_index][i];
-		int y = Route[Y_index][i];
-		int temp_x = 0, temp_y = 0, pixel = 1;
-		while (pixel < dist && i > 0 && i < size - 1) {
-			if (isFreeSpace(x + pixel, y)) temp_x++;
-			if (isFreeSpace(x - pixel, y)) temp_x--;
-			if (isFreeSpace(x, y + pixel)) temp_y++;
-			if (isFreeSpace(x, y - pixel)) temp_y--;
-			pixel++;
-		}
-		Route[X_index][i] = Route[X_index][i] + temp_x;
-		Route[Y_index][i] = Route[Y_index][i] + temp_y;
-	}
+    while (index < size){
+        shift_x = 0, shift_y = 0;
+        Line mLine = Line(Route[X_index][index + 1], Route[Y_index][index + 1], Route[X_index][index], Route[Y_index][index]);
+        int** distance_array = NEW2D(abs(mLine.delta_temp) + 1, 4, int);
+        calDistFromObstacle(Route[X_index][index + 1], Route[Y_index][index + 1],
+            Route[X_index][index], Route[Y_index][index], distance_array);
+        // function?
+        if ((distance_array[0][Dist_R] + distance_array[0][Dist_L]) <= (distance_array[0][Dist_Up] + distance_array[0][Dist_Down])){
+            shift_x = min(dist, (distance_array[0][Dist_R] - distance_array[0][Dist_L]) / 2);
+        }
+        else if ((distance_array[0][Dist_R] + distance_array[0][Dist_L]) >= (distance_array[0][Dist_Up] + distance_array[0][Dist_Down])){
+            shift_y = min(dist, (distance_array[0][Dist_Up] - distance_array[0][Dist_Down]) / 2);
+        }
+        LOGI("shift_x: %d, shift_y: %d", shift_x, shift_y);
+        Route[X_index][index] += shift_x;
+        Route[Y_index][index] += shift_y;
+
+        if (isLinePassObstacle(Route[X_index][index + 1], Route[Y_index][index + 1], Route[X_index][index], Route[Y_index][index])){
+            int index_min = 0;
+            if (shift_x != 0){
+                index_min = findMinOfArray(X_index, abs(mLine.delta_temp) + 1, 4, distance_array);
+                Route[X_index][index] -= shift_x - (distance_array[index_min][Dist_R] - distance_array[index_min][Dist_L]) / 2;
+                Route[X_index][index + 1] += (distance_array[index_min][Dist_R] - distance_array[index_min][Dist_L]) / 2;
+            }
+            if (shift_y != 0){
+                index_min = findMinOfArray(Y_index, abs(mLine.delta_temp) + 1, 4, distance_array);
+                Route[Y_index][index] -= shift_y - (distance_array[index_min][Dist_Up] - distance_array[index_min][Dist_Down]) / 2;
+                Route[Y_index][index + 1] += (distance_array[index_min][Dist_Up] - distance_array[index_min][Dist_Down]) / 2;
+            }
+            index++;
+        }
+
+        delete[] distance_array;
+        mLine.release();
+        index++;
+    }
+
 	printRelSegPath("after shiftAwayFromObstacle", Route);
 }
 
@@ -171,8 +188,8 @@ void MotionPathPlan::shiftAwayFromObstacle(vector < vector<int> > &Route, int di
 void MotionPathPlan::getShortcut(vector < vector<int> > &Route){
 	if (Route[X_index].size() == 0) LOGI("Do A* first!");
 	else{
-		shiftAwayFromObstacle(Route, 5);
-		int nextTwo = 2, current = 0, redundant = 0, x1 = 0, y1 = 0, x2 = 0, y2 = 0, size = 0;
+		shiftAwayFromObstacle(Route, 12);
+		int nextTwo = 2, current = 0, redundant = 0, size = 0;
 		bool stop = false, obstacle = false;
 		vector<int>::iterator address_begin_x = Route[X_index].begin();
 		vector<int>::iterator address_begin_y = Route[Y_index].begin();
@@ -206,28 +223,16 @@ void MotionPathPlan::getShortcut(vector < vector<int> > &Route){
 /*
 * calculate the distances from obstacle of every segment route
 * Route: 2D vector after getShortcut
-* distArray: distances(horizantal and vertical) from obstacle
+* distArray: distances(horizontal and vertical) from obstacle
 */
-void MotionPathPlan::calDistFromObstacle(int x1, int y1, int x2, int y2, int** distArray){
-	int pixel, dist_R, dist_L, dist_Up, dist_Down;
-	int delta_x, delta_y, delta_temp, x, y;
-	bool dist_R_flag, dist_L_flag, dist_Up_flag, dist_Down_flag, flag_start = false;
-	float slope = 0;
+void MotionPathPlan::calDistFromObstacle(int xf, int yf, int xi, int yi, int** distArray){
+	int pixel, dist_R, dist_L, dist_Up, dist_Down, x, y;
+	bool dist_R_flag, dist_L_flag, dist_Up_flag, dist_Down_flag;
+	Line mLine = Line(xf, yf, xi, yi);
 
-	delta_x = x1 - x2;
-	delta_y = y1 - y2;
-	if (delta_x != 0) {
-		slope = ((float)delta_y / delta_x);
-		delta_temp = delta_x;
-	}
-	else {
-		slope = 1;
-		delta_temp = delta_y;
-		x = x2;
-	}
-	for (int i = 0; i < abs(delta_temp); i++) {
-		if (delta_x != 0) x = x2 + Sign(delta_temp) * i;
-		y = y2 + round(Sign(delta_temp) * slope * i);
+	for (int i = 0; i <= abs(mLine.delta_temp); i++) {
+        x = mLine.getLineElement(X_index, i);
+        y = mLine.getLineElement(Y_index, i);
 		dist_R = 0, dist_L = 0, dist_Up = 0, dist_Down = 0;
 		dist_R_flag = true, dist_L_flag = true, dist_Up_flag = true, dist_Down_flag = true;
 		pixel = 1;
@@ -248,6 +253,7 @@ void MotionPathPlan::calDistFromObstacle(int x1, int y1, int x2, int y2, int** d
 		distArray[i][Dist_Up] = dist_Up;
 		distArray[i][Dist_Down] = dist_Down;
 	}
+	mLine.release();
 }
 
 /*
@@ -267,83 +273,78 @@ void MotionPathPlan::insertElement(vector < vector<int> > &Route, int index_inse
 * Route: 2D vector after calDistFromObstacle
 */
 void MotionPathPlan::addWaypointForCorridor(vector < vector<int> > &Route){
-	int index = 0, i_start, i_end, count_insert = 0, delta_temp, delta_x, delta_y;
-	bool narrow_x, narrow_y, corridor_start, corridor_end, flag_start, corridor_mode;
-	int size = Route[X_index].size() - 1;
-	float slope;
+	int index = 0, i_start, i_end, count_insert = 0, delta_x, delta_y;
+    bool narrow_x, narrow_y, corridor_start, corridor_end, flag_start, corridor_mode;
+    int size = Route[X_index].size() - 1;
+
 	while (index < size){
 		flag_start = false, corridor_mode = false, narrow_x = false, narrow_y = false, corridor_start = false, corridor_end = false;
-		i_start = 0, i_end = 0;
-		delta_x = Route[X_index][index + 1] - Route[X_index][index];
-		delta_y = Route[Y_index][index + 1] - Route[Y_index][index];
-		if (delta_x != 0){
-			slope = ((float)delta_y / delta_x);
-			delta_temp = delta_x;
-		}
-		else{
-			slope = 1;
-			delta_temp = delta_y;
-		}
-		int** distance_array = NEW2D(abs(delta_temp), 4, int);
+        i_start = 0, i_end = 0, count_insert = 0;
+        Line mLine = Line(Route[X_index][index + 1], Route[Y_index][index + 1], Route[X_index][index], Route[Y_index][index]);
+		int** distance_array = NEW2D(abs(mLine.delta_temp) + 1, 4, int);
 		calDistFromObstacle(Route[X_index][index + 1], Route[Y_index][index + 1],
 			Route[X_index][index], Route[Y_index][index], distance_array);
 
-		for (int i = 0; i < abs(delta_temp); i++){
+		for (int i = 0; i <= abs(mLine.delta_temp); i++){
 			if (distance_array[i][Dist_R] + distance_array[i][Dist_L] <= CorridorPixelLength) narrow_x = true;
-			if (distance_array[i][Dist_Up] + distance_array[i][Dist_Down] <= CorridorPixelLength) narrow_y = true;
-			if (narrow_x || narrow_y){
-				// determine the start and end of the corridor
-				if (!flag_start){
-					i_start = i;
-					if (i_start <= DistFromCorridor) corridor_start = true;
-					flag_start = true;
-				}
-				i_end = i;
-				corridor_mode = true;
-			}
-			else{
-				if (!flag_start) corridor_mode = false;
-			}
-			//if (i_end + DistFromCorridor >= abs(delta_temp)) corridor_end = true;
-			if (i_end <= abs(delta_temp)) corridor_end = true;
-			else corridor_end = false;
-		 }
+            if (distance_array[i][Dist_Up] + distance_array[i][Dist_Down] <= CorridorPixelLength) narrow_y = true;
+            if (narrow_x || narrow_y){
+                // determine the start and end of the corridor
+                if (!flag_start){
+                    i_start = i;
+                    if (i_start <= DistFromCorridor) corridor_start = true;
+                    flag_start = true;
+                }
+                corridor_mode = true;
+            }
+            else{
+                if (!flag_start) corridor_mode = false;
+            }
+            if ((distance_array[i][Dist_R] + distance_array[i][Dist_L] <= CorridorPixelLength
+                || distance_array[i][Dist_Up] + distance_array[i][Dist_Down] <= CorridorPixelLength) && corridor_mode){
+                i_end = i;
+            }
+            if (i_end + DistFromCorridor >= abs(mLine.delta_temp)) corridor_end = true;
+            else corridor_end = false;
+        }
 		if (corridor_mode){
 		    LOGI("index: %d, narrow_x: %d, narrow_y: %d, i_start: %d, i_end: %d", index, narrow_x, narrow_y, i_start, i_end);
 			if (corridor_start && corridor_end) {
-				Route[Mode_index][index + count_insert + 1] = AvoidMode_Corridor;
+				Route[Mode_index][index + 1] = AvoidMode_Corridor;
 			}
 			else{
 				int value_x = 0, value_y = 0, value_mode = 0;
-				if (narrow_x) value_x = Route[X_index][index] + Sign(delta_temp) * i_start + (distance_array[i_start][Dist_R] - distance_array[i_start][Dist_L]) / 2;
-				else value_x = Route[X_index][index] + Sign(delta_temp) * i_start;
-				if (narrow_y) value_y = Route[Y_index][index] + round(Sign(delta_temp) * i_start * slope) + (distance_array[i_start][Dist_Up] - distance_array[i_start][Dist_Down]) / 2;
-				else value_y = Route[Y_index][index] + round(Sign(delta_temp) * i_start * slope);
-				value_mode = AvoidMode_Normal;
+                if (narrow_x) value_x = mLine.getLineElement(X_index, i_start) + (distance_array[i_start][Dist_R] - distance_array[i_start][Dist_L]) / 2;
+                else value_x = mLine.getLineElement(X_index, i_start);
+                if (narrow_y) value_y = mLine.getLineElement(Y_index, i_start) + (distance_array[i_start][Dist_Up] - distance_array[i_start][Dist_Down]) / 2;
+                else value_y = mLine.getLineElement(Y_index, i_start);
+                value_mode = AvoidMode_Normal;
 				if (!corridor_start) {
 					// add way-point in beginning of corridor
-					insertElement(Route, count_insert, value_x, value_y, value_mode);
-					count_insert = count_insert + 1;
+					insertElement(Route, index + count_insert, value_x, value_y, value_mode);
+                    count_insert = count_insert + 1;
 					Route[Mode_index][index + count_insert + 1] = AvoidMode_Corridor;
 					LOGI("insert a point at corridor_start: direction(%d, %d), Pose(%d, %d, %d)", narrow_x, narrow_y, value_x + xStart, value_y + yStart, value_mode);
 				}
 				value_x = 0, value_y = 0, value_mode = 0;
-				if (narrow_x) value_x = Route[X_index][index] + Sign(delta_temp) * i_end + (distance_array[i_end][Dist_R] - distance_array[i_end][Dist_L]) / 2;
-				else value_x = Route[X_index][index] + Sign(delta_temp) * i_end;
-				if (narrow_y) value_y = Route[Y_index][index] + round(Sign(delta_temp) * i_end * slope) + (distance_array[i_end][Dist_Up] - distance_array[i_end][Dist_Down]) / 2;
-				else value_y = Route[Y_index][index] + round(Sign(delta_temp) * i_end * slope);
-				value_mode = AvoidMode_Corridor;
+				if (narrow_x) value_x = mLine.getLineElement(X_index, i_end) + (distance_array[i_end][Dist_R] - distance_array[i_end][Dist_L]) / 2;
+                else value_x = mLine.getLineElement(X_index, i_end);
+                if (narrow_y) value_y = mLine.getLineElement(Y_index, i_end) + (distance_array[i_end][Dist_Up] - distance_array[i_end][Dist_Down]) / 2;
+                else value_y = mLine.getLineElement(Y_index, i_end);
+                value_mode = AvoidMode_Corridor;
 				if (!corridor_end) {
 					// add way-point in beginning of corridor
-					insertElement(Route, count_insert, value_x, value_y, value_mode);
-					count_insert = count_insert + 1;
+					insertElement(Route, index + count_insert, value_x, value_y, value_mode);
+                    count_insert = count_insert + 1;
 					Route[Mode_index][index + count_insert + 1] = AvoidMode_Normal;
 					LOGI("insert a point at corridor_end: direction(%d, %d), Pose(%d, %d, %d)", narrow_x, narrow_y, value_x + xStart, value_y + yStart, value_mode);
 				}
 			}
 		}
-		delete[] distance_array;
-		index++;
+		size = Route[X_index].size() - 1;
+		mLine.release();
+        delete[] distance_array;
+        index = index + count_insert + 1;
 	}
     size_RelPathPt = Route[X_index].size();
 	checkAllPointsSafety(Route);
@@ -622,6 +623,62 @@ int MotionPathPlan::getCorrectedDoorOrientation(vector < vector<int> > &Route) {
 }
 
 /*
+* initialize the class members
+* xf and yf: the coordinate of the final point
+* xi and yi: the coordinate of the initial point
+*/
+Line::Line(int xf, int yf, int xi, int yi){
+	Line::xi = xi;
+	Line::yi = yi;
+	delta_x = xf - xi;
+	delta_y = yf - yi;
+	if (abs(delta_x) > 0){
+		slope = ((float)delta_y / delta_x);
+		if (fabs(slope) <= 1){
+			delta_temp = delta_x;
+		}
+		else{
+			slope = ((float)delta_x / delta_y);
+			delta_temp = delta_y;
+		}
+	}
+	else{
+		slope = 1;
+		delta_temp = delta_y;
+	}
+}
+
+/*
+* calculate the element in line
+* type: if type equal 0, then return x, else return y
+*/
+int Line::getLineElement(int type, int index){
+	int x, y = 0;
+	if (delta_x == 0){
+		x = xi;
+		y = round(slope * Sign(delta_temp) * index) + yi;
+	}
+	else if (abs(delta_x) >= abs(delta_y)){
+		x = xi + Sign(delta_temp) * index;
+		y = round(slope * Sign(delta_temp) * index) + yi;
+	}
+	else if (abs(delta_x) < abs(delta_y)){
+		x = round(slope * Sign(delta_temp) * index) + xi;
+		y = yi + Sign(delta_temp) * index;
+	}
+	//LOGI("Line element(x, y): (%d, %d)", x, y);
+	if (type == X_index) return x;
+	else return y;
+}
+
+/*
+* release memory if it is uesd
+*/
+void Line::release(){
+
+}
+
+/*
 * create 2D dynamic array
 * height: the height of the array
 * width: the width of the array
@@ -648,4 +705,26 @@ float normalAngle(float angle){
 	if (angle >= 2 * M_PI) angle -= 2 * M_PI;
 	if (angle < 0) angle += 2 * M_PI;
 	return angle;
+}
+
+/*
+* calculate the min of the sum of the two elements and return the index of min of sum
+* mode: if mode equal 0, calculate x-directin, else if equal 1, then calculate y-direction
+* height: the height of the array
+* width: the width of the array
+* A: input array(dist from obstacle)
+*/
+int findMinOfArray(int mode, int height, int width, int** A){
+	int index = 0, index_min = 0;
+	if (mode == 1) index = 2;
+	int min = A[0][index] + A[0][index + 1];
+	for (int i = 0; i < height; i++){
+		if (min > (A[i][index] + A[i][index + 1])){
+			min = A[i][index] + A[i][index + 1];
+			index_min = i;
+		}
+	}
+    LOGI("findMinOfArray: Mode: %d, index_min: %d, min = %d + %d", mode, index_min, A[index_min][index], A[index_min][index + 1]);
+
+	return index_min;
 }

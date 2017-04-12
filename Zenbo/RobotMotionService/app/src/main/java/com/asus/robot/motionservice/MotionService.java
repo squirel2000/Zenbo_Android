@@ -46,7 +46,6 @@ import com.asus.robotvisionmanager.RobotAvoidanceManager;
 import com.asus.robotvisionmanager.response.RobotAvoidanceError;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Timer;
 import java.util.TimerTask;
 
@@ -1674,7 +1673,7 @@ public class MotionService extends Service implements SensorEventListener {
             public boolean getBaseWheelLockStatus() throws RemoteException {
 
                 Log.i(TAG, String.format("Start -- getBaseWheelLockStatus()"));
-                int[] sensorStatus = mMotionAPI.getSensorStatus();
+                int[] sensorStatus = mMotionAPI.mRobotSensorManager.getSensorStatus();
 
                 if ((sensorStatus[e_Status.CurrentFlag] & e_Status.OC_Wheel_R) > 0) {
                        dbUnlockBaseWheel();
@@ -1785,6 +1784,35 @@ public class MotionService extends Service implements SensorEventListener {
                 return returnValue;
 
             }
+
+            /**
+             * Move from current position (xA, yA, thetaA) to a target (xB, yB, thetaB) based on the path-finding algorithm.
+             * @param SessionA the floor where start pose is
+             * @param SubmapA the room where start pose is
+             * @param ixA     current location of the robot in x-axis direction (m)
+             * @param iyA     current location of the robot in y-axis direction (m)
+             * @param ithetaA current heading direction of the robot (radian)
+             * @param SessionB the floor where target pose is
+             * @param SubmapB the room where target pose is
+             * @param ixB     target position of the robot in x-axis direction (m)
+             * @param iyB     target position of the robot in y-axis direction (m)
+             * @param ithetaB target heading direction of the robot (radian)
+             * @return path exist return true, else return false
+             */
+            @Override
+            public boolean checkPathExistence(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
+
+                Log.i(TAG, String.format("Start -- checkPathExistence(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB)"));
+                Log.i(TAG, String.format("Start -- SessionA: %d SubmapA: %d ixA: %3.5f iyA: %3.5f ithetaA: %3.5f SessionB: %d SubmapB: %d ixB: %3.5f iyB: %3.5f ithetaB: %3.5f ACFlag: %b", SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB, ACFlag));
+                requestMapPermission();
+                boolean returnValue = mMotionAPI.checkPathExistenceBridge(SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB);
+
+                Log.i(TAG, String.format("End -- checkPathExistence(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB)"));
+                Log.i(TAG, String.format("End -- SessionA: %d SubmapA: %d ixA: %3.5f iyA: %3.5f ithetaA: %3.5f SessionB: %d SubmapB: %d ixB: %3.5f iyB: %3.5f ithetaB: %3.5f returnValue: %b ACFlag: %b", SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB, returnValue, ACFlag));
+
+                return returnValue;
+            }
+
         };
     }
 
@@ -2256,6 +2284,7 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public boolean checkPathExistence(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
+                requestMapPermission();
                 return mMotionAPI.checkPathExistenceBridge(SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB);
             }
 
@@ -2282,9 +2311,9 @@ public class MotionService extends Service implements SensorEventListener {
 
         @Override
         public void onFeedbackPacket(byte [] buffer) {  // buffer is the original packet including "aa55"
-            mMotionAPI.setSensorStatus(mMotionAPI.sensorParser(buffer), mMotionAPI.getFirmwareInfo(buffer));
-            mMotionAPI.updateSensorData(mMotionAPI.getSensorStatus(), mMotionAPI.getSensorData(), mMotionAPI.getFirmwareStatus()); // update sensor data in every 20ms
-            mSensorHandler.sendMessage(mSensorHandler.obtainMessage(MotionAPI.BUMP_SENSOR)); // send sensor data and show the result in every second
+            mMotionAPI.mRobotSensorManager.setSensorStatus(mMotionAPI.mRobotSensorManager.sensorParser(buffer), mMotionAPI.mRobotSensorManager.getFirmwareInfo(buffer));
+            mMotionAPI.mRobotSensorManager.updateSensorData(mMotionAPI.mRobotSensorManager.getSensorStatus(), mMotionAPI.mRobotSensorManager.getSensorData(), mMotionAPI.mRobotSensorManager.getFirmwareStatus()); // update sensor data in every 20ms
+            mSensorHandler.sendMessage(mSensorHandler.obtainMessage(mMotionAPI.mRobotSensorManager.BUMP_SENSOR)); // send sensor data and show the result in every second
         }
 
     };
@@ -2321,14 +2350,14 @@ public class MotionService extends Service implements SensorEventListener {
                 case MotionAPI.BUMP_SENSOR:
                     for (int i=0; i<N; i++) {
                         try {
-                            String StatusMsg = mMotionAPI.convertStatusMsg(mMotionAPI.getSensorStatus(), mMotionAPI.getSensorData(), mMotionAPI.getFirmwareStatus());
+                            String StatusMsg = mMotionAPI.mRobotSensorManager.convertStatusMsg(mMotionAPI.mRobotSensorManager.getSensorStatus(), mMotionAPI.mRobotSensorManager.getSensorData(), mMotionAPI.mRobotSensorManager.getFirmwareStatus());
                             mServerCallBacks.getBroadcastItem(i).outSensorStatus(StatusMsg);
                         } catch (RemoteException e) {
                             Log.i(TAG, "RemoteException");
                         }
                     }
                     mServerCallBacks.finishBroadcast();
-                    sendMessageDelayed(obtainMessage(MotionAPI.BUMP_SENSOR), MotionAPI.sampleTime);
+                    sendMessageDelayed(obtainMessage(mMotionAPI.mRobotSensorManager.BUMP_SENSOR), mMotionAPI.mRobotSensorManager.sampleTime);
                     break;
                 default:
                     super.handleMessage(msg);
@@ -2356,8 +2385,8 @@ public class MotionService extends Service implements SensorEventListener {
         try {
             robotControlManager.registerFeedbackPacketCallback(robotControlCallback);
             mMotionAPI.setContext(this);
-            mMotionAPI.setRobotControlManager(robotControlManager);
-            mMotionAPI.setSensorManager(mSensorManager);
+            mMotionAPI.mRobotSendCommand.setRobotControlManager(robotControlManager);
+            mMotionAPI.mRobotSensorManager.setSensorManager(mSensorManager);
             applicationContext = this.getApplicationContext();
             getContentResolver().registerContentObserver(motionUri, true, motionContentObserver);
             Log.i(TAG, "--onCreate().RegisterFeedbackPacketCB-->");
@@ -2365,12 +2394,12 @@ public class MotionService extends Service implements SensorEventListener {
             e.printStackTrace();
         }
         // Init Sensor Manager
-        mMotionAPI.initSensorManager();
+        mMotionAPI.mRobotSensorManager.initSensorManager();
         this.initSensorManager();
         // bind data science service
         bindDataScienceService();
 	// Register Sensor Manager
-        mMotionAPI.sensorManagerRegister();
+        mMotionAPI.mRobotSensorManager.sensorManagerRegister();
         this.sensorManagerRegister();
         // init robot avoidance manager
         initRobotAvoidanceManager();
@@ -2458,9 +2487,9 @@ public class MotionService extends Service implements SensorEventListener {
 	    robotControlManager.unregisterFeedbackPacketCallback(robotControlCallback);
         this.unregisterReceiver(this.batteryInfoReceiver);
         this.unregisterReceiver(this.kidnappingInfoReceiver);
-        mSensorManager.unregisterListener(mMotionAPI);
+        mSensorManager.unregisterListener(mMotionAPI.mRobotSensorManager);
         mServerCallBacks.kill();
-        mHandler.removeMessages(MotionAPI.BUMP_SENSOR);
+        mHandler.removeMessages(mMotionAPI.mRobotSensorManager.BUMP_SENSOR);
         getContentResolver().unregisterContentObserver(motionContentObserver);
         unbindDataScienceService();
         super.onDestroy();
@@ -2502,7 +2531,7 @@ public class MotionService extends Service implements SensorEventListener {
     public void onRebind(Intent intent){
         // Register Sensor Manager again
         Log.i(TAG,String.format("--onRebind()-->"));
-        mMotionAPI.sensorManagerRegister();
+        mMotionAPI.mRobotSensorManager.sensorManagerRegister();
         robotControlManager.registerFeedbackPacketCallback(robotControlCallback);
         this.sensorManagerRegister();
     }
@@ -2600,9 +2629,9 @@ public class MotionService extends Service implements SensorEventListener {
         @Override
         public void reportDetectionStatus(int detectionStatus) throws RemoteException {
             // Log.d(TAG, "Detection Status: " + detectionStatus);
-            if(mMotionAPI.DataScienceDetectionStatus == e_BumpingStatus.Nothing && DataScienceOn){
+            if(mMotionAPI.mRobotSensorManager.DataScienceDetectionStatus == e_BumpingStatus.Nothing && DataScienceOn){
 //                Log.i(TAG,String.format("DataScience On!"));
-                mMotionAPI.DataScienceDetectionStatus = detectionStatus;
+                mMotionAPI.mRobotSensorManager.DataScienceDetectionStatus = detectionStatus;
             }
             switch (detectionStatus) {
                 case e_BumpingStatus.Trapping:

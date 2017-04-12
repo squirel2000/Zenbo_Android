@@ -243,7 +243,7 @@ public class Sensor_Frag extends Fragment {
             mFirmwareInfo = activity.getFirmwareStatus();
 
             SensorInfo = String.format(" TimeStamp: %.3f(sec)\n" +
-                            " OCP: %d, OTP: %d, Drop: %d, Sonar: %d, Neck: %d, Mobile: %d, Power: %d, Docking: %d, Buffer: %d, EVB: %d\n" +
+                            " OCP: %d, OTP: %d, Drop: %d, Sonar: %d, Neck: %d, Mobile: %d, Docking: %d, Buffer: %d, EVB: %d\n" +
                             " LeftWheel: %3.1f(deg), RightWheel: %3.1f(deg), NeckYaw: %3.1f(deg), NeckPitch: %3.1f(deg)\n" +
                             " Task.x/y/theta: %.3f(m), %.3f(m), %.1f(deg), AvoidTarget.x: %3.3f(m), AvoidTarget.y: %3.3f(m)\n" +
                             " IR_45 70(Dist/Rate): R: %.3f(%.2f), %.3f(%.2f); L: %.3f(%.2f), %.3f(%.2f); B: %.3f(%.2f)\n" +
@@ -253,7 +253,7 @@ public class Sensor_Frag extends Fragment {
 //                            " PWMYaw: %4.0f(count), PWMPitch: %4.0f(count), PWMLeftWheel: %4.0f(count), PWMRightWheel: %4.0f(count)\n" +
                             " FW.No: %.0f.%.0f.%.0f.%.0f, Limit: %.0f.%.0f.%.0f.%.0f.%.0f.%.0f, Offset: %.0f.%.0f.%.0f.%.0f, PID: %.0f.%.0f.%.0f.%.0f.%.0f.%.0f.%.0f.%.0f, DropIR.type: %.0f\n",
                     mSensorData[e_Sensor.TimeStamp],
-                    mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.TempFlag], mSensorStatus[e_Status.DropIRFlag], mSensorStatus[e_Status.SonarFlag], mSensorStatus[e_Status.NeckStatus], mSensorStatus[e_Status.BaseStatus], mSensorStatus[e_Status.BatteryStatus], mSensorStatus[e_Status.DockingStatus], mSensorStatus[e_Status.NeckBufferFlag], mSensorStatus[e_Status.ExceedVelBound],
+                    mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.TempFlag], mSensorStatus[e_Status.DropIRFlag], mSensorStatus[e_Status.SonarFlag], mSensorStatus[e_Status.NeckStatus], mSensorStatus[e_Status.BaseStatus], mSensorStatus[e_Status.DockingStatus], mSensorStatus[e_Status.NeckBufferFlag], mSensorStatus[e_Status.ExceedVelBound],
                     Math.toDegrees(mSensorData[e_Sensor.LeftWheelEnc])*0.01, Math.toDegrees(mSensorData[e_Sensor.RightWheelEnc])*0.01, Math.toDegrees(mSensorData[e_Sensor.NeckYawEnc]), Math.toDegrees(mSensorData[e_Sensor.NeckPitchEnc]),
                     mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]), mSensorData[e_Sensor.AvoidTarget_X], mSensorData[e_Sensor.AvoidTarget_Y],
                     mSensorData[e_Sensor.DropIR_Dist_R45], mSensorData[e_Sensor.DropIR_Rate_R45], mSensorData[e_Sensor.DropIR_Dist_R70], mSensorData[e_Sensor.DropIR_Rate_R70], mSensorData[e_Sensor.DropIR_Dist_L45], mSensorData[e_Sensor.DropIR_Rate_L45], mSensorData[e_Sensor.DropIR_Dist_L70], mSensorData[e_Sensor.DropIR_Rate_L70], mSensorData[e_Sensor.DropIR_Dist_B60], mSensorData[e_Sensor.DropIR_Rate_B60],

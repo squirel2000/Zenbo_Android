@@ -101,7 +101,9 @@ public class MotionAPI {
     TrackFollowUser mTrackFollowUser = new TrackFollowUser();
 
     private int stopFlag = 0, CanStopFlag = 0;
-    private boolean baseStopFlag = false; //Stop flag for base control
+    private boolean baseStopFlag = false; //Stop flag for base control vel
+    private boolean isCtrlBaseVel = false; //flag when CtrlBaseVel is called
+
     private boolean CanStopWait = false;
     private static float[] JointAngle = {0, 0};   // e_Encoder
     private final static String VersionNO = "Version Number:1.1.6.1";
@@ -184,6 +186,7 @@ public class MotionAPI {
     }
 
     private int Stop(int motorNo, float stopTime) throws RemoteException {
+        baseStopFlag = true;
         int result = e_rtn.Initial;
         Log.i(TAG, String.format("Stop(motorNo, stopTime) = (%d, %.3f)", motorNo, stopTime));
         clearProtection(true, true);
@@ -422,32 +425,45 @@ public class MotionAPI {
     }
 
     public int ctrlBaseVel(float vx, float wz, float accTime, int AvoidMode) {      // { m/sec, rad/s }
-        int result, setTaskSpaceVel_result;
-
+        int result = e_rtn.Initial, setTaskSpaceVel_result;
+        int cycle_count = 0;
+        isCtrlBaseVel = true;
         if (Math.abs(vx) > RobotSpec.Vmax) vx = Math.signum(vx) * RobotSpec.Vmax;
         if (Math.abs(wz) > RobotSpec.Vmax / RobotSpec.WHEELBASEBy2_m)
             wz = Math.signum(wz) * RobotSpec.Vmax / RobotSpec.WHEELBASEBy2_m;
 
         if (vx != 0 || wz != 0) baseStopFlag = false;
+        setTaskSpaceVel_result = setTaskSpaceVel(vx, wz, accTime, AvoidMode);
 
         do {
-            result = checkRemoteControlSafety(e_RemoteControl.CtrlBaseVel, vx, wz, accTime, AvoidMode);
-            Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f), baseStopFlag = %b, result = %d", vx, wz, baseStopFlag, result));
-            if (baseStopFlag == true || result < e_rtn.Initial) {
+            if (baseStopFlag == true) {
+                setTaskSpaceVel_result = setTaskSpaceVel(0, 0, accTime, AvoidMode);
+                Log.i(TAG, String.format("ctrlBaseVel baseStopFlag = true"));
                 RemoteControlFrontSafety = true;
                 RemoteControlRearSafety = true;
-                setTaskSpaceVel_result = setTaskSpaceVel(0, 0, accTime, AvoidMode);
                 break;
-            } else setTaskSpaceVel_result = setTaskSpaceVel(vx, wz, accTime, AvoidMode);
-            if (setTaskSpaceVel_result < e_rtn.Initial) result = setTaskSpaceVel_result;
+            }
+
             try {
-                Thread.sleep(100);
+                Thread.sleep(5);
             } catch (InterruptedException e) {
                 e.printStackTrace();
+            }
+            cycle_count ++;
+            if (cycle_count >= 20) {
+                Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f), baseStopFlag = %b, result = %d", vx, wz, baseStopFlag, result));
+                result = checkRemoteControlSafety(e_RemoteControl.CtrlBaseVel, vx, wz, accTime, AvoidMode);
+                cycle_count = 0;
+                if (result < e_rtn.Initial){
+                    setTaskSpaceVel_result = setTaskSpaceVel(0, 0, accTime, AvoidMode);
+                    break;
+                }
             }
         }
         while (vx != 0 || wz != 0);
 
+        if (setTaskSpaceVel_result < e_rtn.Initial) result = setTaskSpaceVel_result;
+        isCtrlBaseVel = false;
         Log.i(TAG, String.format("ctrlBaseVel final result = %d", result));
         return result;
     }

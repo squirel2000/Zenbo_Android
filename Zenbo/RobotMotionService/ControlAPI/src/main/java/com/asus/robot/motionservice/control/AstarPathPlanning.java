@@ -94,6 +94,30 @@ public class AstarPathPlanning {
     }
 
     /**
+     * save all the submaps into MapList
+     */
+    public int initMap() {
+        Log.i(TAG, String.format("initMap start!"));
+        for (int i = 0; i < UriList.size(); i++) {
+            MapList.add(BitmapToArray(UriToBitmap2(UriList, i)));
+        }
+        Log.i(TAG, String.format("initMap end!"));
+
+        return e_rtn.Pass;
+    }
+
+    /**
+     * check MapList is empty ot not
+     * @return if MapList is empty, then return true, else false
+     */
+    private boolean isMapListEmpty() {
+        boolean result = false;
+        if (MapList.isEmpty()) result = true;
+
+        return result;
+    }
+
+    /**
      * set uri from sampling service in array list
      *
      * @param uri
@@ -106,24 +130,15 @@ public class AstarPathPlanning {
     }
 
     /**
-     * release uri list
-     */
-    public void release() {
-        UriList.clear();
-        MapList.clear();
-        Log.i(TAG, String.format("Clean the map info!"));
-    }
-
-    /**
      * check uri list is empty or not
      *
      * @return if yes return false, else return true
      */
-    public boolean receiveUriFromSampling() {
-        boolean uri_flag = false;
-        if (!UriList.isEmpty()) uri_flag = true;
+    public boolean isUriListEmpty() {
+        boolean result = false;
+        if (UriList.isEmpty()) result = true;
 
-        return uri_flag;
+        return result;
     }
 
     /**
@@ -540,25 +555,6 @@ public class AstarPathPlanning {
         return mBitmap;
     }
 
-    // test for reduce consuming time
-    public void initMap() {
-        Log.i(TAG, String.format("initMap start!"));
-        if (MapList.isEmpty()) {
-            for (int i = 0; i < UriList.size(); i++) {
-                MapList.add(BitmapToArray(UriToBitmap2(UriList, i)));
-            }
-        }
-        Log.i(TAG, String.format("initMap end!"));
-    }
-
-    // check MapList is empty ot not
-    public boolean isMapListEmpty() {
-        boolean result = false;
-        if (MapList.isEmpty()) result = true;
-
-        return result;
-    }
-
     private int[][] chooseBitmap(ArrayList<int[][]> map, SessionID mSessionID, SubmapID mSubmapID) {
         RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
         mRobotMap.loadMapCreatedBySLAMService();
@@ -574,5 +570,14 @@ public class AstarPathPlanning {
         mRobotMap.release();
 
         return map.get(index);
+    }
+
+    /**
+     * release uri and map list
+     */
+    public void release() {
+        UriList.clear();
+        MapList.clear();
+        Log.i(TAG, String.format("Clean the map info!"));
     }
 }

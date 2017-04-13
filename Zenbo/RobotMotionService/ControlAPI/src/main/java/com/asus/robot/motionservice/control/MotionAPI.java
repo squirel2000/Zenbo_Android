@@ -102,7 +102,6 @@ public class MotionAPI {
 
     private int stopFlag = 0, CanStopFlag = 0;
     private boolean baseStopFlag = false; //Stop flag for base control vel
-    private boolean isCtrlBaseVel = false; //flag when CtrlBaseVel is called
 
     private boolean CanStopWait = false;
     private static float[] JointAngle = {0, 0};   // e_Encoder
@@ -427,7 +426,6 @@ public class MotionAPI {
     public int ctrlBaseVel(float vx, float wz, float accTime, int AvoidMode) {      // { m/sec, rad/s }
         int result = e_rtn.Initial, setTaskSpaceVel_result;
         int cycle_count = 0;
-        isCtrlBaseVel = true;
         if (Math.abs(vx) > RobotSpec.Vmax) vx = Math.signum(vx) * RobotSpec.Vmax;
         if (Math.abs(wz) > RobotSpec.Vmax / RobotSpec.WHEELBASEBy2_m)
             wz = Math.signum(wz) * RobotSpec.Vmax / RobotSpec.WHEELBASEBy2_m;
@@ -463,7 +461,6 @@ public class MotionAPI {
         while (vx != 0 || wz != 0);
 
         if (setTaskSpaceVel_result < e_rtn.Initial) result = setTaskSpaceVel_result;
-        isCtrlBaseVel = false;
         Log.i(TAG, String.format("ctrlBaseVel final result = %d", result));
         return result;
     }

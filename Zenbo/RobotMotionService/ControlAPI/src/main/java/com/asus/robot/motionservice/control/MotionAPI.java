@@ -102,7 +102,6 @@ public class MotionAPI {
 
     private int stopFlag = 0, CanStopFlag = 0;
     private boolean baseStopFlag = false; //Stop flag for base control vel
-    private boolean isCtrlBaseVel = false; //flag when CtrlBaseVel is called
 
     private boolean CanStopWait = false;
     private static float[] JointAngle = {0, 0};   // e_Encoder

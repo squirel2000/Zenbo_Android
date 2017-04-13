@@ -366,31 +366,9 @@ public class Moderate_Frag extends Fragment {
             new Thread(new Runnable() {
                 @Override
                 public void run() {
-                    // open android default application
-//                    Intent intent = new Intent(Intent.ACTION_MAIN);
-//                    intent.setPackage("com.google.android.youtube");
-//                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-//                    startActivity(intent);
-                    // open other application
-//                    Intent intent = getActivity().getPackageManager().getLaunchIntentForPackage("com.asus.testrobotvision");
-//                    startActivity(intent);
                     try {
-                        float [][] PoseArray =  new float[][]{{0, 0, (float) Math.toRadians(60), 1.5f},
-                                {0, 0, (float) Math.toRadians(120), 1.5f},
-                                {0, 0, (float) Math.toRadians(180), 1.5f},
-                                {0, 0, (float) Math.toRadians(240), 1.5f},
-                                {0, 0, (float) Math.toRadians(300), 1.5f},
-                                {0, 0, (float) Math.toRadians(360), 1.5f}};
-                        int ArrayLength = 6;
-                        mControlInterface.createDummyCoordinate(true);
-                        for (int index = 0; index < ArrayLength; index++) {
-                            mControlInterface.absMoveTo(PoseArray[index][0], PoseArray[index][1], PoseArray[index][2], PoseArray[index][3], 1); // AvoidMode is nonsense for relMoveTo.
-                            Thread.sleep(1000);
-                        }
-
+                        mControlInterface.reloadSubmap();
                     } catch (RemoteException e) {
-                        e.printStackTrace();
-                    } catch (InterruptedException e) {
                         e.printStackTrace();
                     }
                 }

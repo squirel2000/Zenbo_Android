@@ -770,7 +770,7 @@ public class MotionAPI {
         LogOdometryOn = false;
         OldExecutedIndex = 0; // reset OldExecutedIndex
         // clean map info
-        mAstarPathPlanning.release();
+//        mAstarPathPlanning.release();
 
         return result;
     }
@@ -849,6 +849,22 @@ public class MotionAPI {
         Pose2D PoseA = new Pose2D(ixA, iyA, ithetaA);   // (m, m, rad)
         Pose2D PoseB = new Pose2D(ixB, iyB, ithetaB);
         mAstarPathPlanning.setAstarPathPlanning(new SessionID(iSessionA), new SubmapID(iSubmapA), PoseA, new SessionID(iSessionB), new SubmapID(iSubmapB), PoseB);
+//        int count = 1;
+//        while (!mAstarPathPlanning.receiveUriFromSampling() && count <= timeout_map) {
+//            try {
+//                Thread.sleep(10);
+//            } catch (InterruptedException e) {
+//                e.printStackTrace();
+//            }
+//            count++;
+//        }
+//        Log.i(TAG, String.format("checkPathExistence: receive map info from Sampling takes: %d(ms)", count * 10));
+//        if (count >= timeout_map) return e_rtn.NoSLAMMap;
+//        mAstarPathPlanning.initMap();
+        return mAstarPathPlanning.calculatePathFromAToB();
+    }
+
+    public int initSubmapBridge(){
         int count = 1;
         while (!mAstarPathPlanning.receiveUriFromSampling() && count <= timeout_map) {
             try {
@@ -858,11 +874,16 @@ public class MotionAPI {
             }
             count++;
         }
-        Log.i(TAG, String.format("checkPathExistence: receive map info from Sampling takes: %d(ms)", count * 10));
+        Log.i(TAG, String.format("initSubmapBridge: receive map info from Sampling takes: %d(ms)", count * 10));
         if (count >= timeout_map) return e_rtn.NoSLAMMap;
         mAstarPathPlanning.initMap();
+        if(mAstarPathPlanning.isMapListEmpty()) return e_rtn.NoSLAMMap;
 
-        return mAstarPathPlanning.calculatePathFromAToB();
+        return e_rtn.Pass;
+    }
+
+    public void releaseSubmapBridge(){
+        mAstarPathPlanning.release();
     }
 
 

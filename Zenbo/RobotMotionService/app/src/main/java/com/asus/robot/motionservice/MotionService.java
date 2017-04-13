@@ -2025,7 +2025,7 @@ public class MotionService extends Service implements SensorEventListener {
             public int goFromAToBSubmap(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB, boolean execute) throws RemoteException {
 //                firstLaunch();
                 Log.i(TAG,String.format("goFromAToBSubmap"));
-                requestMapPermission();
+                //requestMapPermission();
                 Log.i(TAG,String.format("after requestMapPermission"));
                 int result = mMotionAPI.goFromAToBSubmapBridge(SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB, execute);
                 return result;
@@ -2284,8 +2284,21 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public boolean checkPathExistence(int SessionA, int SubmapA, float ixA, float iyA, float ithetaA, int SessionB, int SubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
-                requestMapPermission();
+                //requestMapPermission();
                 return mMotionAPI.checkPathExistenceBridge(SessionA, SubmapA, ixA, iyA, ithetaA, SessionB, SubmapB, ixB, iyB, ithetaB);
+            }
+
+            /**
+             * update all maps when sampling service informs
+             * @return >0 Pass; <0 Fail
+             * @throws RemoteException
+             */
+            @Override
+            public int reloadSubmap() throws RemoteException {
+                mMotionAPI.releaseSubmapBridge();
+                requestMapPermission();
+
+                return mMotionAPI.initSubmapBridge();
             }
 
             /**

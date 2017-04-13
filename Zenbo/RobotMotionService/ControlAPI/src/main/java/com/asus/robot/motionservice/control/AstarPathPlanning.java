@@ -95,6 +95,7 @@ public class AstarPathPlanning {
 
     /**
      * set uri from sampling service in array list
+     *
      * @param uri
      */
     public void setUriList(ArrayList<Uri> uri) {
@@ -108,12 +109,14 @@ public class AstarPathPlanning {
      * release uri list
      */
     public void release() {
-//        UriList.clear();
+        UriList.clear();
+        MapList.clear();
         Log.i(TAG, String.format("Clean the map info!"));
     }
 
     /**
      * check uri list is empty or not
+     *
      * @return if yes return false, else return true
      */
     public boolean receiveUriFromSampling() {
@@ -125,6 +128,7 @@ public class AstarPathPlanning {
 
     /**
      * return RelSegPath
+     *
      * @return path2D in list
      */
     public List<Path2D> getRelSegPath() {
@@ -137,6 +141,7 @@ public class AstarPathPlanning {
 
     /**
      * calculate the path from start pose to target pose
+     *
      * @return
      */
     public int calculatePathFromAToB() {
@@ -371,6 +376,7 @@ public class AstarPathPlanning {
 
     /**
      * execute A* path planning
+     *
      * @param mStart
      * @param mTarget
      * @param mSubmap
@@ -535,17 +541,25 @@ public class AstarPathPlanning {
     }
 
     // test for reduce consuming time
-    public void initMap(){
-        Log.i(TAG,String.format("initMap start!"));
-        if(MapList.isEmpty()) {
+    public void initMap() {
+        Log.i(TAG, String.format("initMap start!"));
+        if (MapList.isEmpty()) {
             for (int i = 0; i < UriList.size(); i++) {
                 MapList.add(BitmapToArray(UriToBitmap2(UriList, i)));
             }
         }
-        Log.i(TAG,String.format("initMap end!"));
+        Log.i(TAG, String.format("initMap end!"));
     }
 
-    private int[][] chooseBitmap(ArrayList<int[][]> map, SessionID mSessionID, SubmapID mSubmapID){
+    // check MapList is empty ot not
+    public boolean isMapListEmpty() {
+        boolean result = false;
+        if (MapList.isEmpty()) result = true;
+
+        return result;
+    }
+
+    private int[][] chooseBitmap(ArrayList<int[][]> map, SessionID mSessionID, SubmapID mSubmapID) {
         RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
         mRobotMap.loadMapCreatedBySLAMService();
         // calculate the start map index in specific sessionID

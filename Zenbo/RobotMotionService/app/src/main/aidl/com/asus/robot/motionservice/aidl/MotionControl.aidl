@@ -70,4 +70,5 @@ interface MotionControl {
     int setBaseTurningCoeff(in float cvSF, in float cvSFL, in float cvSFR, in float cvSL, in float cvSR);
     boolean enableDataScienceService(in boolean EnableSwitch);
     boolean checkPathExistence(in int SessionA, in int SubmapA, in float ixA, in float iyA, in float ithetaA, in int SessionB, in int SubmapB, in float ixB, in float iyB, in float ithetaB);
+    int reloadSubmap();
  }

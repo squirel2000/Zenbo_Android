@@ -433,7 +433,6 @@ public class MotionAPI {
 
         do {
             if (baseStopFlag == true) {
-                setTaskSpaceVel_result = setTaskSpaceVel(0, 0, accTime, AvoidMode);
                 Log.i(TAG, String.format("ctrlBaseVel baseStopFlag = true"));
                 RemoteControlFrontSafety = true;
                 RemoteControlRearSafety = true;
@@ -445,10 +444,11 @@ public class MotionAPI {
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
+
             cycle_count ++;
             if (cycle_count >= 20) {
-                Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f), baseStopFlag = %b, result = %d", vx, wz, baseStopFlag, result));
                 result = checkRemoteControlSafety(e_RemoteControl.CtrlBaseVel, vx, wz, accTime, AvoidMode);
+                Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f), baseStopFlag = %b, result = %d", vx, wz, baseStopFlag, result));
                 cycle_count = 0;
                 if (result < e_rtn.Initial){
                     setTaskSpaceVel_result = setTaskSpaceVel(0, 0, accTime, AvoidMode);
@@ -2013,8 +2013,9 @@ public class MotionAPI {
                 State = Status & 0x0F;      // The lower 4 bits are used to record the state machine of the docking process
                 if (Status != OldStatus) {
                     OldStatus = Status;
-                    Log.i(TAG, String.format("checkDockingStatus(Status, State) @ MCU = %d (Hex), %d; DockIR_L/C/R(%.0f, %.0f, %.0f)", Status, State, mRobotSensorManager.SensorData[e_Sensor.DockIR_Left], mRobotSensorManager.SensorData[e_Sensor.DockIR_Center], mRobotSensorManager.SensorData[e_Sensor.DockIR_Right]) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
+//                    Log.i(TAG, String.format("checkDockingStatus(Status, State) @ MCU = %d (Hex), %d; DockIR_L/C/R(%.0f, %.0f, %.0f)", Status, State, mRobotSensorManager.SensorData[e_Sensor.DockIR_Left], mRobotSensorManager.SensorData[e_Sensor.DockIR_Center], mRobotSensorManager.SensorData[e_Sensor.DockIR_Right]) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
                 }
+                Log.i(TAG, String.format("checkDockingStatus(Status, State) @ MCU = %d (Hex), %d; DockIR_L/C/R(%.0f, %.0f, %.0f)", Status, State, mRobotSensorManager.SensorData[e_Sensor.DockIR_Left], mRobotSensorManager.SensorData[e_Sensor.DockIR_Center], mRobotSensorManager.SensorData[e_Sensor.DockIR_Right]) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
 
                 // Check state in SafetyManager
                 result = mSafetyManager.checkDockingHomeSafety(mRobotSensorManager.mSensorInfo);

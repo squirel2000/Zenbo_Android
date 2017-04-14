@@ -101,7 +101,8 @@ public class MotionAPI {
     TrackFollowUser mTrackFollowUser = new TrackFollowUser();
 
     private int stopFlag = 0, CanStopFlag = 0;
-    private boolean baseStopFlag = false; //Stop flag for base control
+    private boolean baseStopFlag = false; //Stop flag for base control vel
+
     private boolean CanStopWait = false;
     private static float[] JointAngle = {0, 0};   // e_Encoder
     private final static String VersionNO = "Version Number:1.1.6.1";
@@ -184,6 +185,7 @@ public class MotionAPI {
     }
 
     private int Stop(int motorNo, float stopTime) throws RemoteException {
+        baseStopFlag = true;
         int result = e_rtn.Initial;
         Log.i(TAG, String.format("Stop(motorNo, stopTime) = (%d, %.3f)", motorNo, stopTime));
         clearProtection(true, true);
@@ -200,7 +202,6 @@ public class MotionAPI {
             case e_MotorNo.All:     // For simplicity, switch the order of AllNeck and AllWheel, and take off the "break;". By doing this way, AllNeck case will be executed.
                 vx = wz = 0;        // The case of e_MotorNo.AllWheel
                 result = setTaskSpaceVel(0, 0, stopTime, e_AvoidMode.Normal);        // mRobotStatus.setBaseJointSPD(new float[] {0, 0});
-                baseStopFlag = true;
             case e_MotorNo.AllNeck:
                 result = mRobotSendCommand.sendCommand(mMotionUtil.cmdBytesToHex(e_CmdID.NeckVelCtrl, new short[]{0, 0, (short) (stopTime * MCU_unit_msec), (short) (stopTime * MCU_unit_msec)}));
                 VelYaw = VelPitch = 0;
@@ -219,7 +220,6 @@ public class MotionAPI {
                 RemoteControlFrontSafety = true;
                 RemoteControlRearSafety = true;
                 result = setTaskSpaceVel(0, 0, stopTime, e_AvoidMode.Normal);        // mRobotStatus.setBaseJointSPD(new float[] {0, 0});
-                baseStopFlag = true;
                 previousResult = e_rtn.Pass; // for checkRemoteControl
                 break;
             default:
@@ -422,32 +422,43 @@ public class MotionAPI {
     }
 
     public int ctrlBaseVel(float vx, float wz, float accTime, int AvoidMode) {      // { m/sec, rad/s }
-        int result, setTaskSpaceVel_result;
-
+        int result = e_rtn.Initial, setTaskSpaceVel_result;
+        int cycle_count = 0;
         if (Math.abs(vx) > RobotSpec.Vmax) vx = Math.signum(vx) * RobotSpec.Vmax;
         if (Math.abs(wz) > RobotSpec.Vmax / RobotSpec.WHEELBASEBy2_m)
             wz = Math.signum(wz) * RobotSpec.Vmax / RobotSpec.WHEELBASEBy2_m;
 
         if (vx != 0 || wz != 0) baseStopFlag = false;
+        setTaskSpaceVel_result = setTaskSpaceVel(vx, wz, accTime, AvoidMode);
 
         do {
-            result = checkRemoteControlSafety(e_RemoteControl.CtrlBaseVel, vx, wz, accTime, AvoidMode);
-            Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f), baseStopFlag = %b, result = %d", vx, wz, baseStopFlag, result));
-            if (baseStopFlag == true || result < e_rtn.Initial) {
+            if (baseStopFlag == true) {
+                Log.i(TAG, String.format("ctrlBaseVel baseStopFlag = true"));
                 RemoteControlFrontSafety = true;
                 RemoteControlRearSafety = true;
-                setTaskSpaceVel_result = setTaskSpaceVel(0, 0, accTime, AvoidMode);
                 break;
-            } else setTaskSpaceVel_result = setTaskSpaceVel(vx, wz, accTime, AvoidMode);
-            if (setTaskSpaceVel_result < e_rtn.Initial) result = setTaskSpaceVel_result;
+            }
+
             try {
-                Thread.sleep(100);
+                Thread.sleep(5);
             } catch (InterruptedException e) {
                 e.printStackTrace();
+            }
+
+            cycle_count ++;
+            if (cycle_count >= 20) {
+                result = checkRemoteControlSafety(e_RemoteControl.CtrlBaseVel, vx, wz, accTime, AvoidMode);
+                Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f), baseStopFlag = %b, result = %d", vx, wz, baseStopFlag, result));
+                cycle_count = 0;
+                if (result < e_rtn.Initial){
+                    setTaskSpaceVel_result = setTaskSpaceVel(0, 0, accTime, AvoidMode);
+                    break;
+                }
             }
         }
         while (vx != 0 || wz != 0);
 
+        if (setTaskSpaceVel_result < e_rtn.Initial) result = setTaskSpaceVel_result;
         Log.i(TAG, String.format("ctrlBaseVel final result = %d", result));
         return result;
     }
@@ -2019,8 +2030,9 @@ public class MotionAPI {
                 State = Status & 0x0F;      // The lower 4 bits are used to record the state machine of the docking process
                 if (Status != OldStatus) {
                     OldStatus = Status;
-                    Log.i(TAG, String.format("checkDockingStatus(Status, State) @ MCU = %d (Hex), %d; DockIR_L/C/R(%.0f, %.0f, %.0f)", Status, State, mRobotSensorManager.SensorData[e_Sensor.DockIR_Left], mRobotSensorManager.SensorData[e_Sensor.DockIR_Center], mRobotSensorManager.SensorData[e_Sensor.DockIR_Right]) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
+//                    Log.i(TAG, String.format("checkDockingStatus(Status, State) @ MCU = %d (Hex), %d; DockIR_L/C/R(%.0f, %.0f, %.0f)", Status, State, mRobotSensorManager.SensorData[e_Sensor.DockIR_Left], mRobotSensorManager.SensorData[e_Sensor.DockIR_Center], mRobotSensorManager.SensorData[e_Sensor.DockIR_Right]) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
                 }
+                Log.i(TAG, String.format("checkDockingStatus(Status, State) @ MCU = %d (Hex), %d; DockIR_L/C/R(%.0f, %.0f, %.0f)", Status, State, mRobotSensorManager.SensorData[e_Sensor.DockIR_Left], mRobotSensorManager.SensorData[e_Sensor.DockIR_Center], mRobotSensorManager.SensorData[e_Sensor.DockIR_Right]) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
 
                 // Check state in SafetyManager
                 result = mSafetyManager.checkDockingHomeSafety(mRobotSensorManager.mSensorInfo);

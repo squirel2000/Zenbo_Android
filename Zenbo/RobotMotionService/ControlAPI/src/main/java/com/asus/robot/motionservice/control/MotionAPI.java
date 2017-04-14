@@ -2030,9 +2030,9 @@ public class MotionAPI {
                 State = Status & 0x0F;      // The lower 4 bits are used to record the state machine of the docking process
                 if (Status != OldStatus) {
                     OldStatus = Status;
-//                    Log.i(TAG, String.format("checkDockingStatus(Status, State) @ MCU = %d (Hex), %d; DockIR_L/C/R(%.0f, %.0f, %.0f)", Status, State, mRobotSensorManager.SensorData[e_Sensor.DockIR_Left], mRobotSensorManager.SensorData[e_Sensor.DockIR_Center], mRobotSensorManager.SensorData[e_Sensor.DockIR_Right]) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
+//                    Log.i(TAG, String.format("checkDockingStatus(Status, State) @ MCU = %d (Hex), %d", Status, State) + mMotionUtil.generateSensorInfoStringForDocking(mRobotSensorManager.mSensorInfo));
                 }
-                Log.i(TAG, String.format("checkDockingStatus(Status, State) @ MCU = %d (Hex), %d; DockIR_L/C/R(%.0f, %.0f, %.0f)", Status, State, mRobotSensorManager.SensorData[e_Sensor.DockIR_Left], mRobotSensorManager.SensorData[e_Sensor.DockIR_Center], mRobotSensorManager.SensorData[e_Sensor.DockIR_Right]) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
+                Log.i(TAG, String.format("checkDockingStatus(Status, State) @ MCU = %d (Hex), %d", Status, State) + mMotionUtil.generateSensorInfoStringForDocking(mRobotSensorManager.mSensorInfo));
 
                 // Check state in SafetyManager
                 result = mSafetyManager.checkDockingHomeSafety(mRobotSensorManager.mSensorInfo);

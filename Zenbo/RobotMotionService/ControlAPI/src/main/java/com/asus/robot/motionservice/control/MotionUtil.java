@@ -3,6 +3,7 @@ package com.asus.robot.motionservice.control;
 import android.util.Log;
 
 import com.asus.robot.motionservice.control.Class.Pose2D;
+import com.asus.robot.motionservice.control.Class.RobotSpec;
 import com.asus.robot.motionservice.control.Class.SensorInfo;
 import com.asus.robot.motionservice.control.Class.SessionID;
 import com.asus.robot.motionservice.control.Class.SubmapID;
@@ -173,9 +174,15 @@ public class MotionUtil {
                 String.format("; IR_45 70(Dist/Rate): R: %.3f(%.2f), %.3f(%.2f); L: %.3f(%.2f), %.3f(%.2f); B: %.3f(%.2f)", mSensorInfo.SensorData[e_Sensor.DropIR_Dist_R45], mSensorInfo.SensorData[e_Sensor.DropIR_Rate_R45], mSensorInfo.SensorData[e_Sensor.DropIR_Dist_R70], mSensorInfo.SensorData[e_Sensor.DropIR_Rate_R70], mSensorInfo.SensorData[e_Sensor.DropIR_Dist_L45], mSensorInfo.SensorData[e_Sensor.DropIR_Rate_L45], mSensorInfo.SensorData[e_Sensor.DropIR_Dist_L70], mSensorInfo.SensorData[e_Sensor.DropIR_Rate_L70], mSensorInfo.SensorData[e_Sensor.DropIR_Dist_B60], mSensorInfo.SensorData[e_Sensor.DropIR_Rate_B60]));
     }
 
-    public String generateSimpleSensorInfoString(SensorInfo mSensorInfo) {
-
-        return (String.format("; Sonar(%.3f, %.3f, %.3f, %.3f); DropFlag = %d", mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Rear], mSensorInfo.SensorStatus[e_Status.DropIRFlag]));
+    public String generateSensorInfoStringForDocking(SensorInfo mSensorInfo) {
+        float Vel = (mSensorInfo.SensorData[e_Sensor.RefSpeed_LeftWheel] + mSensorInfo.SensorData[e_Sensor.RefSpeed_RightWheel]) * 0.5f;
+        float Omega = (mSensorInfo.SensorData[e_Sensor.RefSpeed_RightWheel] - mSensorInfo.SensorData[e_Sensor.RefSpeed_LeftWheel]) / RobotSpec.WHEELBASE_m;
+        return (String.format("; DockIR_L/C/R(%.0f, %.0f, %.0f)", mSensorInfo.SensorData[e_Sensor.DockIR_Left], mSensorInfo.SensorData[e_Sensor.DockIR_Center], mSensorInfo.SensorData[e_Sensor.DockIR_Right]) +
+                String.format("; Ref L/R SPD(%.3f, %.3f); Vel/Omega(%.3f, %.3f)", mSensorInfo.SensorData[e_Sensor.RefSpeed_LeftWheel], mSensorInfo.SensorData[e_Sensor.RefSpeed_RightWheel], Vel, Omega) +
+                String.format("; OCP/OTP(%d, %d)", mSensorInfo.SensorStatus[e_Status.CurrentFlag], mSensorInfo.SensorStatus[e_Status.TempFlag]) +
+                String.format("; Odo(%.3f, %.3f, %.3f)", mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta]) +
+                String.format("; Sonar(%.3f, %.3f, %.3f, %.3f, %.3f, %.3f)", mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right], mSensorInfo.SensorData[e_Sensor.Sonar_Rear]) +
+                String.format("; IR_45 70(Dist/Rate): R: %.3f(%.2f), %.3f(%.2f); L: %.3f(%.2f), %.3f(%.2f); B: %.3f(%.2f)", mSensorInfo.SensorData[e_Sensor.DropIR_Dist_R45], mSensorInfo.SensorData[e_Sensor.DropIR_Rate_R45], mSensorInfo.SensorData[e_Sensor.DropIR_Dist_R70], mSensorInfo.SensorData[e_Sensor.DropIR_Rate_R70], mSensorInfo.SensorData[e_Sensor.DropIR_Dist_L45], mSensorInfo.SensorData[e_Sensor.DropIR_Rate_L45], mSensorInfo.SensorData[e_Sensor.DropIR_Dist_L70], mSensorInfo.SensorData[e_Sensor.DropIR_Rate_L70], mSensorInfo.SensorData[e_Sensor.DropIR_Dist_B60], mSensorInfo.SensorData[e_Sensor.DropIR_Rate_B60]));
     }
 
     public String outputPathInfoString(SessionID Session, SubmapID Submap, Pose2D Start, Pose2D Target) {

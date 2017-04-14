@@ -648,6 +648,65 @@ public class MotionAPI {
         return cmdHex;
     }
 
+    public boolean checkPathExistenceBridge(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
+        int result = checkPathExistence(iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB);
+
+        return (result == e_rtn.Pass);
+    }
+
+    /**
+     * Move from current position (xA, yA, thetaA) to a target (xB, yB, thetaB) based on the path-finding algorithm.
+     *
+     * @param iSessionA the floor where start pose is
+     * @param iSubmapA  the room where start pose is
+     * @param ixA       current location of the robot in x-axis direction (m)
+     * @param iyA       current location of the robot in y-axis direction (m)
+     * @param ithetaA   current heading direction of the robot (radian)
+     * @param iSessionB the floor where target pose is
+     * @param iSubmapB  the room where target pose is
+     * @param ixB       target position of the robot in x-axis direction (m)
+     * @param iyB       target position of the robot in y-axis direction (m)
+     * @param ithetaB   target heading direction of the robot (radian)
+     * @return
+     */
+    private int checkPathExistence(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB) {
+        Pose2D PoseA = new Pose2D(ixA, iyA, ithetaA);   // (m, m, rad)
+        Pose2D PoseB = new Pose2D(ixB, iyB, ithetaB);
+        mAstarPathPlanning.setAstarPathPlanning(new SessionID(iSessionA), new SubmapID(iSubmapA), PoseA, new SessionID(iSessionB), new SubmapID(iSubmapB), PoseB);
+//        int count = 1;
+//        while (!mAstarPathPlanning.receiveUriFromSampling() && count <= timeout_map) {
+//            try {
+//                Thread.sleep(10);
+//            } catch (InterruptedException e) {
+//                e.printStackTrace();
+//            }
+//            count++;
+//        }
+//        Log.i(TAG, String.format("checkPathExistence: receive map info from Sampling takes: %d(ms)", count * 10));
+//        if (count >= timeout_map) return e_rtn.NoSLAMMap;
+//        mAstarPathPlanning.initMap();
+        return mAstarPathPlanning.calculatePathFromAToB();
+    }
+
+    public int initSubmapBridge(){
+        int count = 1, result = e_rtn.Initial;
+        while (mAstarPathPlanning.isUriListEmpty() && count <= timeout_map) {
+            try {
+                Thread.sleep(10);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+            count++;
+        }
+        if (count >= timeout_map) result =  e_rtn.NoSLAMMap;
+        else result = mAstarPathPlanning.initMap();
+        Log.i(TAG, String.format("initSubmapBridge: receive map info from Sampling takes: %d(ms)", count * 10));
+        return result;
+    }
+
+    public void releaseSubmapBridge(){
+        mAstarPathPlanning.release();
+    }
 
     public int goFromAToBBridge(float ixA, float iyA, float ithetaA, float ixB, float iyB, float ithetaB) throws RemoteException {
 
@@ -665,8 +724,6 @@ public class MotionAPI {
      * @param ithetaB target heading direction of the robot (radian)
      * @return >0 Pass; <0 FailsendCommand
      */
-
-
     public int goFromAToBSubmapBridge(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
         boolean execute = true;   // 0: Only calculate the path but bypass the locomotion ; 1: Execute the locomotion
         Log.i(TAG, String.format("goFromAToBSubmapBridge(%d, %d, %.3f, %.3f, %.3f, %d, %d, %.3f, %.3f, %.3f)", iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB, execute));
@@ -781,7 +838,7 @@ public class MotionAPI {
         LogOdometryOn = false;
         OldExecutedIndex = 0; // reset OldExecutedIndex
         // clean map info
-        mAstarPathPlanning.release();
+//        mAstarPathPlanning.release();
 
         return result;
     }
@@ -834,47 +891,6 @@ public class MotionAPI {
         }
         return result;
     }
-
-    public boolean checkPathExistenceBridge(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
-        int result = checkPathExistence(iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB);
-
-        return (result == e_rtn.Pass);
-    }
-
-    /**
-     * Move from current position (xA, yA, thetaA) to a target (xB, yB, thetaB) based on the path-finding algorithm.
-     *
-     * @param iSessionA the floor where start pose is
-     * @param iSubmapA  the room where start pose is
-     * @param ixA       current location of the robot in x-axis direction (m)
-     * @param iyA       current location of the robot in y-axis direction (m)
-     * @param ithetaA   current heading direction of the robot (radian)
-     * @param iSessionB the floor where target pose is
-     * @param iSubmapB  the room where target pose is
-     * @param ixB       target position of the robot in x-axis direction (m)
-     * @param iyB       target position of the robot in y-axis direction (m)
-     * @param ithetaB   target heading direction of the robot (radian)
-     * @return
-     */
-    private int checkPathExistence(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB) {
-        Pose2D PoseA = new Pose2D(ixA, iyA, ithetaA);   // (m, m, rad)
-        Pose2D PoseB = new Pose2D(ixB, iyB, ithetaB);
-        mAstarPathPlanning.setAstarPathPlanning(new SessionID(iSessionA), new SubmapID(iSubmapA), PoseA, new SessionID(iSessionB), new SubmapID(iSubmapB), PoseB);
-        int count = 1;
-        while (!mAstarPathPlanning.receiveUriFromSampling() && count <= timeout_map) {
-            try {
-                Thread.sleep(10);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-            count++;
-        }
-        Log.i(TAG, String.format("checkPathExistence: receive map info from Sampling takes: %d(ms)", count * 10));
-        if (count >= timeout_map) return e_rtn.NoSLAMMap;
-
-        return mAstarPathPlanning.calculatePathFromAToB();
-    }
-
 
     /**
      * Trajectory planning by 3 order polynomial
@@ -1990,6 +2006,7 @@ public class MotionAPI {
         // Check and analyze the base status
         status = mSafetyManager.checkBaseSafety(status, mRobotSensorManager.mSensorInfo);
         Log.i(TAG, String.format("checkLocoMotionBuffer : BaseStatus = %d ; return = %d", mRobotSensorManager.SensorStatus[e_Status.BaseStatus], status));
+
         return status;
     }
 

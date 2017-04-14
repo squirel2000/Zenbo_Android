@@ -99,7 +99,7 @@ public class AstarPathPlanning {
     public int initMap() {
         Log.i(TAG, String.format("initMap start!"));
         for (int i = 0; i < UriList.size(); i++) {
-            MapList.add(BitmapToArray(UriToBitmap2(UriList, i)));
+            MapList.add(BitmapToArray(UriToBitmap(UriList.get(i))));
         }
         Log.i(TAG, String.format("initMap end!"));
 
@@ -163,8 +163,8 @@ public class AstarPathPlanning {
         int result = e_rtn.Initial;
         RelSegPath.clear();
         Log.i(TAG, String.format("calculatePathFromAToB"));
-        Bitmap mBitmapA = UriToBitmap(UriList, SessionA, SubmapA);
-        Bitmap mBitmapB = UriToBitmap(UriList, SessionB, SubmapB);
+        Bitmap mBitmapA = UriToBitmap(UriList.get(MapIDToListIndex(SessionA, SubmapA)));
+        Bitmap mBitmapB = UriToBitmap(UriList.get(MapIDToListIndex(SessionB, SubmapB)));
 
         if (SessionA.ID != SessionB.ID)
             result = -200;      // Non-sense for path finding but not define yet.
@@ -258,8 +258,7 @@ public class AstarPathPlanning {
             Target = new int[]{mMotionUtil.FloatDiv(mArrSection.get(i).target.x, gridWidth, FactorM2CM), mMotionUtil.FloatDiv(mArrSection.get(i).target.y, gridWidth, FactorM2CM), Math.round(mArrSection.get(i).target.theta * 1000)};     // int Target[] = {(int) xB, (int) yB, (int) thetaB};
             Log.i(TAG, String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", i, Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
             // Check if the TargetPose of the door in this section is correct or not based on the direction of the planned path in this section.
-//            int result = NativeGetCorrectedDoorOrientation(Start, Target, BitmapToArray(UriToBitmap(UriList, mArrSection.get(i).session, mArrSection.get(i).submap)));  // 1, 0, -1; if result equals zero that means no route in path-planning
-            int result = NativeGetCorrectedDoorOrientation(Start, Target, chooseBitmap(MapList, mArrSection.get(i).session, mArrSection.get(i).submap));  // 1, 0, -1; if result equals zero that means no route in path-planning
+            int result = NativeGetCorrectedDoorOrientation(Start, Target, MapList.get(MapIDToListIndex(mArrSection.get(i).session, mArrSection.get(i).submap)));  // 1, 0, -1; if result equals zero that means no route in path-planning
             Log.i(TAG, String.format("getCorrectedDoorOrientation result: %d", result));
 
             if (result == 1) {
@@ -411,7 +410,7 @@ public class AstarPathPlanning {
 
         // Check if the sub-map.bmp is existed or not. If not, load the bitmap and save it as the sub-map.bmp
 //        int[] gridPath = NativeGoFromAToB3(Start, Target, BitmapToArray(UriToBitmap(UriList, mSession, mSubmap)));
-        int[] gridPath = NativeGoFromAToB3(Start, Target, chooseBitmap(MapList, mSession, mSubmap));
+        int[] gridPath = NativeGoFromAToB3(Start, Target, MapList.get(MapIDToListIndex(mSession, mSubmap)));
         // Check the points if not in the map or in the obstacle
         if (gridPath == null) {
             Log.i(TAG, String.format("No route found in (Session, Submap) = (%d, %d) from (%d, %d, %3.3f) to (%d, %d, %3.3f)!", mSession.ID, mSubmap.ID, Start[0], Start[1], mStart.theta, Target[0], Target[1], mTarget.theta));
@@ -425,48 +424,6 @@ public class AstarPathPlanning {
         }
 
         return result;
-    }
-
-    /**
-     * transfer uri to bitmap
-     *
-     * @param UriList    map info in uri form from sampling
-     * @param mSessionID map sessionID
-     * @param mSubmapID  map submapID
-     * @return
-     */
-    private Bitmap UriToBitmap(ArrayList<Uri> UriList, SessionID mSessionID, SubmapID mSubmapID) {
-        Log.i(TAG, String.format("UriToBitmap start!"));
-        RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
-        mRobotMap.loadMapCreatedBySLAMService();
-        // calculate the start map index in specific sessionID
-        int index = 0;
-        if (mSessionID.ID > 0) {
-            for (int i = 0; i < mSessionID.ID; i++) {
-                index += mRobotMap.getAllSubmapIds(i).size();
-            }
-        } else {
-            index = mSubmapID.ID;
-        }
-        Uri uri = UriList.get(index);
-        ParcelFileDescriptor mFileDescriptor = null;
-        try {
-            mFileDescriptor = context.getContentResolver().openFileDescriptor(uri, "r");
-        } catch (FileNotFoundException e) {
-            e.printStackTrace();
-        }
-        FileDescriptor fd = mFileDescriptor.getFileDescriptor();
-        FileInputStream mFileInputStream = new FileInputStream(fd);
-        Bitmap mBitmap = BitmapFactory.decodeStream(mFileInputStream);
-        try {
-            mFileInputStream.close();
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-        mRobotMap.release();
-        Log.i(TAG, String.format("UriToBitmap end!"));
-
-        return mBitmap;
     }
 
     /**
@@ -491,7 +448,6 @@ public class AstarPathPlanning {
                     // grey or black
                     table[col][row] = 1;
                 }
-//                if(mBitmap.getPixel(col, height - 1 - row) != Color.WHITE) table[col][row] = 1;
                 pixelsIndex++;
             }
         }
@@ -533,9 +489,8 @@ public class AstarPathPlanning {
         return result;
     }
 
-    private Bitmap UriToBitmap2(ArrayList<Uri> UriList, int index) {
+    private Bitmap UriToBitmap(Uri uri) {
         Log.i(TAG, String.format("UriToBitmap start!"));
-        Uri uri = UriList.get(index);
         ParcelFileDescriptor mFileDescriptor = null;
         try {
             mFileDescriptor = context.getContentResolver().openFileDescriptor(uri, "r");
@@ -555,7 +510,13 @@ public class AstarPathPlanning {
         return mBitmap;
     }
 
-    private int[][] chooseBitmap(ArrayList<int[][]> map, SessionID mSessionID, SubmapID mSubmapID) {
+    /**
+     *
+     * @param mSessionID map sessionID
+     * @param mSubmapID  map submapID
+     * @return the index of List
+     */
+    private int MapIDToListIndex(SessionID mSessionID, SubmapID mSubmapID){
         RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
         mRobotMap.loadMapCreatedBySLAMService();
         // calculate the start map index in specific sessionID
@@ -569,7 +530,7 @@ public class AstarPathPlanning {
         }
         mRobotMap.release();
 
-        return map.get(index);
+        return index;
     }
 
     /**

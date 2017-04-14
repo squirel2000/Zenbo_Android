@@ -678,7 +678,7 @@ public class MotionAPI {
     }
 
     public int initSubmapBridge(){
-        int count = 1;
+        int count = 1, result = e_rtn.Initial;
         while (mAstarPathPlanning.isUriListEmpty() && count <= timeout_map) {
             try {
                 Thread.sleep(10);
@@ -687,10 +687,10 @@ public class MotionAPI {
             }
             count++;
         }
+        if (count >= timeout_map) result =  e_rtn.NoSLAMMap;
+        else result = mAstarPathPlanning.initMap();
         Log.i(TAG, String.format("initSubmapBridge: receive map info from Sampling takes: %d(ms)", count * 10));
-        if (count >= timeout_map) return e_rtn.NoSLAMMap;
-
-        return mAstarPathPlanning.initMap();
+        return result;
     }
 
     public void releaseSubmapBridge(){

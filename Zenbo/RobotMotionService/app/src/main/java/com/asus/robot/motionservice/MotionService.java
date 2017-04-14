@@ -1813,6 +1813,20 @@ public class MotionService extends Service implements SensorEventListener {
                 return returnValue;
             }
 
+            /**
+             * update all maps when sampling service informs
+             * @return >0 Pass; <0 Fail
+             * @throws RemoteException
+             */
+            @Override
+            public int reloadSubmap() throws RemoteException {
+                Log.i(TAG, String.format("Start -- reloadSubmap()"));
+                mMotionAPI.releaseSubmapBridge();
+                requestMapPermission();
+                Log.i(TAG, String.format("End -- reloadSubmap()"));
+                return mMotionAPI.initSubmapBridge();
+            }
+
         };
     }
 

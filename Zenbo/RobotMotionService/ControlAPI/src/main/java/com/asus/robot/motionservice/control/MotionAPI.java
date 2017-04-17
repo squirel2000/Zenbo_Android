@@ -673,35 +673,12 @@ public class MotionAPI {
         Pose2D PoseA = new Pose2D(ixA, iyA, ithetaA);   // (m, m, rad)
         Pose2D PoseB = new Pose2D(ixB, iyB, ithetaB);
         mAstarPathPlanning.setAstarPathPlanning(new SessionID(iSessionA), new SubmapID(iSubmapA), PoseA, new SessionID(iSessionB), new SubmapID(iSubmapB), PoseB);
-//        int count = 1;
-//        while (!mAstarPathPlanning.receiveUriFromSampling() && count <= timeout_map) {
-//            try {
-//                Thread.sleep(10);
-//            } catch (InterruptedException e) {
-//                e.printStackTrace();
-//            }
-//            count++;
-//        }
-//        Log.i(TAG, String.format("checkPathExistence: receive map info from Sampling takes: %d(ms)", count * 10));
-//        if (count >= timeout_map) return e_rtn.NoSLAMMap;
-//        mAstarPathPlanning.initMap();
+
         return mAstarPathPlanning.calculatePathFromAToB();
     }
 
     public int initSubmapBridge(){
-        int count = 1, result = e_rtn.Initial;
-        while (mAstarPathPlanning.isUriListEmpty() && count <= timeout_map) {
-            try {
-                Thread.sleep(10);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-            count++;
-        }
-        if (count >= timeout_map) result =  e_rtn.NoSLAMMap;
-        else result = mAstarPathPlanning.initMap();
-        Log.i(TAG, String.format("initSubmapBridge: receive map info from Sampling takes: %d(ms)", count * 10));
-        return result;
+        return mAstarPathPlanning.initMap();
     }
 
     public void releaseSubmapBridge(){

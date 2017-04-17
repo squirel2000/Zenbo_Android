@@ -68,7 +68,7 @@ public class MotionService extends Service implements SensorEventListener {
     private static Uri motionUri;
     private static final String MOTION_CONTENT_URI = "content://com.asus.robot.motionservice/motionbasewheelstatus";
     private static Context applicationContext;
-    MotionAPI mMotionAPI = new MotionAPI();
+    private static MotionAPI mMotionAPI = new MotionAPI();
     final RemoteCallbackList<ICallBack> mServerCallBacks = new RemoteCallbackList<ICallBack>();
     public RobotControlManager robotControlManager;
     public SensorManager mSensorManager;
@@ -97,8 +97,8 @@ public class MotionService extends Service implements SensorEventListener {
     public final static int UP = 1, DOWN = 2, LEFT = 3, RIGHT = 4;
 
     // RobotAvoidanceManager
-    RobotAvoidanceManager mRobotAvoidanceManager;
-    Timer timerRobotAvoidanceManager = new Timer(true);
+    private static RobotAvoidanceManager mRobotAvoidanceManager;
+    private static Timer timerRobotAvoidanceManager = new Timer(true);
     private boolean RobotAvoidanceManagerStart = false;
     private int samplingRateRobotAvoidanceManager = 100;
     private long samplingRateTimer = 50;
@@ -2348,11 +2348,6 @@ public class MotionService extends Service implements SensorEventListener {
     private Handler mSensorHandler = new Handler() {
         @Override public void handleMessage(Message msg) {
             switch (msg.what) {
-//                case tmp:
-//                    ParsePackets(Feedback);
-//                    break;
-//                default:
-//                    super.handleMessage(msg);
             }
         }
     };
@@ -2361,19 +2356,6 @@ public class MotionService extends Service implements SensorEventListener {
         @Override public void handleMessage(Message msg) {
             final int N = mServerCallBacks.beginBroadcast();
             switch (msg.what) {
-//                case BUMP_MSG:
-//                    int value = ++ mValue;
-//                    for (int i=0; i<N; i++) {
-//                        //Log.i(TAG, "N = " + N);
-//                        try {
-//                            mServerCallBacks.getBroadcastItem(i).valueChanged(value);
-//                        } catch (RemoteException e) {
-//                            Log.i(TAG, "RemoteException");
-//                        }
-//                    }
-//                    mServerCallBacks.finishBroadcast();
-//                    sendMessageDelayed(obtainMessage(BUMP_MSG), sampleTime);
-//                    break;
                 case MotionAPI.BUMP_SENSOR:
                     for (int i=0; i<N; i++) {
                         try {
@@ -2826,31 +2808,26 @@ public class MotionService extends Service implements SensorEventListener {
 
     private class RobotAvoidanceManagerTimerTask extends TimerTask {
         public void run() {
-            new Thread(new Runnable() {
-                @Override
-                public void run() {
-                if (mRobotAvoidanceManager != null) {
-                    if (mMotionAPI.cvRequest == true) {
-                        if (RobotAvoidanceManagerStart == false) {
-                            mRobotAvoidanceManager.start();
-                            RobotAvoidanceManagerStart = true;
-                            Log.i(TAG_CV, "Start RobotAvoidanceManager");
-                        }
-                    }else {
-                        if (RobotAvoidanceManagerStart == true) {
-                            mRobotAvoidanceManager.stop();
-                            RobotAvoidanceManagerStart = false;
-                            Log.i(TAG_CV, "Stop RobotAvoidanceManager");
-                        }
+            if (mRobotAvoidanceManager != null) {
+                if (mMotionAPI.cvRequest == true) {
+                    if (RobotAvoidanceManagerStart == false) {
+                        mRobotAvoidanceManager.start();
+                        RobotAvoidanceManagerStart = true;
+                        Log.i(TAG_CV, "Start RobotAvoidanceManager");
                     }
                 }else {
-                    if (mMotionAPI.cvRequest == true) {
-                        initRobotAvoidanceManager();
-                        Log.i(TAG_CV, "Attempt to init RobotAvoidanceManager success again");
+                    if (RobotAvoidanceManagerStart == true) {
+                        mRobotAvoidanceManager.stop();
+                        RobotAvoidanceManagerStart = false;
+                        Log.i(TAG_CV, "Stop RobotAvoidanceManager");
                     }
                 }
+            }else {
+                if (mMotionAPI.cvRequest == true) {
+                    initRobotAvoidanceManager();
+                    Log.i(TAG_CV, "Attempt to init RobotAvoidanceManager success again");
                 }
-            }).start();
+            }
         }
     }
 }

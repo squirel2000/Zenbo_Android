@@ -98,10 +98,15 @@ public class AstarPathPlanning {
      */
     public int initMap() {
         Log.i(TAG, String.format("initMap start!"));
-        for (int i = 0; i < UriList.size(); i++) {
-            MapList.add(BitmapToArray(UriToBitmap(UriList.get(i))));
+        if(!UriList.isEmpty()) {
+            for (int i = 0; i < UriList.size(); i++) {
+                MapList.add(BitmapToArray(UriToBitmap(UriList.get(i))));
+            }
+            Log.i(TAG, String.format("initMap end!"));
+        }else{
+            Log.i(TAG, String.format("No SLAM map!"));
+            return e_rtn.NoSLAMMap;
         }
-        Log.i(TAG, String.format("initMap end!"));
 
         return e_rtn.Pass;
     }

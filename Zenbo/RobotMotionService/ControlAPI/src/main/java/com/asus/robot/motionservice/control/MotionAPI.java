@@ -677,7 +677,19 @@ public class MotionAPI {
         return mAstarPathPlanning.calculatePathFromAToB();
     }
 
-    public int initSubmapBridge(){
+    public int initSubmapBridge() {
+        int count = 1;
+        while (mAstarPathPlanning.isUriListEmpty() && count <= timeout_map) {
+            try {
+                Thread.sleep(10);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+            count++;
+        }
+        Log.i(TAG, String.format("initSubmapBridge: receive map info from sampling takes %d", count * 10));
+
+        if (count >= timeout_map) return e_rtn.NoSLAMMap;
         return mAstarPathPlanning.initMap();
     }
 

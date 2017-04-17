@@ -2797,8 +2797,7 @@ public class MotionService extends Service implements SensorEventListener {
     }
 
     private void getMapPermission(Intent intent) {
-        Log.i(TAG,String.format("intent: %s", intent));
-        if(!(intent.getParcelableArrayListExtra("Maps") == null)) {
+        if(intent.getParcelableArrayListExtra("Maps") != null) {
             ArrayList<Uri> maps = intent.getParcelableArrayListExtra("Maps");
             mMotionAPI.sendMapToAstarPathPlanning(maps);
         }

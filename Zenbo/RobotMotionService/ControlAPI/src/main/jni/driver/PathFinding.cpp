@@ -412,7 +412,7 @@ int MotionPathPlan::Astar(int initPose[], int targetPose[]){
 	node* m0;
 	int dx[dir] = { 1, 1, 0, -1, -1, -1, 0, 1 };
 	int dy[dir] = { 0, 1, 1, 1, 0, -1, -1, -1 };
-	std::priority_queue<node> pq[2]; // list of open (not-yet-tried) nodes
+	priority_queue<node> pq[2]; // list of open (not-yet-tried) nodes
 	int pqi; // pq index
 	int i = 0, j = 0, x = 0, y = 0, xdx = 0, ydy = 0;
 	char c;
@@ -511,15 +511,20 @@ int MotionPathPlan::Astar(int initPose[], int targetPose[]){
 			relPathPt[Mode_index].insert(relPathPt[Mode_index].end(), AvoidMode_Normal);
 			size_RelPathPt = relPathPt[X_index].size();
 			// garbage collection
+			//LOGI("priority_queue size %d, %d", (int) pq[0].size(), (int) pq[1].size()); // added by Justin for debug
 			delete n0;
 			delete[] dir_map;  // dir_map[n][m] : map of directions
 			delete[] open_nodes_map;  // open_nodes_map[n][m] : map of open (not-yet-tried) nodes
 			delete[] closed_nodes_map;  // closed_nodes_map[n][m] : map of closed (tried-out) nodes
+            dir_map = NULL;
+            open_nodes_map = NULL;
+            closed_nodes_map = NULL;
 			// empty the leftover nodes
 			while (!pq[pqi].empty()) pq[pqi].pop();
 
 			return 1; // return (path.c_str());
 		}
+
 		//cout << "closed_nodes_map[xFinish][yFinish]: " << closed_nodes_map[xFinish][yFinish] << endl;
 		// generate moves (child nodes) in all possible directions
 		for (i = 0; i < dir; i++)
@@ -571,15 +576,20 @@ int MotionPathPlan::Astar(int initPose[], int targetPose[]){
 					pqi = 1 - pqi;
 					pq[pqi].push(*m0); // add the better node instead
 				}
-				else delete m0; // garbage collection
+				delete m0; // garbage collection
 			}
 		}
 		delete n0; // garbage collection
 	}
+
 	// Garbage collection
+    while (!pq[pqi].empty()) pq[pqi].pop();
 	delete[] dir_map;  // dir_map[n][m] : map of directions
 	delete[] open_nodes_map;  // open_nodes_map[n][m] : map of open (not-yet-tried) nodes
 	delete[] closed_nodes_map;  // closed_nodes_map[n][m] : map of closed (tried-out) nodes
+    dir_map = NULL;
+    open_nodes_map = NULL;
+    closed_nodes_map = NULL;
 
 	return -1;
 }

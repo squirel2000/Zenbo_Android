@@ -161,15 +161,16 @@ public class TrackFollowUser {
 
 
         // Log for collection and debug
-        Log.i(TAG, String.format("followUser: %.3f; " + "%.3f, %.3f, %.3f; %.3f, %.3f, %.3f, %b; " +
-                        "%.3f, %.3f, %.3f, %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f, %.3f, %.3f; " +
-                        "%.3f, %.3f, %.3f, %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f, %.3f",
-                mSensorInfo.SensorData[e_Sensor.TimeStamp], cvRawPose3D.yaw, cvRawPose3D.pitch, cvRawPose3D.rho, cvAdjustPose3D.yaw, cvAdjustPose3D.pitch, cvAdjustPose3D.rho, PersonDetectFlag,
+        Log.i(TAG, String.format("followUser @ TimeStamp: %.3f; cvRawPose3D(yaw, pitch, rho) = (%.3f, %.3f, %.3f); "
+                        + "cvAdjustPose3D(yaw, pitch, rho) = (%.3f, %.3f, %.3f); PersonDetectFlag = %b; "
+                        + "NeckJointSPD = (%.3f, %.3f); BaseTaskSPD = (%.3f, %.3f); Vel(Task_Vel, Task_Omega) = (%.3f, %.3f); "
+                        + "U_att = (%.3f, %.3f); U_rep = (%.3f, %.3f); U_res = (%.3f, %.3f); "
+                        + "absUserPose3D(x, y, z, theta) = (%.3f, %.3f, %.3f, %.3f); NeckYawEnc(Yaw, Pitch) = (%.3f, %.3f); ",
+                mSensorInfo.SensorData[e_Sensor.TimeStamp], cvRawPose3D.yaw, cvRawPose3D.pitch, cvRawPose3D.rho,
+                cvAdjustPose3D.yaw, cvAdjustPose3D.pitch, cvAdjustPose3D.rho, PersonDetectFlag,
                 NeckJointSPD[0], NeckJointSPD[1], BaseTaskSPD[0], BaseTaskSPD[1], Vel[e_Task_Vel], Vel[e_Task_Omega],
                 U_att[0], U_att[1], U_rep[0], U_rep[1], U_res[0], U_res[1],
-                mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right], mSensorInfo.SensorData[e_Sensor.Sonar_Rear],
-                mSensorInfo.SensorData[e_Sensor.NeckYawEnc], mSensorInfo.SensorData[e_Sensor.NeckPitchEnc], mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta],
-                absUserPose3D.x, absUserPose3D.y, absUserPose3D.z, absUserPose3D.theta
+                absUserPose3D.x, absUserPose3D.y, absUserPose3D.z, absUserPose3D.theta, mSensorInfo.SensorData[e_Sensor.NeckYawEnc], mSensorInfo.SensorData[e_Sensor.NeckPitchEnc] + mMotionUtil.generateSensorInfoString(mSensorInfo)
         ));
 
         // Only send the different commands to MCU

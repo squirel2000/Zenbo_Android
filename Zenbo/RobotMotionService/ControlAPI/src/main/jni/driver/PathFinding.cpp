@@ -420,10 +420,10 @@ int MotionPathPlan::Astar(int initPose[], int targetPose[]){
 	pqi = 0;
     xStart = initPose[0];
     yStart = initPose[1];
-    thetaStart = initPose[2] / 1000;
+    thetaStart = normalAngle((float)initPose[2] / 1000);
     xFinish = targetPose[0];
     yFinish = targetPose[1];
-    thetaFinish = targetPose[2] / 1000;
+    thetaFinish = normalAngle((float)targetPose[2] / 1000);
 	// Load the map from a grip map file, map.txt, in which the number '1' indicates an obstacle and '0' is free space
 	// std::vector< std::vector<int> > table = readIn2dData(_FilePath);
 	// Convert the vector table to a 2D array
@@ -624,7 +624,7 @@ int MotionPathPlan::getCorrectedDoorOrientation(vector < vector<int> > &Route) {
     }
     angle_diff = normalAngle(fabs(angle_target - thetaFinish));
     LOGI("x: %d, y: %d, angle_target: %3.3f", delta_x_target, delta_y_target, angle_target);
-    LOGI("angle_target: %3.3f, thetaFinish: %3.3f", angle_target, (float)thetaFinish);
+    LOGI("angle_target: %3.3f, thetaFinish: %3.3f", angle_target, thetaFinish);
     LOGI("abs(angle_target - thetaFinish): %3.3f", angle_diff);
     if(fabs(angle_diff) < 0.9 * M_PI_2) result = 1;
     else result = -1;

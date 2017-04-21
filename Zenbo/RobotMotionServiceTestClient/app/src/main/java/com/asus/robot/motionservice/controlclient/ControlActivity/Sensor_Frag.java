@@ -251,7 +251,8 @@ public class Sensor_Frag extends Fragment {
 //                            " YawCurrent: %3.0f(mA), PitchCurrent: %3.0f(mA), LeftWheelCurrent: %3.0f(mA), RightWheelCurrent: %3.0f(mA)\n" +
 //                            " RSYaw: %3.2f(deg), RSPitch: %3.2f(deg), RSLeftWheel: %1.2f(m/s), RSRightWheel: %1.2f(m/s)\n" +
 //                            " PWMYaw: %4.0f(count), PWMPitch: %4.0f(count), PWMLeftWheel: %4.0f(count), PWMRightWheel: %4.0f(count)\n" +
-                            " FW.No: %.0f.%.0f.%.0f.%.0f, Limit: %.0f.%.0f.%.0f.%.0f.%.0f.%.0f, Offset: %.0f.%.0f.%.0f.%.0f, PID: %.0f.%.0f.%.0f.%.0f.%.0f.%.0f.%.0f.%.0f, DropIR.type: %.0f\n",
+                            " FW.No: %.0f.%.0f.%.0f.%.0f, Limit: %.0f.%.0f.%.0f.%.0f.%.0f.%.0f, Offset: %.0f.%.0f.%.0f.%.0f, PID: %.0f.%.0f.%.0f.%.0f.%.0f.%.0f.%.0f.%.0f, DropIR.type: %.0f\n" +
+                            " Calibration : %.0f,%.0f,%.0f,%.0f",
                     mSensorData[e_Sensor.TimeStamp],
                     mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.TempFlag], mSensorStatus[e_Status.DropIRFlag], mSensorStatus[e_Status.SonarFlag], mSensorStatus[e_Status.NeckStatus], mSensorStatus[e_Status.BaseStatus], mSensorStatus[e_Status.DockingStatus], mSensorStatus[e_Status.NeckBufferFlag], mSensorStatus[e_Status.ExceedVelBound],
                     Math.toDegrees(mSensorData[e_Sensor.LeftWheelEnc])*0.01, Math.toDegrees(mSensorData[e_Sensor.RightWheelEnc])*0.01, Math.toDegrees(mSensorData[e_Sensor.NeckYawEnc]), Math.toDegrees(mSensorData[e_Sensor.NeckPitchEnc]),
@@ -262,7 +263,8 @@ public class Sensor_Frag extends Fragment {
 //                    mFirmwareInfo[e_MCUIndex.ReferenceSpeed_Yaw], mFirmwareInfo[e_MCUIndex.ReferenceSpeed_Pitch], mFirmwareInfo[e_MCUIndex.ReferenceSpeed_LeftWheel], mFirmwareInfo[e_MCUIndex.ReferenceSpeed_RightWheel],
 //                    mFirmwareInfo[e_MCUIndex.PWM_Yaw], mFirmwareInfo[e_MCUIndex.PWM_Pitch], mFirmwareInfo[e_MCUIndex.PWM_LeftWheel], mFirmwareInfo[e_MCUIndex.PWM_RightWheel],
                     mFirmwareInfo[e_MCUIndex.Firmware0], mFirmwareInfo[e_MCUIndex.Firmware1], mFirmwareInfo[e_MCUIndex.Firmware2], mFirmwareInfo[e_MCUIndex.Firmware3], mFirmwareInfo[e_MCUIndex.Limit0], mFirmwareInfo[e_MCUIndex.Limit1], mFirmwareInfo[e_MCUIndex.Limit2], mFirmwareInfo[e_MCUIndex.Limit3], mFirmwareInfo[e_MCUIndex.Limit4], mFirmwareInfo[e_MCUIndex.Limit5], mFirmwareInfo[e_MCUIndex.Offset0], mFirmwareInfo[e_MCUIndex.Offset1], mFirmwareInfo[e_MCUIndex.Offset2], mFirmwareInfo[e_MCUIndex.Offset3], mFirmwareInfo[e_MCUIndex.PID0], mFirmwareInfo[e_MCUIndex.PID1], mFirmwareInfo[e_MCUIndex.PID2], mFirmwareInfo[e_MCUIndex.PID3],
-                    mFirmwareInfo[e_MCUIndex.PID4], mFirmwareInfo[e_MCUIndex.PID5], mFirmwareInfo[e_MCUIndex.PID6], mFirmwareInfo[e_MCUIndex.PID7], mFirmwareInfo[e_MCUIndex.DropIRInfo]);
+                    mFirmwareInfo[e_MCUIndex.PID4], mFirmwareInfo[e_MCUIndex.PID5], mFirmwareInfo[e_MCUIndex.PID6], mFirmwareInfo[e_MCUIndex.PID7], mFirmwareInfo[e_MCUIndex.DropIRInfo],
+                    mFirmwareInfo[e_MCUIndex.CalibrationType], mFirmwareInfo[e_MCUIndex.CalibrationNumber], mFirmwareInfo[e_MCUIndex.CalibrationStatus], mFirmwareInfo[e_MCUIndex.CalibrationData]);
 
             mTxtStatusUpdate.setText(activity.getMessage());
             mTxtSocketUpdate.setText(SocketUpdate);

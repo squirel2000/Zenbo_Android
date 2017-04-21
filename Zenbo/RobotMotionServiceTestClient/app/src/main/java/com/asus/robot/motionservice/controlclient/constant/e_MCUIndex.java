@@ -50,7 +50,9 @@ public class e_MCUIndex {
     public static final int PWM_LeftWheel = 43;
     public static final int PWM_RightWheel = 44;
     public static final int DropIRInfo = 45;
-
-
+    public static final int CalibrationType = 46;
+    public static final int CalibrationNumber = 47;
+    public static final int CalibrationStatus = 48;
+    public static final int CalibrationData = 49;
 
 }

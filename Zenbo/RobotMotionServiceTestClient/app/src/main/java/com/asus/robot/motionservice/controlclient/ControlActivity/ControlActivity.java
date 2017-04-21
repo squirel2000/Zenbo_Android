@@ -33,6 +33,7 @@ import com.asus.robot.motionservice.controlclient.constant.e_Sensor;
 import com.asus.robot.motionservice.controlclient.constant.e_SensorManager;
 import com.asus.robot.motionservice.controlclient.constant.e_Socket;
 import com.asus.robot.motionservice.controlclient.constant.e_rtn;
+import com.asus.robot.motionservice.controlclient.constant.e_MCUIndex;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -309,6 +310,7 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
     private static float[] SensorData = new float[receivedSensorDataSize];
     private final static int FirmwareNo = 0x11, DropIRtype = 0x12, ControllerLimit = 0x13, ControllerOffset = 0x14, ControllerPID = 0x15;
     private final static int gSensor = 0x05, Gyroscope = 0x06, DropIRRate = 0x0D, MotorCurrent = 0x0E, ReferenceSpeed_Neck = 0x30, ReferenceSpeed_Base = 0x31, PWM = 0x32;
+    private final static int CalibrationValue = 0x18;
 
     public float[] getSensorData() {
         return SensorData;
@@ -486,6 +488,27 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
                     arr = new byte[]{mBuffer[index + size + 1]};
                     for (int i = 0; i < arr.length; i++) {
                         FirmwareInfo[count + i] = arr[i]|1<<5; // 1<<5: receive checking flag
+                    }
+                    index = index + size + 2;
+                    break;
+                case CalibrationValue:
+                    size = 5;
+//                    count = e_MCUIndex.CalibrationType;
+                    arr = new byte[]{mBuffer[index + size - 3], mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
+                    FirmwareInfo[e_MCUIndex.CalibrationType] = arr[0];
+                    FirmwareInfo[e_MCUIndex.CalibrationNumber] = arr[1];
+                    FirmwareInfo[e_MCUIndex.CalibrationStatus] = arr[2];
+                    if(arr[3]<0) {
+                        if (arr[4] < 0)
+                            FirmwareInfo[e_MCUIndex.CalibrationData] = (arr[3] + 256) + (arr[4] + 256) * 256;
+                        else
+                            FirmwareInfo[e_MCUIndex.CalibrationData] = (arr[3] + 256) + arr[4] * 256;
+                    }
+                    else {
+                        if (arr[4] < 0)
+                            FirmwareInfo[e_MCUIndex.CalibrationData] = (arr[3] + 256) + (arr[4] + 256) * 256;
+                        else
+                            FirmwareInfo[e_MCUIndex.CalibrationData] = arr[3] + arr[4] * 256;
                     }
                     index = index + size + 2;
                     break;

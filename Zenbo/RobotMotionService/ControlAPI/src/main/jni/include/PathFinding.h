@@ -37,10 +37,10 @@ public:
 private:
 	int xStart;
     int yStart;
-    int thetaStart;
+    float thetaStart;
     int xFinish;
     int yFinish;
-    int thetaFinish;
+    float thetaFinish;
     int** map;
     bool isFreeSpace(int x, int y);
     bool isLinePassObstacle(int xf, int yf, int xi, int yi);

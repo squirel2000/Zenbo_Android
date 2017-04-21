@@ -571,40 +571,40 @@
                     android:layout_weight="1" />
 
                 <EditText
-                    android:layout_width="fill_parent"
-                    android:layout_height="wrap_content"
                     android:id="@+id/edt_SubmapA"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:inputType="numberDecimal"
-                    android:text="0"
-                    android:textAlignment="center"
-                    android:layout_weight="1" />
+                    android:text="1"
+                    android:textAlignment="center" />
 
                 <EditText
-                    android:layout_width="fill_parent"
-                    android:layout_height="wrap_content"
                     android:id="@+id/edt_xA"
-                    android:inputType="numberDecimal|numberSigned"
-                    android:text="9.85"
-                    android:textAlignment="center"
-                    android:layout_weight="1" />
-
-                <EditText
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:inputType="numberDecimal|numberSigned"
+                    android:text="8.175"
+                    android:textAlignment="center" />
+
+                <EditText
                     android:id="@+id/edt_yA"
-                    android:inputType="numberDecimal|numberSigned"
-                    android:text="10.08"
-                    android:textAlignment="center"
-                    android:layout_weight="1" />
-
-                <EditText
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
-                    android:id="@+id/edt_thetaA"
+                    android:layout_weight="1"
                     android:inputType="numberDecimal|numberSigned"
-                    android:text="0.0"
-                    android:textAlignment="center"
-                    android:layout_weight="1" />
+                    android:text="12.675"
+                    android:textAlignment="center" />
+
+                <EditText
+                    android:id="@+id/edt_thetaA"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:inputType="numberDecimal|numberSigned"
+                    android:text="-0.469"
+                    android:textAlignment="center" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -622,22 +622,22 @@
                     android:layout_weight="1" />
 
                 <EditText
+                    android:id="@+id/edt_SubmapB"
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
-                    android:id="@+id/edt_SubmapB"
+                    android:layout_weight="1"
                     android:inputType="numberDecimal"
-                    android:text="3"
-                    android:textAlignment="center"
-                    android:layout_weight="1" />
+                    android:text="0"
+                    android:textAlignment="center" />
 
                 <EditText
+                    android:id="@+id/edt_xB"
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
-                    android:id="@+id/edt_xB"
+                    android:layout_weight="1"
                     android:inputType="numberDecimal|numberSigned"
-                    android:text="8.55"
-                    android:textAlignment="center"
-                    android:layout_weight="1" />
+                    android:text="10.6"
+                    android:textAlignment="center" />
 
                 <EditText
                     android:layout_width="fill_parent"
@@ -649,13 +649,13 @@
                     android:layout_weight="1" />
 
                 <EditText
+                    android:id="@+id/edt_thetaB"
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
-                    android:id="@+id/edt_thetaB"
+                    android:layout_weight="1"
                     android:inputType="numberDecimal|numberSigned"
-                    android:text="0.0"
-                    android:textAlignment="center"
-                    android:layout_weight="1" />
+                    android:text="2.094"
+                    android:textAlignment="center" />
 
                 <ImageButton
                     android:layout_width="fill_parent"

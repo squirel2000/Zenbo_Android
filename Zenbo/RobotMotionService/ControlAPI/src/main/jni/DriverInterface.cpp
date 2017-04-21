@@ -24,6 +24,7 @@ using namespace std;
 jint Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrectedDoorOrientation
 (JNIEnv *env, jobject thiz, jintArray init, jintArray target, jobjectArray table) {
 
+    int result = 0;
     int width = env->GetArrayLength(table);
     LOGI("table width: %d", width);
     jintArray dim = (jintArray)env->GetObjectArrayElement(table, 0);
@@ -46,8 +47,11 @@ jint Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrec
     jint* initPose = env->GetIntArrayElements(init, 0);
     jint* targetPose = env->GetIntArrayElements(target, 0);
     MotionPathPlan mMotionPathPlan(map, height, width);
-    mMotionPathPlan.Astar(initPose, targetPose);
-    int result = mMotionPathPlan.getCorrectedDoorOrientation(mMotionPathPlan.relPathPt);
+    int result_Astar = mMotionPathPlan.Astar(initPose, targetPose);
+    LOGI("Astar result: %d", result_Astar);
+    if(result_Astar == 1){
+        result = mMotionPathPlan.getCorrectedDoorOrientation(mMotionPathPlan.relPathPt);
+    }
     LOGI("getCorrectedDoorOrientation result: %d", result);
     // release memory
     env->ReleaseIntArrayElements(init, initPose, JNI_ABORT);

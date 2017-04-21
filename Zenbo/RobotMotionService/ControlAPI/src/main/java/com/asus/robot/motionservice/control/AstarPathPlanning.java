@@ -192,7 +192,6 @@ public class AstarPathPlanning {
                     RobotMap mRobotMap = new RobotMap.Builder().build(getContext());
                     mRobotMap.loadMapCreatedBySLAMService();
                     List<Section> arrSection = PathSection2Section(mRobotMap.computePathSections(SessionA.ID, SubmapA.ID, Pose2D2Motion2DPose(start), SessionB.ID, SubmapB.ID, Pose2D2Motion2DPose(target)));
-
                     if (arrSection.isEmpty()) {
                         Log.i(TAG, String.format("Empty arrSection from CV"));
                         result = e_rtn.NoSectionPath;
@@ -201,11 +200,13 @@ public class AstarPathPlanning {
                             Log.i(TAG, "CV_arrSection: " + mMotionUtil.outputPathInfoString(arrSection.get(i).session, arrSection.get(i).submap, arrSection.get(i).start, arrSection.get(i).target));
 
                         // Check the door orientation by A* path planning algorithm, and rotate with 180 deg
-                        getCorrectedDoorOrientation(arrSection);
-                        for (int i = 0; i < arrSection.size(); i++)
-                            Log.i(TAG, "DoorCorrected SubmapID: " + mMotionUtil.outputPathInfoString(arrSection.get(i).session, arrSection.get(i).submap, arrSection.get(i).start, arrSection.get(i).target));
+                        result = getCorrectedDoorOrientation(arrSection);
+                        if(result > e_rtn.Initial){
+                            for (int i = 0; i < arrSection.size(); i++)
+                                Log.i(TAG, "DoorCorrected SubmapID: " + mMotionUtil.outputPathInfoString(arrSection.get(i).session, arrSection.get(i).submap, arrSection.get(i).start, arrSection.get(i).target));
 
-                        result = calculateRelSegPath(arrSection);
+                            result = calculateRelSegPath(arrSection);
+                        }
                     }
                     mRobotMap.release();
                 }
@@ -236,18 +237,17 @@ public class AstarPathPlanning {
         return arrSection;
     }
 
-
     /**
      * Check the orientation of two adjacent doors by applying the A* path planning algorithm, and rotate the door with 180 deg if necessary.
      * Since both doors in different sections are defined as heading toward the same direction, so only one door should be rotated with 180 deg.
      *
      * @param mArrSection
      */
-    private void getCorrectedDoorOrientation(List<Section> mArrSection) {
+    private int getCorrectedDoorOrientation(List<Section> mArrSection) {
         int[] Start, Target;
         Pose2D subStartPosInner = new Pose2D();
 
-        for (int i = 0; i < mArrSection.size() - 1; i++) {
+        for (int i = 0; i < mArrSection.size(); i++) {
             // maybe check points here
             if (i == 0) {   // Starting point A
                 Start = new int[]{mMotionUtil.FloatDiv(mArrSection.get(i).start.x, gridWidth, FactorM2CM), mMotionUtil.FloatDiv(mArrSection.get(i).start.y, gridWidth, FactorM2CM), Math.round(mArrSection.get(i).start.theta * 1000)};
@@ -262,16 +262,25 @@ public class AstarPathPlanning {
             Log.i(TAG, String.format("getCorrectedDoorOrientation result: %d", result));
 
             if (result == 1) {
-                mArrSection.get(i + 1).start.theta = (float) mMotionUtil.normAngle(mArrSection.get(i + 1).start.theta + Math.PI, (-Math.PI));// Normalize the angle in (-pi, pi]
-                Log.i(TAG, String.format("Submap_%d_%d: StartPose.theta is wrong! It should be %3.3f", mArrSection.get(i + 1).session.ID, mArrSection.get(i + 1).submap.ID, mArrSection.get(i + 1).start.theta));
+                if (i < mArrSection.size() - 1) {
+                    mArrSection.get(i + 1).start.theta = (float) mMotionUtil.normAngle(mArrSection.get(i + 1).start.theta + Math.PI, (-Math.PI));// Normalize the angle in (-pi, pi]
+                    Log.i(TAG, String.format("Submap_%d_%d: StartPose.theta is wrong! It should be %3.3f", mArrSection.get(i + 1).session.ID, mArrSection.get(i + 1).submap.ID, mArrSection.get(i + 1).start.theta));
+                }
             } else if (result == -1) {  // Reverse the current target door orientation
-                mArrSection.get(i).target.theta = (float) mMotionUtil.normAngle(mArrSection.get(i).target.theta + Math.PI, (-Math.PI));// Normalize the angle in (-pi, pi]
-                Log.i(TAG, String.format("Submap_%d_%d: TargetPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).target.theta));
+                if (i < mArrSection.size() - 1) {
+                    mArrSection.get(i).target.theta = (float) mMotionUtil.normAngle(mArrSection.get(i).target.theta + Math.PI, (-Math.PI));// Normalize the angle in (-pi, pi]
+                    Log.i(TAG, String.format("Submap_%d_%d: TargetPose.theta is wrong! It should be %3.3f", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID, mArrSection.get(i).target.theta));
+                }
             } else {    // result == 0, No route is found.
-                Log.i(TAG, String.format("Submap_%d_d: No route is found while calculating getCorrectDoorOrientation()", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID));
+                Log.i(TAG, String.format("Submap_%d_%d: No route is found while calculating getCorrectDoorOrientation()", mArrSection.get(i).session.ID, mArrSection.get(i).submap.ID));
+                // For simply determining if the via point is blocked at the first section or not, this else-if case is added. (Requested by Eric.)
+                // If yes, return NoRouteA. if not, return NoRouteB.
+                if (i < mArrSection.size() - 1) return e_rtn.NoRouteA;
+                else return e_rtn.NoRouteB;
             }
         }
 
+        return e_rtn.Pass;
     }
 
 
@@ -316,8 +325,8 @@ public class AstarPathPlanning {
                     Pose2D relPose = Pose2D.sub(subTargetPosOuter, subStartPosInner);
                     LocalSegPath.add(new Path2D(relPose.x, relPose.y, relPose.theta, e_AvoidMode.Door, mSection.get(index).session.ID, mSection.get(index).submap.ID));    // Pass through the door only if ( index != mSection.size()-1 )
                 } else {    // Any error will terminate the following process.
-                    if (index == 0 && result == e_rtn.NoRoute)  // For simply determining if the via point is blocked at the first section or not, this else-if case is added. (Requested by Eric.)
-                        result = e_rtn.NoRouteA;                // If yes, return NoRouteA. if not, return NoRoute.
+//                    if (index == 0 && result == e_rtn.NoRoute)  // For simply determining if the via point is blocked at the first section or not, this else-if case is added. (Requested by Eric.)
+//                        result = e_rtn.NoRouteA;                // If yes, return NoRouteA. if not, return NoRoute.
                     break;                                      // Terminate the following process.
                 }
             } else {    // ( index == mSection.size()-1 ) , the last/target point, in which    subTargetPosInner = mSection.get(index).target
@@ -325,10 +334,10 @@ public class AstarPathPlanning {
                 result = executeAstarAlgorithm(subStartPosInner, subTargetPosInner, mSection.get(index).submap, mSection.get(index).session);
 
                 // For simply determining if the via point is blocked at the last section or not, this else-if case is added. (Requested by Eric.)
-                if (result <= e_rtn.Initial) {
-                    if (result == e_rtn.NoRoute) result = e_rtn.NoRouteB;
-                    break;
-                }
+//                if (result <= e_rtn.Initial) { // Any error will terminate the following process.
+//                    if (result == e_rtn.NoRoute) result = e_rtn.NoRouteB;
+//                    break; // Terminate the following process.
+//                }
             }
 
             // Transform the relative paths to with respect to the "base pose in this section".

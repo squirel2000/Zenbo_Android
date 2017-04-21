@@ -552,15 +552,16 @@ public class MotionAPI {
                 result = e_rtn.FailSendCmdData;
                 Log.i(TAG, String.format("relMoveToBridge: Fail send command size"));
             }
-            // RobotAvoidanceManager
-            cvRequest = false;
-            cvObstacle = null;
         } else if (result == e_rtn.FailOverflow) { // to block overflow command
             result = e_rtn.FailOverflow;
         } else {  // command is under mcu tolerance, so return pass without sending to mcu
             result = e_rtn.Pass;
         }
         Log.i(TAG, String.format("relMoveToBridge Odometry after action(%.3f, %.3f, %.3f) and result: %d", mRobotSensorManager.SensorData[e_Sensor.Odometry_X], mRobotSensorManager.SensorData[e_Sensor.Odometry_Y], Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.Odometry_Theta]), result));
+        // RobotAvoidanceManager
+        cvRequest = false;
+        cvObstacle = null;
+
         return result;
     }
 

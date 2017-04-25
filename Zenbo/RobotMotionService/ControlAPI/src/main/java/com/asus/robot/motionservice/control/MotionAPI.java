@@ -1735,6 +1735,8 @@ public class MotionAPI {
         if (cvRequest == true && cvObstacle != null) {
             result = setBaseTurningCoeff(cvObstacle[0], cvObstacle[1], cvObstacle[2], cvObstacle[3], cvObstacle[4]);
             Log.i(TAG_CV, Arrays.toString(cvObstacle) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
+        } else {
+            Log.i(TAG_CV, mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
         }
         return result;
     }

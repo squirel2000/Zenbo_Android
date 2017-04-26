@@ -2045,9 +2045,15 @@ public class MotionAPI {
                         break;
                     } else if (State == e_Docking.Finish) {
                         // In case, the robot moves backward over the contact pin. TY 2017/03/02
-                        if ((mRobotSensorManager.SensorStatus[e_Status.DockingStatus] & e_Docking.ContactDockingStation) == 0)
+                        if ((mRobotSensorManager.SensorStatus[e_Status.DockingStatus] & e_Docking.ContactDockingStation) == 0) {
+                            try {
+                                basePosCtrlBridge(0.3f, 0, 0, 4, e_AvoidMode.ByPass);
+                            } catch (RemoteException e) {
+                                e.printStackTrace();
+                            }
+
                             State = e_Docking.moveForwardSearchAgain;
-                        else State = e_rtn.Pass;
+                        } else State = e_rtn.Pass;
                         break;
                     } else if (State == e_Docking.Error_Timeout) {
                         State = e_rtn.FailDocking_Error;

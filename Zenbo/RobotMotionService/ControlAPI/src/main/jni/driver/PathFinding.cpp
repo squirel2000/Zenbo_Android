@@ -149,10 +149,10 @@ void MotionPathPlan::shiftAwayFromObstacle(vector < vector<int> > &Route, int di
             Route[X_index][index], Route[Y_index][index], distance_array);
         // function?
         if ((distance_array[0][Dist_R] + distance_array[0][Dist_L]) <= (distance_array[0][Dist_Up] + distance_array[0][Dist_Down])){
-            shift_x = min(dist, (distance_array[0][Dist_R] - distance_array[0][Dist_L]) / 2);
+            shift_x = Sign(distance_array[0][Dist_R] - distance_array[0][Dist_L]) * min(dist, abs((distance_array[0][Dist_R] - distance_array[0][Dist_L]) / 2));
         }
         else if ((distance_array[0][Dist_R] + distance_array[0][Dist_L]) >= (distance_array[0][Dist_Up] + distance_array[0][Dist_Down])){
-            shift_y = min(dist, (distance_array[0][Dist_Up] - distance_array[0][Dist_Down]) / 2);
+            shift_y = Sign(distance_array[0][Dist_Up] - distance_array[0][Dist_Down]) * min(dist, abs((distance_array[0][Dist_Up] - distance_array[0][Dist_Down]) / 2));
         }
         LOGI("shift_x: %d, shift_y: %d", shift_x, shift_y);
         Route[X_index][index] += shift_x;
@@ -188,7 +188,7 @@ void MotionPathPlan::shiftAwayFromObstacle(vector < vector<int> > &Route, int di
 void MotionPathPlan::getShortcut(vector < vector<int> > &Route){
 	if (Route[X_index].size() == 0) LOGI("Do A* first!");
 	else{
-		shiftAwayFromObstacle(Route, 12);
+		shiftAwayFromObstacle(Route, 8);
 		int nextTwo = 2, current = 0, redundant = 0, size = 0;
 		bool stop = false, obstacle = false;
 		vector<int>::iterator address_begin_x = Route[X_index].begin();

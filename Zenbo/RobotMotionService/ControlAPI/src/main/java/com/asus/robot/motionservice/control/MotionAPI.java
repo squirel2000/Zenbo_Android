@@ -1735,6 +1735,8 @@ public class MotionAPI {
         if (cvRequest == true && cvObstacle != null) {
             result = setBaseTurningCoeff(cvObstacle[0], cvObstacle[1], cvObstacle[2], cvObstacle[3], cvObstacle[4]);
             Log.i(TAG_CV, Arrays.toString(cvObstacle) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
+        } else {
+            Log.i(TAG_CV, mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
         }
         return result;
     }
@@ -2043,9 +2045,15 @@ public class MotionAPI {
                         break;
                     } else if (State == e_Docking.Finish) {
                         // In case, the robot moves backward over the contact pin. TY 2017/03/02
-                        if ((mRobotSensorManager.SensorStatus[e_Status.DockingStatus] & e_Docking.ContactDockingStation) == 0)
+                        if ((mRobotSensorManager.SensorStatus[e_Status.DockingStatus] & e_Docking.ContactDockingStation) == 0) {
+                            try {
+                                basePosCtrlBridge(0.3f, 0, 0, 4, e_AvoidMode.ByPass);
+                            } catch (RemoteException e) {
+                                e.printStackTrace();
+                            }
+
                             State = e_Docking.moveForwardSearchAgain;
-                        else State = e_rtn.Pass;
+                        } else State = e_rtn.Pass;
                         break;
                     } else if (State == e_Docking.Error_Timeout) {
                         State = e_rtn.FailDocking_Error;

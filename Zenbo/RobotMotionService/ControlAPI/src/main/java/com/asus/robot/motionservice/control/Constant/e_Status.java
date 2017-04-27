@@ -5,7 +5,7 @@ package com.asus.robot.motionservice.control.Constant;
  */
 public class e_Status {
     public final static int TimeStamp = 0;       // 32-bit time stamp
-    public final static int BatteryStatus = 1;
+    public final static int DropIRFlagSensorLevel = 1; // the raw data of drop IR flag
     public final static int SonarFlag = 2;
     public final static int CurrentFlag = 3;
     public final static int TempFlag = 4;

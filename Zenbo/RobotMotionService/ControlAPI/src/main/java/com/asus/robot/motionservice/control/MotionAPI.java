@@ -631,7 +631,7 @@ public class MotionAPI {
             if (result < e_rtn.Initial) {
                 if (result == e_rtn.Trapping || result == e_rtn.Bumping)  //
                     result = recoverFromBumping(result);
-            } else if (mRobotSensorManager.SensorStatus[e_Status.ExceedVelBound] > 0) {
+            } else if (mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.ExceedVelBound] > 0) {
                 result = e_rtn.ExceedVelBound;
             }
         } else {
@@ -1306,7 +1306,7 @@ public class MotionAPI {
                     timeStamp1 = System.currentTimeMillis();
                 }
                 if (System.currentTimeMillis() - timeStamp1 > delay_B) {
-                    if (mRobotSensorManager.SensorStatus[e_Status.ExceedVelBound] > 0 && Log_EVB) {
+                    if (mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.ExceedVelBound] > 0 && Log_EVB) {
                         Log.i(TAG, String.format("Specific Action is over Spec. !"));
                     }
                     if (index_B > ActionArray_B.length - 1) {
@@ -1516,11 +1516,11 @@ public class MotionAPI {
                             mSonar_Rear, dist, count, result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
 
                     // Trigger the goBackDockingStation again, but the direction will be changed
-                    if ((mRobotSensorManager.SensorStatus[e_Status.DockingStatus] & e_Docking.SearchDir) > 0)
+                    if ((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.DockingStatus] & e_Docking.SearchDir) > 0)
                         dir = 1;        // CCW
                     else dir = -1;      // CW
                 } else if (result == e_rtn.Pass) {
-                    Log.i(TAG, String.format("goBackToDocking: Finish with DockingStatus = %d and result = %d", mRobotSensorManager.SensorStatus[e_Status.DockingStatus], result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
+                    Log.i(TAG, String.format("goBackToDocking: Finish with DockingStatus = %d and result = %d", mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.DockingStatus], result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
                     break;
                 } else {                // FailDocking_Timeout, Abort, OCP/OTP/OLP, Bumping, Drop
                     Log.i(TAG, String.format("goBackToDocking: Terminate the docking process with result %d", result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
@@ -1639,7 +1639,7 @@ public class MotionAPI {
             e.printStackTrace();
         }
 
-        Log.i(TAG, String.format("setOdometry(%.3f, %.3f, %.3f) result: %d MobileStatus: %d", CmdData[0], CmdData[1], CmdData[2], result, mRobotSensorManager.SensorStatus[e_Status.BaseStatus]));
+        Log.i(TAG, String.format("setOdometry(%.3f, %.3f, %.3f) result: %d MobileStatus: %d", CmdData[0], CmdData[1], CmdData[2], result, mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus]));
         return result;
     }
 
@@ -1753,7 +1753,7 @@ public class MotionAPI {
      */
     public void requestBatteryInfo(boolean ACFlag, int voltage) throws RemoteException {
         byte[] CmdData;
-        double TimeStamp = mRobotSensorManager.SensorStatus[e_Status.TimeStamp] / 1000.0;
+        double TimeStamp = mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.TimeStamp] / 1000.0;
 
         if (TimeStamp > 0) {
             // BatteryInfo
@@ -1799,13 +1799,13 @@ public class MotionAPI {
                 status = mSafetyManager.checkBumping(mRobotSensorManager.mSensorInfo.BumpingStatus);
                 if (status < e_rtn.Initial) break;
             }
-            while (((mRobotSensorManager.SensorStatus[e_Status.BaseStatus] & e_Base.Busy) > 0) && (status > e_rtn.Initial));
+            while (((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Busy) > 0) && (status > e_rtn.Initial));
 
             // Check and analyze the status only after the process is finished for the cases of Avoidance or AntiDrop, because the Busy status should be clear after the predefined time interval.
             if (status > e_rtn.Initial) {   // (status <= e_rtn.Initial) means OTP/OCP/OLP or bumping is triggered, so skip this if-else case and keep the status.
-                if ((mRobotSensorManager.SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0)
+                if ((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0)
                     status = e_rtn.Avoidance;
-                else if ((mRobotSensorManager.SensorStatus[e_Status.BaseStatus] & e_Base.AntiDrop) > 0) {
+                else if ((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.AntiDrop) > 0) {
                     status = mSafetyManager.checkDropIR(mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.BASE_POS_CTRL);
                     if (status > e_rtn.Initial)
                         status = e_rtn.AntiDrop;    // Now we can check "MCU message" directly, so no need to check the DropIRFlag after 100 msec. TY 2017/3/1
@@ -1815,7 +1815,7 @@ public class MotionAPI {
             e.printStackTrace();
         }
 
-        Log.i(TAG, String.format("checkBasePosCtrlStatus: status = %d, BaseStatus = %d ; DropIRFlag = %d", status, mRobotSensorManager.SensorStatus[e_Status.BaseStatus], mRobotSensorManager.SensorStatus[e_Status.DropIRFlag]) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
+        Log.i(TAG, String.format("checkBasePosCtrlStatus: status = %d, BaseStatus = %d ; DropIRFlag = %d", status, mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.DropIRFlag]) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
         return status;
     }
 
@@ -1839,11 +1839,11 @@ public class MotionAPI {
                 e.printStackTrace();
             }
         }
-        while (((mRobotSensorManager.SensorStatus[e_Status.BaseStatus] & e_Base.Busy) > 0) && (status > e_rtn.Initial));
+        while (((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Busy) > 0) && (status > e_rtn.Initial));
 
         // Check and analyze the base status
         status = mSafetyManager.checkBaseSafety(status, mRobotSensorManager.mSensorInfo);
-        Log.i(TAG, String.format("checkLocoMotionStatus : BaseStatus = %d ; return = %d", mRobotSensorManager.SensorStatus[e_Status.BaseStatus], status));
+        Log.i(TAG, String.format("checkLocoMotionStatus : BaseStatus = %d ; return = %d", mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus], status));
         return status;
     }
 
@@ -1862,17 +1862,17 @@ public class MotionAPI {
                 e.printStackTrace();
             }
         }
-        while (((mRobotSensorManager.SensorStatus[e_Status.BaseStatus] & e_Base.Busy) > 0) && (status > e_rtn.Initial));
+        while (((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Busy) > 0) && (status > e_rtn.Initial));
 
         // Check and analyze the base status
         status = mSafetyManager.checkBaseSafety(status, mRobotSensorManager.mSensorInfo);
-        Log.i(TAG, String.format("checkLocoMotionStatus : BaseStatus = %d ; return = %d", mRobotSensorManager.SensorStatus[e_Status.BaseStatus], status));
+        Log.i(TAG, String.format("checkLocoMotionStatus : BaseStatus = %d ; return = %d", mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus], status));
         return status;
     }
 
     // for goFromAToBSubmap to detect which map the robot is in
     private void getRobotLocation(List<Path2D> arrayList, int index) {
-        int bufIndex = mRobotSensorManager.SensorStatus[e_Status.BaseStatus] >> 5; // The 5th~7th bits indicate the index of the buffer in MCU
+        int bufIndex = mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] >> 5; // The 5th~7th bits indicate the index of the buffer in MCU
         int ExecutedIndex = index - bufIndex + 1; // executing command index in MCU, actually ExecutedIndex will be (index +1 - bufIndex)
         Log.i(TAG, String.format("checkLocomotionBuffer ExecutedIndex: %d", ExecutedIndex));
         // for cv and data science(P2)
@@ -1904,7 +1904,7 @@ public class MotionAPI {
     }
 
     private void getRobotLocation(List<Path2D> arrayList) {
-        int bufIndex = mRobotSensorManager.SensorStatus[e_Status.BaseStatus] >> 5; // The 5th~7th bits indicate the index of the buffer in MCU
+        int bufIndex = mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] >> 5; // The 5th~7th bits indicate the index of the buffer in MCU
         int Volume = arrayList.size();
         int ExecutedIndex = Volume - bufIndex;  //array index is start with 0
         Log.i(TAG, String.format("checkLocomotionStatus ExecutedIndex: %d", ExecutedIndex));
@@ -1958,10 +1958,10 @@ public class MotionAPI {
             }
             count++;
         }
-        while (((mRobotSensorManager.SensorStatus[e_Status.NeckStatus] & e_Neck.YawBusy) | (mRobotSensorManager.SensorStatus[e_Status.NeckStatus] & e_Neck.PitchBusy)) > 0 && count < timeout_NeckCtrl && status >= 0);
+        while (((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.YawBusy) | (mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.PitchBusy)) > 0 && count < timeout_NeckCtrl && status >= 0);
 
         if (status > e_rtn.Initial && count > timeout_NeckCtrl) {
-            Log.i(TAG, String.format("Time out with NeckStatus: %d, OCP/OLP/OTP = (%d, %d)", mRobotSensorManager.SensorStatus[e_Status.NeckStatus], mRobotSensorManager.SensorStatus[e_Status.CurrentFlag], mRobotSensorManager.SensorStatus[e_Status.TempFlag]));
+            Log.i(TAG, String.format("Time out with NeckStatus: %d, OCP/OLP/OTP = (%d, %d)", mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.CurrentFlag], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.TempFlag]));
             status = e_rtn.FailTimeout;
         }
 
@@ -1979,25 +1979,25 @@ public class MotionAPI {
             try {
                 Thread.sleep(time_Sleep);
 
-                Log.i(TAG, String.format("SensorStatus[e_Status.BaseStatus]>>5: %d", mRobotSensorManager.SensorStatus[e_Status.BaseStatus] >> 5));
+                Log.i(TAG, String.format("SensorStatus[e_Status.BaseStatus]>>5: %d", mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] >> 5));
                 if (mRobotSensorManager.DataScienceDetectionStatus != e_BumpingStatus.Nothing)
                     Log.i(TAG, String.format("DataScienceDetectionStatus: %d", mRobotSensorManager.DataScienceDetectionStatus));
 
-                bufIndex = mRobotSensorManager.SensorStatus[e_Status.BaseStatus] >> 5;  // The 5th~7th bits indicate the index of the buffer in MCU
+                bufIndex = mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] >> 5;  // The 5th~7th bits indicate the index of the buffer in MCU
 
                 status = mSafetyManager.checkRelMoveToSafety(mRobotSensorManager.mSensorInfo); // Check locomotion safety including drop, bumping and protection
                 setBaseTurningCoeffBridge(); // RobotAvoidanceManager
-                Log.i(TAG, String.format("Loco. Status(Status, index) = (%d, %d)", mRobotSensorManager.SensorStatus[e_Status.BaseStatus], mRobotSensorManager.SensorStatus[e_Status.BaseStatus] >> 5)); // The 5th~7th bits indicate the index of the buffer in MCU
+                Log.i(TAG, String.format("Loco. Status(Status, index) = (%d, %d)", mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] >> 5)); // The 5th~7th bits indicate the index of the buffer in MCU
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
 
         }
-        while ((bufIndex > 5) && (status >= e_rtn.Initial) && (mRobotSensorManager.SensorStatus[e_Status.BaseStatus] & e_Base.Busy) > 0);
+        while ((bufIndex > 5) && (status >= e_rtn.Initial) && (mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Busy) > 0);
 
         // Check and analyze the base status
         status = mSafetyManager.checkBaseSafety(status, mRobotSensorManager.mSensorInfo);
-        Log.i(TAG, String.format("checkLocoMotionBuffer : BaseStatus = %d ; return = %d", mRobotSensorManager.SensorStatus[e_Status.BaseStatus], status));
+        Log.i(TAG, String.format("checkLocoMotionBuffer : BaseStatus = %d ; return = %d", mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus], status));
 
         return status;
     }
@@ -2018,7 +2018,7 @@ public class MotionAPI {
                 SampleCount++;
                 Thread.sleep(time_Sleep);
 
-                Status = mRobotSensorManager.SensorStatus[e_Status.DockingStatus];
+                Status = mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.DockingStatus];
                 State = Status & 0x0F;      // The lower 4 bits are used to record the state machine of the docking process
                 if (Status != OldStatus) {
                     OldStatus = Status;
@@ -2045,7 +2045,7 @@ public class MotionAPI {
                         break;
                     } else if (State == e_Docking.Finish) {
                         // In case, the robot moves backward over the contact pin. TY 2017/03/02
-                        if ((mRobotSensorManager.SensorStatus[e_Status.DockingStatus] & e_Docking.ContactDockingStation) == 0) {
+                        if ((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.DockingStatus] & e_Docking.ContactDockingStation) == 0) {
                             try {
                                 basePosCtrlBridge(0.3f, 0, 0, 4, e_AvoidMode.ByPass);
                             } catch (RemoteException e) {
@@ -2169,13 +2169,13 @@ public class MotionAPI {
             }
             Thread.sleep(1000);
 
-            if ((mRobotSensorManager.SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60) > 0) { // To avoid a situation that robot can't move backward
+            if ((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60) > 0) { // To avoid a situation that robot can't move backward
                 setTaskSpaceVel(0, 0, 0.1f, e_AvoidMode.Normal);
                 status = e_rtn.FailDropIR_RecoverFail;
             } else {
                 // Rotate the base in opposite of DropIR_L/R70 until L/R45 are not triggered or timeout (about 180 degrees).
                 setTaskSpaceVel(0, turnDir * RotateSpeed, 1, gAvoidMode);
-                while (((mRobotSensorManager.SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L45) > 0 || (mRobotSensorManager.SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R45) > 0) && count < timeout_AntiDrop) {
+                while (((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_L45) > 0 || (mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_R45) > 0) && count < timeout_AntiDrop) {
                     count++;
                     Thread.sleep(100);
                 }
@@ -2217,7 +2217,7 @@ public class MotionAPI {
                 Log.i(TAG, String.format("recoverFromBumping: Fail send command size"));
             }
             Thread.sleep(1000);
-            if ((mRobotSensorManager.SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60) > 0) {
+            if ((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.DropIRFlag] & e_Status.DropIR_Flag_B60) > 0) {
                 setTaskSpaceVel(0, 0, 0.1f, e_AvoidMode.Normal);
                 status = e_rtn.Bumping_RecoverFail;
             }

@@ -52,7 +52,7 @@ public class RobotSensorManager extends Thread implements SensorEventListener {
     // Request feedback sensor RAW data type
     static final int receivedSensorDataSize = 50;
     public int[] SensorStatus = new int[receivedSensorDataSize];
-    public int[] FirmwareInfo = new int[receivedSensorDataSize];
+//    public int[] FirmwareInfo = new int[receivedSensorDataSize];
     public int[] mFirmwareInfo = new int[receivedSensorDataSize];
     public float[] SensorData = new float[receivedSensorDataSize];
     public final static int FirmwareNo = 0x11, DropIRtype = 0x12, ControllerLimit = 0x13, ControllerOffset = 0x14, ControllerPID = 0x15;
@@ -74,19 +74,17 @@ public class RobotSensorManager extends Thread implements SensorEventListener {
     }
 
     public int[] getFirmwareStatus() {
-        return FirmwareInfo;
+        return mFirmwareInfo;
     }
 
-    public void setSensorStatus(int[] mSensorStatus, int[] mFirmwareInfo) {
-        SensorStatus = mSensorStatus;
-        FirmwareInfo = mFirmwareInfo;
-    }
+    public void updateSensorStatus(int[] sensorStatus, int[] firmwareInfo) {
+        SensorStatus = sensorStatus;
+        mFirmwareInfo = firmwareInfo;
 
+        mSensorInfo.SensorStatus = sensorStatus;
+        mSensorInfo.FirmwareInfo = firmwareInfo;
+        mSensorInfo.BumpingStatus = DataScienceDetectionStatus;
 
-    public void updateSensorData(int[] mSensorStatus, float[] mSensorData, int[] mfirmwareInfo) {
-        SensorStatus = mSensorStatus;
-        SensorData = mSensorData;
-        FirmwareInfo = mfirmwareInfo;
     }
 
 
@@ -113,7 +111,7 @@ public class RobotSensorManager extends Thread implements SensorEventListener {
             SensorData[e_Sensor.DropIR_Rate_L70] = event.values[8];
             SensorData[e_Sensor.DropIR_Rate_L45] = event.values[9];
 
-            mSensorInfo = mSensorInfo.updateSensorInfo(SensorData, SensorStatus, FirmwareInfo, DataScienceDetectionStatus);
+            mSensorInfo = mSensorInfo.updateSensorData(SensorData);
         } else if (event.sensor.getType() == e_SensorManager.TYPE_SONAR) {
             SensorData[e_Sensor.Sonar_FC] = event.values[5];    // The original unit is meter.
             SensorData[e_Sensor.Sonar_FL] = event.values[4];

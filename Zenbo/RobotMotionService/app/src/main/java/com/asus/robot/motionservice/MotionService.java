@@ -2338,8 +2338,7 @@ public class MotionService extends Service implements SensorEventListener {
 
         @Override
         public void onFeedbackPacket(byte [] buffer) {  // buffer is the original packet including "aa55"
-            mMotionAPI.mRobotSensorManager.setSensorStatus(mMotionAPI.mRobotSensorManager.sensorParser(buffer), mMotionAPI.mRobotSensorManager.getFirmwareInfo(buffer));
-            mMotionAPI.mRobotSensorManager.updateSensorData(mMotionAPI.mRobotSensorManager.getSensorStatus(), mMotionAPI.mRobotSensorManager.getSensorData(), mMotionAPI.mRobotSensorManager.getFirmwareStatus()); // update sensor data in every 20ms
+            mMotionAPI.mRobotSensorManager.updateSensorStatus(mMotionAPI.mRobotSensorManager.sensorParser(buffer), mMotionAPI.mRobotSensorManager.getFirmwareInfo(buffer));
             mSensorHandler.sendMessage(mSensorHandler.obtainMessage(mMotionAPI.mRobotSensorManager.BUMP_SENSOR)); // send sensor data and show the result in every second
         }
 

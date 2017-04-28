@@ -21,11 +21,8 @@ public class SensorInfo {
         this.BumpingStatus = e_BumpingStatus.Nothing;
     }
 
-    public SensorInfo updateSensorInfo(float[] SensorData, int[] SensorStatus, int[] FirmwareInfo, int BumpStatus) {
+    public SensorInfo updateSensorData(float[] SensorData) {
         this.SensorData = SensorData;
-        this.SensorStatus = SensorStatus;
-        this.FirmwareInfo = FirmwareInfo;
-        this.BumpingStatus = BumpStatus;
         return this;
     }
 

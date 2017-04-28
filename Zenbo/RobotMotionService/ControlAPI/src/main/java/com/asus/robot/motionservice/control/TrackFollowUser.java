@@ -170,8 +170,8 @@ public class TrackFollowUser {
                 cvAdjustPose3D.yaw, cvAdjustPose3D.pitch, cvAdjustPose3D.rho, PersonDetectFlag,
                 NeckJointSPD[0], NeckJointSPD[1], BaseTaskSPD[0], BaseTaskSPD[1], Vel[e_Task_Vel], Vel[e_Task_Omega],
                 U_att[0], U_att[1], U_rep[0], U_rep[1], U_res[0], U_res[1],
-                absUserPose3D.x, absUserPose3D.y, absUserPose3D.z, absUserPose3D.theta, mSensorInfo.SensorData[e_Sensor.NeckYawEnc], mSensorInfo.SensorData[e_Sensor.NeckPitchEnc] + mMotionUtil.generateSensorInfoString(mSensorInfo)
-        ));
+                absUserPose3D.x, absUserPose3D.y, absUserPose3D.z, absUserPose3D.theta, mSensorInfo.SensorData[e_Sensor.NeckYawEnc], mSensorInfo.SensorData[e_Sensor.NeckPitchEnc]
+        ) + mMotionUtil.generateSensorInfoString(mSensorInfo));
 
         // Only send the different commands to MCU
         if (!Arrays.equals(oldNeckJointSPD, NeckJointSPD) || !Arrays.equals(oldBaseJointSPD, BaseJointSPD)) {

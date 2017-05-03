@@ -13,9 +13,24 @@
 #define NEW2D(H, W, TYPE) (TYPE **)new2d(H, W, sizeof(TYPE))
 #define Android
 #define DebugMode	// Some necessary information will be recorded in log.txt and path.txt
-
-
 using namespace std;
+
+typedef enum{
+	iX = 0,
+	iY,
+	iMode
+}_DIMENSION;
+
+typedef enum{
+	DIR_RIGHT = 0,
+	DIR_RIGHT_UP,
+	DIR_UP,
+	DIR_LEFT_UP,
+	DIR_LEFT,
+	DIR_LEFT_DOWN,
+	DIR_DOWN,
+	DIR_RIGHT_DOWN
+}_DIRECTION;
 
 class MotionPathPlan {
 
@@ -47,6 +62,7 @@ private:
     void shiftAwayFromObstacle(vector < vector<int> > &Route, int dist);
     void calDistFromObstacle(int xf, int yf, int xi, int yi, int** distArray);
     void insertElement(vector < vector<int> > &Route, int index_insert, int x, int y, int mode);
+    int getAverageShiftDist(int type, int index, int** distArray);
     void checkAllPointsSafety(vector < vector<int> > &Route);
     void release2DVector(vector < vector<int> > &vector2D);
     void printRelSegPath(const char* tag, vector < vector<int> > &Route);
@@ -57,7 +73,7 @@ class Line {
 
 public:
 	Line(int xf, int yf, int xi, int yi);
-	int delta_temp;
+	int delta;
 	int delta_x;
 	int delta_y;
 	float slope;
@@ -99,6 +115,6 @@ public:
 
 void* new2d(int height, int width, int data_type);
 float normalAngle(float angle);
-int findMinOfArray(int mode, int height, int width, int** A);
+int findMinOfArray(int type, int height, int width, int** A);
 
 #endif //ASUSBOT_PATHFINDING_H

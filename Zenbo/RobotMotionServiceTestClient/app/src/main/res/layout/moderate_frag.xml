@@ -585,7 +585,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:inputType="numberDecimal|numberSigned"
-                    android:text="8.175"
+                    android:text="10.55"
                     android:textAlignment="center" />
 
                 <EditText
@@ -594,7 +594,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:inputType="numberDecimal|numberSigned"
-                    android:text="12.675"
+                    android:text="14.15"
                     android:textAlignment="center" />
 
                 <EditText

@@ -155,6 +155,7 @@ void MotionPathPlan::shiftAwayFromObstacle(vector < vector<int> > &Route, int di
 
         // exception handling
         if (isLinePassObstacle(Route[iX][index + 1], Route[iY][index + 1], Route[iX][index], Route[iY][index])){
+            LOGI("Exception Handling in shiftAwayFromObstacle");
             int shift_min = 0;
             if (shift_x != 0){
                 shift_min = findMinOfArray(iX, abs(mLine.delta) + 1, dir, distance_array);
@@ -318,7 +319,7 @@ void MotionPathPlan::addWaypointForCorridor(vector < vector<int> > &Route){
         // add a leaving corridor point if i_end is far enough(DistFromCorridor) from i_start or target point
         if (i_end - i_start <= DistFromCorridor || abs(mLine.delta) - i_end <= DistFromCorridor) corridor_end = true;
 		if (corridor_mode){
-		    LOGI("index: %d, narrow_x: %d, narrow_y: %d, i_start: %d, i_end: %d", index, narrow_x, narrow_y, i_start, i_end);
+		    LOGI("index: %d, narrow_x: %d, narrow_y: %d, i_start: %d, i_end: %d, mLine.delta: %d", index, narrow_x, narrow_y, i_start, i_end, abs(mLine.delta));
 			if (corridor_start && corridor_end) {
 				Route[iMode][index + 1] = AvoidMode_Corridor;
 			}

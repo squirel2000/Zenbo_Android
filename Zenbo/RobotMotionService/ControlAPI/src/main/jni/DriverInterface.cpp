@@ -26,11 +26,8 @@ jint Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrec
 
     int result = 0;
     int width = env->GetArrayLength(table);
-    LOGI("table width: %d", width);
     jintArray dim = (jintArray)env->GetObjectArrayElement(table, 0);
     int height = env->GetArrayLength(dim);
-    LOGI("table height: %d", height);
-    LOGI("allocate map start!");
     int** map = NEW2D(width, height, int);
     // fill data into map
     for(int i = 0; i < width; i++) {
@@ -43,7 +40,6 @@ jint Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrec
         env->DeleteLocalRef(oneDim);
     }
     env->DeleteLocalRef(dim);
-    LOGI("allocate localArray end!");
     jint* initPose = env->GetIntArrayElements(init, 0);
     jint* targetPose = env->GetIntArrayElements(target, 0);
     MotionPathPlan mMotionPathPlan(map, height, width);
@@ -65,11 +61,8 @@ jint Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGetCorrec
 jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFromAToB3
 (JNIEnv *env, jobject thiz, jintArray init, jintArray target, jobjectArray table) {
     int width = env->GetArrayLength(table);
-    LOGI("table width: %d", width);
     jintArray dim = (jintArray)env->GetObjectArrayElement(table, 0);
     int height = env->GetArrayLength(dim);
-    LOGI("table height: %d", height);
-    LOGI("allocate map start!");
     int** map = NEW2D(width, height, int);
     // fill data into map
     for(int i = 0; i < width; i++) {
@@ -82,7 +75,6 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFr
         env->DeleteLocalRef(oneDim);
     }
     env->DeleteLocalRef(dim);
-    LOGI("allocate localArray end!");
     jint* initPose = env->GetIntArrayElements(init, 0);
     jint* targetPose = env->GetIntArrayElements(target, 0);
     MotionPathPlan mMotionPathPlan(map, height, width);

@@ -1753,7 +1753,12 @@ public class MotionAPI {
      */
     public void requestBatteryInfo(boolean ACFlag, int voltage) throws RemoteException {
         byte[] CmdData;
-        double TimeStamp = mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.TimeStamp] / 1000.0;
+        double TimeStamp;
+        if (mRobotSensorManager.mSensorInfo.SensorStatus == null) {
+            Log.i(TAG, String.format("RobotSensorManager mSensorInfo SensorStatus is null"));
+            TimeStamp = 0;
+        }
+        else TimeStamp = mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.TimeStamp] / 1000.0;
 
         if (TimeStamp > 0) {
             // BatteryInfo

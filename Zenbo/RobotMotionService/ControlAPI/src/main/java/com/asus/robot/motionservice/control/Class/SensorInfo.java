@@ -9,17 +9,13 @@ import com.asus.robot.motionservice.control.Constant.e_BumpingStatus;
 public class SensorInfo {
     private final String TAG = "SensorInfo";
 
-    public float[] SensorData;
-    public int[] SensorStatus;
-    public int[] FirmwareInfo;
-    public int BumpingStatus;
+    // Request feedback sensor RAW data type
+    static final int receivedSensorDataSize = 50;
+    public float[] SensorData = new float[receivedSensorDataSize];
+    public int[] SensorStatus = new int[receivedSensorDataSize];
+    public int[] FirmwareInfo = new int[receivedSensorDataSize];
+    public int BumpingStatus = e_BumpingStatus.Nothing;
 
-    public void SensorInfo() {
-        this.SensorData = new float[]{0};
-        this.SensorStatus = new int[]{0};
-        this.FirmwareInfo = new int[]{0};
-        this.BumpingStatus = e_BumpingStatus.Nothing;
-    }
 
     public SensorInfo updateSensorData(float[] SensorData) {
         this.SensorData = SensorData;

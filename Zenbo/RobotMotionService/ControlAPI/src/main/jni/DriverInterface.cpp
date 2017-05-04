@@ -92,9 +92,6 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFr
             Array[3 * i + 2] = mMotionPathPlan.relPathPt[Mode_index][i + 1];
         }
         (env)->SetIntArrayRegion(gridPath, 0, size * 3, Array);
-        LOGI("NativeGoFromAToB: A(%d, %d) and B(%d, %d)", initPose[0], initPose[1], targetPose[0],
-             targetPose[1]);
-        LOGI("NativeGoFromAToB: Finish");
         // release memory
         env->ReleaseIntArrayElements(init, initPose, JNI_ABORT);
         env->ReleaseIntArrayElements(target, targetPose, JNI_ABORT);

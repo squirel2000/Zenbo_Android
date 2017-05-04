@@ -218,6 +218,7 @@ void MotionPathPlan::getShortcut(vector < vector<int> > &Route){
 		}
 	}
 	size_RelPathPt = Route[iX].size();
+	LOGI("Total size of Route after shortcut is %d", size_RelPathPt);
 	printRelSegPath("after shortcut", Route);
 }
 
@@ -357,6 +358,7 @@ void MotionPathPlan::addWaypointForCorridor(vector < vector<int> > &Route){
 	}
     size_RelPathPt = Route[iX].size();
 	checkAllPointsSafety(Route);
+	LOGI("Total size of Route after addWaypointForCorridor is %d", size_RelPathPt);
 	printRelSegPath("after insert way-point", Route);
 }
 
@@ -423,7 +425,6 @@ int MotionPathPlan::Astar(int initPose[], int targetPose[]){
 	int pqi; // pq index
 	int i = 0, j = 0, x = 0, y = 0, xdx = 0, ydy = 0;
 	char c;
-	int gridPath[1024], gridPoint = 0;
 	pqi = 0;
     xStart = initPose[0];
     yStart = initPose[1];
@@ -475,6 +476,7 @@ int MotionPathPlan::Astar(int initPose[], int targetPose[]){
 		{
 			// Extract the path from finish to start by following the directions
 			std::string path = "";
+			vector <int> gridPath;
 			while (!(x == xStart && y == yStart))
 			{
 				j = dir_map[x][y];
@@ -482,29 +484,21 @@ int MotionPathPlan::Astar(int initPose[], int targetPose[]){
 				path = c + path;
 				x += dx[j];
 				y += dy[j];
-				gridPath[gridPoint] = (j + dir / 2) % dir;
-				gridPoint++;
+				gridPath.push_back((j + dir / 2) % dir); // direction in start point
 			}
 
 			// Route.size, Route.relPathPt
-			int grid = 1, seg = 0, last_Rel_x, last_Rel_y, last_element;    // How many grid in current segment
-			for (int i = (gridPoint - 2); i >= 0; i--) {
+			int grid = 1, seg = 0, last_Rel_x = 0, last_Rel_y = 0, last_element;    // How many grid in current segment
+			for (int i = gridPath.size() - 2; i >= 0; i--) {
 				if (i == 0 || (gridPath[i] != gridPath[i + 1])) {  // ith and (i+1)th have their own directions.
-					if (seg == 0){
-						last_Rel_x = 0;
-						last_Rel_y = 0;
-					}
-					else{
-						last_element = relPathPt[iX].size() - 1;
-						last_Rel_x = relPathPt[iX][last_element];
-						last_Rel_y = relPathPt[iY][last_element];
-					}
 					// relative previous point so it should be plused previous
-					relPathPt[iX].push_back(grid * dx[gridPath[i + 1]] + last_Rel_x);
-					relPathPt[iY].push_back(grid * dy[gridPath[i + 1]] + last_Rel_y);
-					relPathPt[iMode].push_back(AvoidMode_Normal);
-					grid = 1;
-					seg++;
+                    relPathPt[iX].push_back(grid * dx[gridPath[i + 1]] + last_Rel_x);
+                    relPathPt[iY].push_back(grid * dy[gridPath[i + 1]] + last_Rel_y);
+                    relPathPt[iMode].push_back(AvoidMode_Normal);
+                    last_element = relPathPt[iX].size() - 1;
+                    last_Rel_x = relPathPt[iX][last_element];
+                    last_Rel_y = relPathPt[iY][last_element];
+                    grid = 1;
 				}
 				else {  // ( gridPath[i] == gridPath[i+1]	)
 					grid++;
@@ -526,8 +520,10 @@ int MotionPathPlan::Astar(int initPose[], int targetPose[]){
             dir_map = NULL;
             open_nodes_map = NULL;
             closed_nodes_map = NULL;
+            vector<int>().swap(gridPath);
 			// empty the leftover nodes
 			while (!pq[pqi].empty()) pq[pqi].pop();
+            LOGI("Total size of Route after A-star is %d", size_RelPathPt);
 
 			return 1; // return (path.c_str());
 		}
@@ -597,6 +593,7 @@ int MotionPathPlan::Astar(int initPose[], int targetPose[]){
     dir_map = NULL;
     open_nodes_map = NULL;
     closed_nodes_map = NULL;
+    LOGI("An empty route generated!");
 
 	return -1;
 }

@@ -151,6 +151,14 @@ public class Advance_Frag extends Fragment {
         }
     };
 
+    public View.OnClickListener btnGoBackDockingStationCycleOnClick = new View.OnClickListener() {
+
+        @Override
+        public void onClick(View v) {
+
+            GoBackDockingStation();
+        }
+    };
 
     public View.OnClickListener btnGoBackDockingStationOnClick = new View.OnClickListener() {
 
@@ -277,7 +285,7 @@ public class Advance_Frag extends Fragment {
     private TextView mTxtStatusUpdate, mTxtSensorInfo;
     private Button mBtnSpecificAction, mBtnCanStop, mBtnTempo;
     private EditText mEdtSpecificAction, mEdtDocking_ixB, mEdtDocking_iyB, mEdtDocking_ithetaB, mEdtTempo, mEdtChargingStatus;
-    public ImageButton mBtnGoBackDockingStation, mBtnGoAwayDockingStation, mBtnStopDocking, mBtnInitFollowUser;
+    public ImageButton mBtnGoBackDockingStation, mBtnGoBackDockingStationCycle, mBtnGoAwayDockingStation, mBtnStopDocking, mBtnInitFollowUser;
     private ProgressBar mProgressBar_DockIR_R_R, mProgressBar_DockIR_R_C, mProgressBar_DockIR_R_L, mProgressBar_DockIR_C_R, mProgressBar_DockIR_C_C, mProgressBar_DockIR_C_L, mProgressBar_DockIR_L_R, mProgressBar_DockIR_L_C, mProgressBar_DockIR_L_L;
     private void findViews() {
         mTxtStatusUpdate = (TextView) mAdvanceView.findViewById(R.id.txtAdvance_StatusUpdate);
@@ -298,6 +306,7 @@ public class Advance_Frag extends Fragment {
         mEdtDocking_iyB = (EditText) mAdvanceView.findViewById(R.id.edtDocking_iyB);
         mEdtDocking_ithetaB = (EditText) mAdvanceView.findViewById(R.id.edtDocking_ithetaB);
         mBtnGoBackDockingStation = (ImageButton) mAdvanceView.findViewById(R.id.btnGoBackDockingStation);
+        mBtnGoBackDockingStationCycle = (ImageButton) mAdvanceView.findViewById(R.id.btnGoBackDockingStationCycle);
         mBtnGoAwayDockingStation = (ImageButton) mAdvanceView.findViewById(R.id.btnGoAwayDockingStation);
         mBtnStopDocking = (ImageButton) mAdvanceView.findViewById(R.id.btnStopDocking);
 
@@ -335,6 +344,7 @@ public class Advance_Frag extends Fragment {
         mBtnTempo.setOnClickListener(btnAdjustTempo);
 
         // Docking
+        mBtnGoBackDockingStationCycle.setOnClickListener(btnGoBackDockingStationCycleOnClick);
         mBtnGoBackDockingStation.setOnClickListener(btnGoBackDockingStationOnClick);
         mBtnGoAwayDockingStation.setOnClickListener(btnGoAwayDockingStationOnClick);
         mBtnStopDocking.setOnClickListener(btnStopDockingOnClick);

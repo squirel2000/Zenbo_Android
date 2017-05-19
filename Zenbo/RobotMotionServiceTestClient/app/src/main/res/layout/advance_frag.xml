@@ -169,6 +169,18 @@
                 android:layout_width="60dp"
                 android:layout_height="60dp"
                 android:layout_gravity="center"
+                android:src="@drawable/go_back_docking_cycle"
+                android:id="@+id/btnGoBackDockingStationCycle"
+                android:padding="5dp"
+                android:paddingTop="5dp"
+                android:paddingRight="5dp"
+                android:paddingBottom="5dp"
+                android:paddingLeft="5dp" />
+
+            <ImageButton
+                android:layout_width="60dp"
+                android:layout_height="60dp"
+                android:layout_gravity="center"
                 android:src="@drawable/go_back_docking"
                 android:id="@+id/btnGoBackDockingStation"
                 android:padding="5dp"

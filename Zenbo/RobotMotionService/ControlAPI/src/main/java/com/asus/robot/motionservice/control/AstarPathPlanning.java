@@ -436,28 +436,46 @@ public class AstarPathPlanning {
     }
 
     /**
-     * Check color of the every pixel(white is 0, non-white is 1) and fill into 2D array
-     *
+     * create the potential map and fill into array
+     * the potential will inverse proportion to distance from obstacle
      * @param mBitmap
-     * @return
+     * @return 2D array
      */
     private int[][] BitmapToArray(Bitmap mBitmap) {
         Log.i(TAG, String.format("BitmapToArray start!"));
         int width = mBitmap.getWidth();
         int height = mBitmap.getHeight();
-        int[] pixels = new int[width * height];
+        int color = Color.WHITE;
         int[][] table = new int[width][height];
-        int pixelsIndex = 0;
-        mBitmap.getPixels(pixels, 0, width, 0, 0, width, height);
+        final int dir = 8;
+        int[] dx = new int[] { 1, 1, 0, -1, -1, -1, 0, 1 };
+        int[] dy = new int[] { 0, 1, 1, 1, 0, -1, -1, -1 };
+        int gridFromObstacle = 0;
+        boolean execute;
         // fill bitmap raw data into array
         for (int row = height - 1; row >= 0; row--) {
             for (int col = 0; col < width; col++) {
-                String color = Integer.toHexString(pixels[pixelsIndex]);
-                if (!color.equals("ffffffff")) {
+                color = mBitmap.getPixel(col, height - 1 - row);
+                if (color != Color.WHITE) {
                     // grey or black
-                    table[col][row] = 1;
+                    table[col][row] = 255;
+                }else{
+                    // create the potential map
+                    execute = true;
+                    gridFromObstacle = 0;
+                    while (gridFromObstacle < 9 && execute){
+                        gridFromObstacle++;
+                        for (int i = 0; i < dir; i++){
+                            color = mBitmap.getPixel(col + gridFromObstacle * dx[i], height - 1 - (row + gridFromObstacle * dy[i]));
+                            if(color != Color.WHITE){
+                                execute = false;
+                                break;
+                            }
+                        }
+                    }
+                    table[col][row] = (int) (255 - Math.pow(gridFromObstacle, 2));
+//                    Log.i(TAG, String.format("table[%d][%d]: %d", col, row, table[col][row]));
                 }
-                pixelsIndex++;
             }
         }
         Log.i(TAG, String.format("BitmapToArray end!"));

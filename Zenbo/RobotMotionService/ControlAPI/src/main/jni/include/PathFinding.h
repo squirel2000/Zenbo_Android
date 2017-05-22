@@ -58,11 +58,15 @@ private:
     float thetaFinish;
     int** map;
     bool isFreeSpace(int x, int y);
-    bool isLinePassObstacle(int xf, int yf, int xi, int yi);
+	bool isLinePassObstacle(int xFinal, int yFinal, int xInitial, int yInitial);
+	bool isClosedToObstacle(int xFinal, int yFinal, int xInitial, int yInitial);
     void shiftAwayFromObstacle(vector < vector<int> > &Route, int dist);
-    void calDistFromObstacle(int xf, int yf, int xi, int yi, int** distArray);
-    void insertElement(vector < vector<int> > &Route, int index_insert, int x, int y, int mode);
-    int getAverageShiftDist(int type, int index, int** distArray);
+	void calDistFromObstacle(int xFinal, int yFinal, int xInitial, int yInitial, int** distArray);
+	int getShiftedDistance(int type, int xNext, int yNext, int xCurrent, int yCurrent);
+	void avoidPassingThroughObstacle(vector < vector<int> > &Route, int index, int xShiftValue, int yShiftValue);
+	void eliminateUselessWaypoint(vector < vector<int> > &Route);
+	void insertElement(vector < vector<int> > &Route, int iInsert, int xInsert, int yInsert, int modeInsert);
+	int getAverageShiftDist(int type, int iOrdinalNum, int** distArray);
     void checkAllPointsSafety(vector < vector<int> > &Route);
     void release2DVector(vector < vector<int> > &vector2D);
     void printRelSegPath(const char* tag, vector < vector<int> > &Route);
@@ -72,17 +76,17 @@ class Line {
 	Line(){};
 
 public:
-	Line(int xf, int yf, int xi, int yi);
+	Line(int xFinal, int yFinal, int xInitial, int yInitial);
 	int delta;
-	int delta_x;
-	int delta_y;
+	int xDelta;
+	int yDelta;
 	float slope;
 	int getLineElement(int type, int index);
 	void release();
 
 private:
-	int xi;
-	int yi;
+	int xInitial;
+	int yInitial;
 };
 
 class node {

@@ -1,6 +1,7 @@
 package com.asus.robot.motionservice.controlclient.ControlActivity;
 
 
+import android.graphics.BitmapRegionDecoder;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.os.Bundle;
@@ -20,6 +21,7 @@ import android.widget.TextView;
 
 import com.asus.robot.motionservice.aidl.MotionControl;
 import com.asus.robot.motionservice.controlclient.R;
+import com.asus.robot.motionservice.controlclient.constant.e_AvoidMode;
 import com.asus.robot.motionservice.controlclient.constant.e_Docking;
 import com.asus.robot.motionservice.controlclient.constant.e_Sensor;
 import com.asus.robot.motionservice.controlclient.constant.e_Status;
@@ -37,6 +39,12 @@ public class Advance_Frag extends Fragment {
     private static float [] mSensorData;
     private static int[] mSensorStatus;
 
+    public static int moveForwardSearchAgain_count;
+    public static int goBackDockingCount;
+    public static int contactPinFailed_count;
+    public static int overContactPin_count;
+    public static int result;
+    public static int previousResult;
 
     public Advance_Frag() {
         // Required empty public constructor
@@ -71,11 +79,13 @@ public class Advance_Frag extends Fragment {
 //            if ( countSensorInfo >= 10) {
                 countSensorInfo = 0;
                 SensorInfo = String.format(" TimeStamp: %.3f(sec), OverCurrent: %d, Drop: %d, Sonar: %d, OverTemp: %d, Neck: %d, Mobile: %d, Docking: %d, Buffer: %d, EVB: %d\n" +
-                                " Task.x: %3.3f(m), y: %3.3f(m), theta: %3.1f(deg), IR_Dist: R45: %.3f(m), R70: %.3f(m), L45: %.3f(m), L70: %.3f(m), B60: %.3f(m)",
+                                " Task.x: %3.3f(m), y: %3.3f(m), theta: %3.1f(deg), IR_Dist: R45: %.3f(m), R70: %.3f(m), L45: %.3f(m), L70: %.3f(m), B60: %.3f(m)\n" +
+                                "GoBackCount: %d, moveForwardSearchAgain_count: %d, contactPinFail_count: %d, overContactPin_count: %d, result: %d",
                         mSensorData[e_Sensor.TimeStamp],
                         mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.DropIRFlag], mSensorStatus[e_Status.SonarFlag], mSensorStatus[e_Status.TempFlag], mSensorStatus[e_Status.NeckStatus], mSensorStatus[e_Status.BaseStatus], mSensorStatus[e_Status.DockingStatus], mSensorStatus[e_Status.NeckBufferFlag], mSensorStatus[e_Status.ExceedVelBound],
                         mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]),
-                        mSensorData[e_Sensor.DropIR_Dist_R45], mSensorData[e_Sensor.DropIR_Dist_R70], mSensorData[e_Sensor.DropIR_Dist_L45], mSensorData[e_Sensor.DropIR_Dist_L70], mSensorData[e_Sensor.DropIR_Dist_B60]);
+                        mSensorData[e_Sensor.DropIR_Dist_R45], mSensorData[e_Sensor.DropIR_Dist_R70], mSensorData[e_Sensor.DropIR_Dist_L45], mSensorData[e_Sensor.DropIR_Dist_L70], mSensorData[e_Sensor.DropIR_Dist_B60],
+                        goBackDockingCount, moveForwardSearchAgain_count, contactPinFailed_count, overContactPin_count, result);
 
                 mTxtSensorInfo.setText(SensorInfo);
                 displayDockIRBar(mSensorData);
@@ -155,16 +165,69 @@ public class Advance_Frag extends Fragment {
 
         @Override
         public void onClick(View v) {
-
-            GoBackDockingStation();
+            Log.i(TAG, String.format("Cycle"));
+            GoBackDockingCycleProcess();
         }
     };
+
+    private void GoBackDockingCycleProcess() {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                goBackDockingCount = 0;
+                contactPinFailed_count = 0;
+                overContactPin_count = 0;
+                moveForwardSearchAgain_count = 0;
+                previousResult = 0;
+                boolean isClosedDockingStation;
+                try {
+                    while (goBackDockingCount < 55) {
+                        mControlInterface.ctrlNeckJoint(0, 2, 0, 2);
+                        mControlInterface.relMoveTo(0.3f, 0, 0, 4, e_AvoidMode.ByPass);
+                        Thread.sleep(1000);
+                        float pos_radius = goBackDockingCount / 11 * 0.5f + 0.5f;
+                        float pos_theta = (goBackDockingCount % 11 - 5) * 15.0f;
+                        float dist_x = pos_radius * (float) Math.cos(pos_theta * Math.PI / 180.0f);
+                        float dist_y = pos_radius * (float) Math.sin(pos_theta * Math.PI / 180.0f);
+                        double time = pos_radius / 0.25; //speed  = 0.25 m/s
+                        Log.i(TAG, String.format("dist_x = %.3f, dist_y = %.3f", dist_x, dist_y));
+                        mControlInterface.relMoveTo(dist_x, dist_y, 0, (float) time, e_AvoidMode.ByPass);
+
+                        isClosedDockingStation = false;
+
+                        GoBackDockingStation();
+                        while (mSensorStatus[e_Status.DockingStatus] != 173) {
+                            if (mSensorStatus[e_Status.DockingStatus] == 28) isClosedDockingStation = true;
+                            if (result < e_rtn.Initial && previousResult != result && previousResult == e_rtn.Initial) {
+                                if (mSensorStatus[e_Status.DockingStatus] == 2 && isClosedDockingStation == false) {
+                                    moveForwardSearchAgain_count++;
+                                } else if (mSensorStatus[e_Status.DockingStatus] == 45) overContactPin_count++;
+
+                                previousResult = result;
+                                if (mSensorStatus[e_Status.DockingStatus] == 2 && isClosedDockingStation == true) contactPinFailed_count++;
+                                else break;
+                            } else if (result >= e_rtn.Initial) previousResult = result;
+                        }
+                        if (mSensorStatus[e_Status.DockingStatus] == 173) mControlInterface.ctrlNeckJoint(0, 2, 40, 2);
+
+                        Thread.sleep(3000);
+                        goBackDockingCount++;
+                    }
+                } catch (RemoteException e) {
+                    e.printStackTrace();
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
+            }
+        }).start();
+    }
+
 
     public View.OnClickListener btnGoBackDockingStationOnClick = new View.OnClickListener() {
 
         @Override
         public void onClick(View v) {
-
+            Log.i(TAG, String.format("Docking"));
             GoBackDockingStation();
         }
     };
@@ -173,7 +236,7 @@ public class Advance_Frag extends Fragment {
             @Override
             public void run() {
                 try {
-                    int result = e_rtn.Initial;
+                    result = e_rtn.Initial;
                     // Far-field path-planning
                     float [] mSensorData = activity.getSensorData();
                     if ( mCBGoToB.isChecked() ) {

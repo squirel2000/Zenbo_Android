@@ -1495,7 +1495,7 @@ public class MotionAPI {
                 if (result == e_Docking.moveForwardSearchAgain) {    // moveForwardSearchAgain = 2
                     Log.i(TAG, String.format("goBackToDocking: moveForwardSearchAgain with count = %d, result = %d", count, result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
                     dist = 1.0f;                                        // Assume the receiving range can be extended to 1.0 meter
-                    result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);        // Move forward and search again
+//                    result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);        // Move forward and search again
                     if (result < e_rtn.Initial) {
                         Log.i(TAG, String.format("goBackToDocking: Terminate the docking process with result %d", result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
                         break;

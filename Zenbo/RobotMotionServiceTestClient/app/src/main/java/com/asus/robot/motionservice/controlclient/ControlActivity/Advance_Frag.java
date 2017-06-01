@@ -181,7 +181,7 @@ public class Advance_Frag extends Fragment {
                 previousResult = 0;
                 boolean isClosedDockingStation;
                 try {
-                    while (goBackDockingCount < 55) {
+                    while (goBackDockingCount < 55 && moveForwardSearchAgain_count <= 0) {
                         mControlInterface.ctrlNeckJoint(0, 2, 0, 2);
                         mControlInterface.relMoveTo(0.3f, 0, 0, 4, e_AvoidMode.ByPass);
                         Thread.sleep(1000);

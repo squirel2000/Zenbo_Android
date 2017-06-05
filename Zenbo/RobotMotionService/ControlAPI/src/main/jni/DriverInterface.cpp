@@ -12,11 +12,9 @@
 #include <com_asus_robot_motionservice_control_MotionAPI.h>
 #include "include/DebugMessage.h"
 #include <vector>
+#include "include/Enum.h"
+#include "include/Utilities.h"
 #include "include/PathFinding.h"
-#define X_index 0
-#define Y_index 1
-#define Mode_index 2
-#define NEW2D(H, W, TYPE) (TYPE **)new2d(H, W, sizeof(TYPE))
 #define LOG_TAG  "DriverInterface.cpp"
 
 using namespace std;
@@ -83,13 +81,13 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFr
         mMotionPathPlan.getShortcut(mMotionPathPlan.relPathPt);
         mMotionPathPlan.addWaypointForCorridor(mMotionPathPlan.relPathPt);
         // assign relPathPt into Array except start point
-        int size = mMotionPathPlan.size_RelPathPt - 1;
+        int size = mMotionPathPlan.getRouteSize() - 1;
         jintArray gridPath = (env)->NewIntArray(size * 3);
         int *Array = new int[size * 3];
         for (int i = 0; i < size; i++) {
-            Array[3 * i] = mMotionPathPlan.relPathPt[X_index][i + 1];    // x-axis
-            Array[3 * i + 1] = mMotionPathPlan.relPathPt[Y_index][i + 1];    // y-axis
-            Array[3 * i + 2] = mMotionPathPlan.relPathPt[Mode_index][i + 1];
+            Array[3 * i] = mMotionPathPlan.relPathPt[iX][i + 1];    // x-axis
+            Array[3 * i + 1] = mMotionPathPlan.relPathPt[iY][i + 1];    // y-axis
+            Array[3 * i + 2] = mMotionPathPlan.relPathPt[iMode][i + 1];
         }
         (env)->SetIntArrayRegion(gridPath, 0, size * 3, Array);
         // release memory

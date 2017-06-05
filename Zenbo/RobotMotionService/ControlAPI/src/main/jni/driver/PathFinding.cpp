@@ -10,16 +10,17 @@
 #include <iomanip>
 #include <queue>
 #include <vector>
-#define _USE_MATH_DEFINES
 #include <math.h>
 #include <fstream>
 #include <sstream>
 #include <memory.h>
+#include "include/Enum.h"
+#include "include/Line.h"
+#include "include/Node.h"
+#include "include/Utilities.h"
 #include "include/PathFinding.h"
 #include "include/DebugMessage.h"
 #include "DriverInterface.h"
-#define Sign(x)  ((x>=0)?((x>0)?1:0):-1)
-#define NEW2D(H, W, TYPE) (TYPE **)new2d(H, W, sizeof(TYPE))
 #define dir 8	// number of possible directions to go at any position
 #define CorridorPixelLength 12
 #define AvoidMode_Normal 1
@@ -28,54 +29,8 @@
 #define LOG_TAG  "ASUS_PATH_FINDING"
 int dx[dir] = { 1, 1, 0, -1, -1, -1,  0,  1 };
 int dy[dir] = { 0, 1, 1,  1,  0, -1, -1, -1 };
-_DIMENSION Dimension;
-_DIRECTION Direction;
+
 using namespace std;
-
-/*
-* this class is to record info. of the candidate grid point 
-* including the coordinate of grid point(xp, yp), level(d), priority(p)
-*/
-
-// Functions for the path-finding algorithm
-node::node(int xp, int yp, int d, int p) {
-	xPos = xp; yPos = yp; level = d; priority = p;
-}
-
-/*
-* update the cost (heuristic function) of node
-*/
-void node::updatePriority(const int & xDest, const int & yDest) {
-    priority = level + estimate(xDest, yDest)*10; //A*
-}
-
-/*
-* give better priority to going straight instead of diagonally
-*/
-void node::nextLevel(const int & i) {	// i: direction
-	level += (i % 2 == 0 ? 10 : 14);	// level += (i%2==0? 1000:1001);
-}
-
-
-/* 
-* estimation function for the remaining distance to the goal.
-*/
-const int & node::estimate(const int & xDest, const int & yDest)
-{
-    static int xd, yd, d;
-    xd = xDest-xPos;
-    yd = yDest-yPos;
-
-    // Euclidian Distance
-    //d = static_cast<int>(sqrt(float (xd*xd+yd*yd)));
-
-    // Manhattan distance
-    d=abs(xd)+abs(yd);
-    // Chebyshev distance
-    //d=max(abs(xd), abs(yd));
-
-    return(d);
-}
 
 // Determine priority (in the priority queue)
 bool operator<(const node & a, const node & b) {
@@ -721,89 +676,4 @@ int MotionPathPlan::getCorrectedDoorOrientation(vector < vector<int> > &Route) {
     else result = -1;
 
     return result;
-}
-
-/*
-* initialize the class members
-* xFinal and yFinal: the coordinator of the end point
-* xInitial and yInitial: the coordinator of the start point
-*/
-Line::Line(int xFinal, int yFinal, int xInitial, int yInitial){
-	Line::xInitial = xInitial;
-	Line::yInitial = yInitial;
-	xDelta = xFinal - xInitial;
-	yDelta = yFinal - yInitial;
-	if (abs(xDelta) > 0){
-		slope = ((float)yDelta / xDelta);
-		if (fabs(slope) <= 1){
-			delta = xDelta;
-		}
-		else{
-			slope = ((float)xDelta / yDelta);
-			delta = yDelta;
-		}
-	}
-	else{
-		slope = 1;
-		delta = yDelta;
-	}
-}
-
-/*
-* calculate the element in line
-* type: if type equal 0, then return x, else return y
-*/
-int Line::getLineElement(int type, int index){
-	int x, y = 0;
-	if (xDelta == 0){
-		x = xInitial;
-		y = round(slope * Sign(delta) * index) + yInitial;
-	}
-	else if (abs(xDelta) >= abs(yDelta)){
-		x = xInitial + Sign(delta) * index;
-		y = round(slope * Sign(delta) * index) + yInitial;
-	}
-	else if (abs(xDelta) < abs(yDelta)){
-		x = round(slope * Sign(delta) * index) + xInitial;
-		y = yInitial + Sign(delta) * index;
-	}
-	//LOGI("Line element(x, y): (%d, %d)", x, y);
-	if (type == iX) return x;
-	else return y;
-}
-
-/*
-* release memory if it is uesd
-*/
-void Line::release(){
-
-}
-
-/*
-* create 2D dynamic array
-* height: the height of the array
-* width: the width of the array
-* data_type: array type
-*/
-void* new2d(int height, int width, int data_type){
-	register int i;
-	void **p;
-
-	p = (void**)new char[height * sizeof(void*) + height * width * data_type];
-	for (i = 0; i < height; i++){
-		p[i] = ((char *)(p + height)) + i * width * data_type;
-	}
-
-	return p;
-}
-
-/*
-*  make input angle is between [0, 2*pi)
-*  angle: input angle (rad)
-*/
-float normalAngle(float angle){
-	if (angle >= 2 * M_PI) angle -= 2 * M_PI;
-	if (angle < 0) angle += 2 * M_PI;
-
-	return angle;
 }

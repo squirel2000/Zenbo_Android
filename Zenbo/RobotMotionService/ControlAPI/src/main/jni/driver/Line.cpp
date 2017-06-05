@@ -45,7 +45,7 @@ int Line::getLineElement(int type, int index){
 		y = round(slope * Sign(delta) * index) + Line::yInitial;
 	}
 	else if (abs(xDelta) >= abs(yDelta)){
-		x = Line::xInitial; +Sign(delta) * index;
+		x = Line::xInitial + Sign(delta) * index;
 		y = round(slope * Sign(delta) * index) + Line::yInitial;
 	}
 	else if (abs(xDelta) < abs(yDelta)){

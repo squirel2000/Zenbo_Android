@@ -34,29 +34,52 @@ public class RobotSensorManager extends Thread implements SensorEventListener {
     }
 
     SensorInfo mSensorInfo = new SensorInfo();
+
     public SensorManager robotSensorManager;
 
     public final static int BUMP_MSG = 1;
+
     public final static int BUMP_SENSOR = 2;
+
     public static final int sampleTime = 100;   // Sampling Time for the sensor updated rate : 20 msec
 
     /**
-     * Parse data packet recevied from MCU. Note that "aa55"
+     * Parse data packet received from MCU. Note that "aa55"
      * TimeStamp, DropIRFlag, SonarFlag, currentFlag, TempFlag, NeckStatus, BaseStatus, BatteryStatus
      * LeftWheelEnc, RightWheelEnc, NeckYawEnc, NeckPitchEnc,
      */
     private short[] index = {5, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18};
+
     private short[] dataLength = {4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 
     // Request feedback sensor RAW data type
     static final int receivedSensorDataSize = 50;
-    public int[] SensorStatus = new int[receivedSensorDataSize];
-//    public int[] FirmwareInfo = new int[receivedSensorDataSize];
-    public int[] mFirmwareInfo = new int[receivedSensorDataSize];
-    public float[] SensorData = new float[receivedSensorDataSize];
-    public final static int FirmwareNo = 0x11, DropIRtype = 0x12, ControllerLimit = 0x13, ControllerOffset = 0x14, ControllerPID = 0x15;
 
+    private int[] SensorStatus = new int[receivedSensorDataSize];
+
+//    public int[] FirmwareInfo = new int[receivedSensorDataSize];
+
+    private int[] mFirmwareInfo = new int[receivedSensorDataSize];
+
+    private float[] SensorData = new float[receivedSensorDataSize];
+
+    private final static int FirmwareNo = 0x11, DropIRtype = 0x12, ControllerLimit = 0x13, ControllerOffset = 0x14, ControllerPID = 0x15;
+
+    /**
+     * the ID of status from MCU
+     */
+    private final static int BASIC_SENSOR = 0x01;
+
+    private final static int FIRMWARE_VERSION = 0x11;
+
+    private final static int DROPIR_TYPE = 0x12;
+
+    private final static int CONTROLLER_LIMIT = 0x13;
+
+    private final static int CONTROLLER_OFFSET = 0x14;
+
+    private final static int CONTROLLER_PID = 0x15;
 
     // Data science
     public int DataScienceDetectionStatus = e_BumpingStatus.Nothing;
@@ -207,6 +230,14 @@ public class RobotSensorManager extends Thread implements SensorEventListener {
         robotSensorManager.registerListener(this, mDockIR, SensorManager.SENSOR_DELAY_FASTEST);
         robotSensorManager.registerListener(this, mNeckTrajectory, SensorManager.SENSOR_DELAY_FASTEST);
         robotSensorManager.registerListener(this, mWheelTrajectory, SensorManager.SENSOR_DELAY_FASTEST);
+    }
+
+    /**
+     * Decodes the package from MCU and collects them into array as return
+     * @param mBuffer
+     */
+    public void onStatusChanged(byte[] mBuffer){
+
     }
 
     public int[] sensorParser(byte[] mBuffer) {

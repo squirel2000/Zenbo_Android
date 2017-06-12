@@ -64,7 +64,7 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
             Log.i(TAG, "Service Connected");
 //            mTxtSensorInfo.setText("Attached.");
 
-            try {             
+            try {
                 mControlInterface.registerCallback(mCallback);
 //                sensorManagerRegister();
 //                mTxtSensorInfo.setText("Attached registerCallback.");
@@ -352,7 +352,7 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
 
 
     public void getFirmwareInfo(byte[] mBuffer) {
-        int index = 3, size = 0, count = 0; // aa | 55 | total size |
+        int index = 3, size = 0, count = 0; // aa | 55 | total size | ID | size | data
         byte arr[];
         short temp_low = 0, temp_high = 0;
         while ((index < mBuffer.length - 1)) {
@@ -396,91 +396,91 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
                     }
                     index = index + size + 2;
                     break;
-                case gSensor:
-                    size = 6;
-                    count = 22;
-                    arr = new byte[]{mBuffer[index + size - 4], mBuffer[index + size - 3], mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
-                    for(int i = 0; i < arr.length/2; i++){
-                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
-                        else temp_low = arr[2*i];
-                        temp_high = arr[2*i+1];
-                        FirmwareInfo[count + i] = (temp_low + temp_high*256);
-                    }
-                    index = index + size + 2;
-                    break;
-                case Gyroscope:
-                    size = 6;
-                    count = 25;
-                    arr = new byte[]{mBuffer[index + size - 4], mBuffer[index + size - 3], mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
-                    for(int i = 0; i < arr.length/2; i++){
-                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
-                        else temp_low = arr[2*i];
-                        temp_high = arr[2*i+1];
-                        FirmwareInfo[count + i] = (temp_low + temp_high*256);
-                    }
-                    index = index + size + 2;
-                    break;
-                case MotorCurrent:
-                    size = 8;
-                    count = 28;
-                    arr = new byte[]{mBuffer[index + size - 6], mBuffer[index + size - 5], mBuffer[index + size - 4], mBuffer[index + size - 3], mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
-                    for(int i = 0; i < arr.length/2; i++){
-                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
-                        else temp_low = arr[2*i];
-                        temp_high = arr[2*i+1];
-                        FirmwareInfo[count + i] = (temp_low + temp_high*256);
-                    }
-                    index = index + size + 2;
-                    break;
-                case DropIRRate:
-                    size = 10;
-                    count = 32;
-                    arr = new byte[]{mBuffer[index + size - 8], mBuffer[index + size - 7], mBuffer[index + size - 6], mBuffer[index + size - 5], mBuffer[index + size - 4], mBuffer[index + size - 3], mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
-                    for(int i = 0; i < arr.length/2; i++){
-                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
-                        else temp_low = arr[2*i];
-                        if(arr[2*i + 1]<0) temp_high = (short) (arr[2*i + 1] + 256);
-                        else temp_high = arr[2*i+1];
-
-                        FirmwareInfo[count + i] = (temp_low + temp_high*256)*0.01f;
-                    }
-                    index = index + size + 2;
-                    break;
-                case ReferenceSpeed_Neck:
-                    size = 4;
-                    count = 37;
-                    arr = new byte[]{mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
-                    for(int i = 0; i < arr.length/2; i++){
-                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
-                        temp_high = arr[2*i+1];
-                        FirmwareInfo[count + i] = (temp_low + temp_high*256)*0.1f;
-                    }
-                    index = index + size + 2;
-                    break;
-                case ReferenceSpeed_Base:
-                    size = 4;
-                    count = 39;
-                    arr = new byte[]{mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
-                    for(int i = 0; i < arr.length/2; i++){
-                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
-                        else temp_low = arr[2*i];
-                        temp_high = arr[2*i+1];
-                        FirmwareInfo[count + i] = (temp_low + temp_high*256)*0.001f;
-                    }
-                    index = index + size + 2;
-                    break;
-                case PWM:
-                    size = 8;
-                    count = 41;
-                    arr = new byte[]{mBuffer[index + size - 6], mBuffer[index + size - 5], mBuffer[index + size - 4], mBuffer[index + size - 3], mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
-                    for(int i = 0; i < arr.length/2; i++){
-                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
-                        else temp_low = arr[2*i];
-                        temp_high = arr[2*i+1];
-                        FirmwareInfo[count + i] = (temp_low + temp_high*256);
-                    }
-                    index = index + size + 2;
-                    break;
+//                case gSensor:
+//                    size = 6;
+//                    count = 22;
+//                    arr = new byte[]{mBuffer[index + size - 4], mBuffer[index + size - 3], mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
+//                    for(int i = 0; i < arr.length/2; i++){
+//                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
+//                        else temp_low = arr[2*i];
+//                        temp_high = arr[2*i+1];
+//                        FirmwareInfo[count + i] = (temp_low + temp_high*256);
+//                    }
+//                    index = index + size + 2;
+//                    break;
+//                case Gyroscope:
+//                    size = 6;
+//                    count = 25;
+//                    arr = new byte[]{mBuffer[index + size - 4], mBuffer[index + size - 3], mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
+//                    for(int i = 0; i < arr.length/2; i++){
+//                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
+//                        else temp_low = arr[2*i];
+//                        temp_high = arr[2*i+1];
+//                        FirmwareInfo[count + i] = (temp_low + temp_high*256);
+//                    }
+//                    index = index + size + 2;
+//                    break;
+//                case MotorCurrent:
+//                    size = 8;
+//                    count = 28;
+//                    arr = new byte[]{mBuffer[index + size - 6], mBuffer[index + size - 5], mBuffer[index + size - 4], mBuffer[index + size - 3], mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
+//                    for(int i = 0; i < arr.length/2; i++){
+//                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
+//                        else temp_low = arr[2*i];
+//                        temp_high = arr[2*i+1];
+//                        FirmwareInfo[count + i] = (temp_low + temp_high*256);
+//                    }
+//                    index = index + size + 2;
+//                    break;
+//                case DropIRRate:
+//                    size = 10;
+//                    count = 32;
+//                    arr = new byte[]{mBuffer[index + size - 8], mBuffer[index + size - 7], mBuffer[index + size - 6], mBuffer[index + size - 5], mBuffer[index + size - 4], mBuffer[index + size - 3], mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
+//                    for(int i = 0; i < arr.length/2; i++){
+//                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
+//                        else temp_low = arr[2*i];
+//                        if(arr[2*i + 1]<0) temp_high = (short) (arr[2*i + 1] + 256);
+//                        else temp_high = arr[2*i+1];
+//
+//                        FirmwareInfo[count + i] = (temp_low + temp_high*256)*0.01f;
+//                    }
+//                    index = index + size + 2;
+//                    break;
+//                case ReferenceSpeed_Neck:
+//                    size = 4;
+//                    count = 37;
+//                    arr = new byte[]{mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
+//                    for(int i = 0; i < arr.length/2; i++){
+//                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
+//                        temp_high = arr[2*i+1];
+//                        FirmwareInfo[count + i] = (temp_low + temp_high*256)*0.1f;
+//                    }
+//                    index = index + size + 2;
+//                    break;
+//                case ReferenceSpeed_Base:
+//                    size = 4;
+//                    count = 39;
+//                    arr = new byte[]{mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
+//                    for(int i = 0; i < arr.length/2; i++){
+//                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
+//                        else temp_low = arr[2*i];
+//                        temp_high = arr[2*i+1];
+//                        FirmwareInfo[count + i] = (temp_low + temp_high*256)*0.001f;
+//                    }
+//                    index = index + size + 2;
+//                    break;
+//                case PWM:
+//                    size = 8;
+//                    count = 41;
+//                    arr = new byte[]{mBuffer[index + size - 6], mBuffer[index + size - 5], mBuffer[index + size - 4], mBuffer[index + size - 3], mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
+//                    for(int i = 0; i < arr.length/2; i++){
+//                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
+//                        else temp_low = arr[2*i];
+//                        temp_high = arr[2*i+1];
+//                        FirmwareInfo[count + i] = (temp_low + temp_high*256);
+//                    }
+//                    index = index + size + 2;
+//                    break;
                 case DropIRtype:
                     Log.i(TAG, String.format("DropIRtype"));
                     size = 1;

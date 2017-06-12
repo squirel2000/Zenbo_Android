@@ -534,7 +534,6 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
         if (event.sensor.getType() == e_SensorManager.TYPE_CAPACITY) {
 //            Log.d(TAG, String.format("Cap touch: %d", (int)event.values[0]));
         } else if (event.sensor.getType() == e_SensorManager.TYPE_DROP_LASER) {
-            SensorData[e_Sensor.TimeStamp] = (float) event.timestamp*0.001f;      // The type of event.timestamp is long
             mBumpDetection.catlogSensorInformation(SensorStatus, SensorData);
             SensorData[e_Sensor.DropIR_Dist_B60] = event.values[0];    // Distance of the drop IR
             SensorData[e_Sensor.DropIR_Dist_R70] = event.values[1];

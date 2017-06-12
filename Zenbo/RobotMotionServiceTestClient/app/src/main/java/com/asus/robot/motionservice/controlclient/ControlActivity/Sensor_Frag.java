@@ -242,7 +242,7 @@ public class Sensor_Frag extends Fragment {
             mSensorStatus = activity.getSensorStatus();
             mFirmwareInfo = activity.getFirmwareStatus();
 
-            SensorInfo = String.format(" TimeStamp: %.3f(sec)\n" +
+            SensorInfo = String.format(" TimeStamp: %d(sec)\n" +
                             " OCP: %d, OTP: %d, Drop: %d/%d, Sonar: %d, Neck: %d, Mobile: %d, Docking: %d, Buffer: %d, EVB: %d\n" +
                             " LeftWheel: %3.1f(deg), RightWheel: %3.1f(deg), NeckYaw: %3.1f(deg), NeckPitch: %3.1f(deg)\n" +
                             " Task.x/y/theta: %.3f(m), %.3f(m), %.1f(deg), AvoidTarget.x: %3.3f(m), AvoidTarget.y: %3.3f(m)\n" +

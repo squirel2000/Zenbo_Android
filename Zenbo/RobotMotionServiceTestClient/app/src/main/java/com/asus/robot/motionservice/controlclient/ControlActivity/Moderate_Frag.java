@@ -101,7 +101,7 @@ public class Moderate_Frag extends Fragment {
 
             SensorInfo = String.format(" Time: %.2f(sec), OCP: %d, OTP: %d, Drop: %d, Sonar: %d, Neck: %d, Mobile: %d, EVB: %d, PWM(Y/P): %d, %d, (L/R): %d, %d\n" +
                             " Task.x/y/theta: %.3f(m), %.3f(m), %.1f(deg), IR_45/70: R: %.3f(%.2f), %.3f(%.2f); L: %.3f(%.2f), %.3f(%.2f); B: %.3f(%.2f)",
-                    mSensorData[e_Sensor.TimeStamp],
+                    (float)(mSensorStatus[e_Status.TimeStamp] * 0.001),
                     mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.TempFlag], mSensorStatus[e_Status.DropIRFlag], mSensorStatus[e_Status.SonarFlag], mSensorStatus[e_Status.NeckStatus], mSensorStatus[e_Status.BaseStatus], mSensorStatus[e_Status.ExceedVelBound],
                     (int) mSensorData[e_Sensor.MotorPWM_Yaw], (int) mSensorData[e_Sensor.MotorPWM_Pitch], (int) mSensorData[e_Sensor.MotorPWM_LeftWheel], (int) mSensorData[e_Sensor.MotorPWM_RightWheel],
                     mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]),

@@ -208,7 +208,7 @@ public class MotionAPI {
                 stopFlag = 1;
                 try {   // Update the current position for the neck joints
                     Thread.sleep((short) (stopTime * MCU_unit_msec));
-                    JointAngle = new float[]{mRobotSensorManager.SensorData[e_Sensor.NeckYawEnc], mRobotSensorManager.SensorData[e_Sensor.NeckPitchEnc]};
+                    JointAngle = new float[]{mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckYawEnc], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckPitchEnc]};
                     mRobotStatus.setNeckJointPose(JointAngle);
                     mRobotStatus.setNeckJointSPD(new float[]{0, 0});
                 } catch (InterruptedException e) {
@@ -379,20 +379,20 @@ public class MotionAPI {
     private String ctrlNeckVel(float mYawVel, float mYawTime, float mPitchVel, float mPitchTime) {
 
         // Stop if the angle in yaw or pitch is out of the mechanical limitation. Note that due to control accuracy, 0.5 degree is added
-        if ((mRobotSensorManager.SensorData[e_Sensor.NeckYawEnc] >= (RobotSpec.maxYawAngle - Math.toRadians(0.5f)) && mYawVel > 0) || (mRobotSensorManager.SensorData[e_Sensor.NeckYawEnc] <= (RobotSpec.minYawAngle + Math.toRadians(0.5f)) && mYawVel < 0)) {
+        if ((mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckYawEnc] >= (RobotSpec.maxYawAngle - Math.toRadians(0.5f)) && mYawVel > 0) || (mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckYawEnc] <= (RobotSpec.minYawAngle + Math.toRadians(0.5f)) && mYawVel < 0)) {
             VelYaw = 0;     // if ( YawAngle>= RobotSpec.maxYawAngle ) but mYawVel <0, the neck should be rotated
-            Log.i(TAG, String.format("ctrlNeckVel unreasonable: mYawVel(%.3f), VelYaw(%.3f), NeckYawEnc(%.3f), maxYawAngle(%.3f)", mYawVel, VelYaw, mRobotSensorManager.SensorData[e_Sensor.NeckYawEnc], RobotSpec.maxYawAngle));
+            Log.i(TAG, String.format("ctrlNeckVel unreasonable: mYawVel(%.3f), VelYaw(%.3f), NeckYawEnc(%.3f), maxYawAngle(%.3f)", mYawVel, VelYaw, mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckYawEnc], RobotSpec.maxYawAngle));
         } else
             VelYaw = mMotionUtil.Bound(mYawVel, -RobotSpec.maxYawVel, RobotSpec.maxYawVel);
 
-        if ((mRobotSensorManager.SensorData[e_Sensor.NeckPitchEnc] >= (RobotSpec.maxPitchAngle - Math.toRadians(0.5f)) && mPitchVel > 0) || (mRobotSensorManager.SensorData[e_Sensor.NeckPitchEnc] <= (RobotSpec.minPitchAngle + Math.toRadians(0.5f)) && mPitchVel < 0)) {
+        if ((mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckPitchEnc] >= (RobotSpec.maxPitchAngle - Math.toRadians(0.5f)) && mPitchVel > 0) || (mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckPitchEnc] <= (RobotSpec.minPitchAngle + Math.toRadians(0.5f)) && mPitchVel < 0)) {
             VelPitch = 0;
-            Log.i(TAG, String.format("ctrlNeckVel unreasonable: mPitchVel(%.3f), VelPitch(%.3f), NeckPitchEnc(%.3f), maxPitchAngle(%.3f)", mPitchVel, VelPitch, mRobotSensorManager.SensorData[e_Sensor.NeckPitchEnc], RobotSpec.maxPitchAngle));
+            Log.i(TAG, String.format("ctrlNeckVel unreasonable: mPitchVel(%.3f), VelPitch(%.3f), NeckPitchEnc(%.3f), maxPitchAngle(%.3f)", mPitchVel, VelPitch, mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckPitchEnc], RobotSpec.maxPitchAngle));
         } else
             VelPitch = mMotionUtil.Bound(mPitchVel, -RobotSpec.maxPitchVel, RobotSpec.maxPitchVel);
 
 
-        Log.i(TAG, String.format("ctrlNeckVel (mYawVel, mPitchVel) = (%.3f, %.3f) ; (VelYaw, VelPitch) = (%.3f, %.3f); Enc = (%.3f, %.3f), Time = (%.3f, %.3f)", mYawVel, mPitchVel, VelYaw, VelPitch, mRobotSensorManager.SensorData[e_Sensor.NeckYawEnc], mRobotSensorManager.SensorData[e_Sensor.NeckPitchEnc], mYawTime, mPitchTime));
+        Log.i(TAG, String.format("ctrlNeckVel (mYawVel, mPitchVel) = (%.3f, %.3f) ; (VelYaw, VelPitch) = (%.3f, %.3f); Enc = (%.3f, %.3f), Time = (%.3f, %.3f)", mYawVel, mPitchVel, VelYaw, VelPitch, mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckYawEnc], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckPitchEnc], mYawTime, mPitchTime));
 
         // CMD_Yaw_Velocity, CMD_Pitch_Velocity, CMD_Yaw_Time and CMD_Pitch_Time (0.1 deg/sec , msec)
         short[] CmdData = {(short) (Math.toDegrees(VelYaw) * MCU_unit_Deg), (short) (Math.toDegrees(VelPitch) * MCU_unit_Deg), (short) (mYawTime * MCU_unit_msec), (short) (mPitchTime * MCU_unit_msec)};
@@ -470,7 +470,7 @@ public class MotionAPI {
      */
     public int ctrlNeckJointBridge(float yawAngle, float yawTime, float pitchAngle, float pitchTime) {
 
-        Log.i(TAG, String.format("Neck before action(%.3f, %.3f)", Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.NeckYawEnc]), Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.NeckPitchEnc])));
+        Log.i(TAG, String.format("Neck before action(%.3f, %.3f)", Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckYawEnc]), Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckPitchEnc])));
         Log.i(TAG, String.format("ctrlNeckJoint(yaw, yawTime, pitch, pitchTime) = (%3.3f, %3.3f, %3.3f, %3.3f)", Math.toDegrees(yawAngle), yawTime, Math.toDegrees(pitchAngle), pitchTime));
         long startTimeStamp1 = System.currentTimeMillis();
         // clear over current, temperature, and load flag
@@ -484,10 +484,10 @@ public class MotionAPI {
         if (result > e_rtn.Initial) {
             JointAngle = new float[]{yawAngle, pitchAngle};
         } else {
-            JointAngle = new float[]{mRobotSensorManager.SensorData[e_Sensor.NeckYawEnc], mRobotSensorManager.SensorData[e_Sensor.NeckPitchEnc]};
+            JointAngle = new float[]{mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckYawEnc], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckPitchEnc]};
         }
 
-        Log.i(TAG, String.format("Neck after action(%.3f, %.3f) and Time(%d, %d) and result: %d", Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.NeckYawEnc]), Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.NeckPitchEnc]), (System.currentTimeMillis() - startTimeStamp1), (System.currentTimeMillis() - startTimeStamp2), result));
+        Log.i(TAG, String.format("Neck after action(%.3f, %.3f) and Time(%d, %d) and result: %d", Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckYawEnc]), Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckPitchEnc]), (System.currentTimeMillis() - startTimeStamp1), (System.currentTimeMillis() - startTimeStamp2), result));
         return result;
     }
 
@@ -522,7 +522,7 @@ public class MotionAPI {
      * @return >0 Pass; <0 Fail
      */
     public int relMoveToBridge(float relX, float relY, float relTheta, int AvoidMode) throws RemoteException {
-        Log.i(TAG, String.format("relMoveToBridge Odometry before action(%.3f, %.3f, %.3f)", mRobotSensorManager.SensorData[e_Sensor.Odometry_X], mRobotSensorManager.SensorData[e_Sensor.Odometry_Y], Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.Odometry_Theta])));
+        Log.i(TAG, String.format("relMoveToBridge Odometry before action(%.3f, %.3f, %.3f)", mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_X], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Y], Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Theta])));
         int result = e_rtn.Initial;
         short Volume = 1, Index = 0;
         // RobotAvoidanceManager, enable vision-based obstacle detection
@@ -557,7 +557,7 @@ public class MotionAPI {
         } else {  // command is under mcu tolerance, so return pass without sending to mcu
             result = e_rtn.Pass;
         }
-        Log.i(TAG, String.format("relMoveToBridge Odometry after action(%.3f, %.3f, %.3f) and result: %d", mRobotSensorManager.SensorData[e_Sensor.Odometry_X], mRobotSensorManager.SensorData[e_Sensor.Odometry_Y], Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.Odometry_Theta]), result));
+        Log.i(TAG, String.format("relMoveToBridge Odometry after action(%.3f, %.3f, %.3f) and result: %d", mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_X], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Y], Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Theta]), result));
         // RobotAvoidanceManager
         cvRequest = false;
         cvObstacle = null;
@@ -617,7 +617,7 @@ public class MotionAPI {
     }
 
     public int basePosCtrlBridge(float X, float Y, float Theta, float Time, int AvoidMode) throws RemoteException {
-        Log.i(TAG, String.format("basePosCtrlBridge(%.3f, %.3f, %.3f, %.3f, %d) Odometry before action(%.3f, %.3f, %.3f)", X, Y, Theta, Time, AvoidMode, mRobotSensorManager.SensorData[e_Sensor.Odometry_X], mRobotSensorManager.SensorData[e_Sensor.Odometry_Y], Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.Odometry_Theta])));
+        Log.i(TAG, String.format("basePosCtrlBridge(%.3f, %.3f, %.3f, %.3f, %d) Odometry before action(%.3f, %.3f, %.3f)", X, Y, Theta, Time, AvoidMode, mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_X], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Y], Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Theta])));
         int result = e_rtn.Initial;
         // clear over current, temperature, and load flag
         clearProtection(false, true);
@@ -637,7 +637,7 @@ public class MotionAPI {
         } else {
             result = e_rtn.FailSendCmdData;
         }
-        Log.i(TAG, String.format("basePosCtrlBridge Odometry after action(%.3f, %.3f, %.3f) and result: %d", mRobotSensorManager.SensorData[e_Sensor.Odometry_X], mRobotSensorManager.SensorData[e_Sensor.Odometry_Y], Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.Odometry_Theta]), result));
+        Log.i(TAG, String.format("basePosCtrlBridge Odometry after action(%.3f, %.3f, %.3f) and result: %d", mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_X], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Y], Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Theta]), result));
 
         return result;
     }
@@ -717,7 +717,7 @@ public class MotionAPI {
     public int goFromAToBSubmapBridge(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB) throws RemoteException {
         boolean execute = true;   // 0: Only calculate the path but bypass the locomotion ; 1: Execute the locomotion
         Log.i(TAG, String.format("goFromAToBSubmapBridge(%d, %d, %.3f, %.3f, %.3f, %d, %d, %.3f, %.3f, %.3f)", iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB, execute));
-        Log.i(TAG, String.format("goFromAToBSubmapBridge Odometry before action(%.3f, %.3f, %.3f)", mRobotSensorManager.SensorData[e_Sensor.Odometry_X], mRobotSensorManager.SensorData[e_Sensor.Odometry_Y], Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.Odometry_Theta])));
+        Log.i(TAG, String.format("goFromAToBSubmapBridge Odometry before action(%.3f, %.3f, %.3f)", mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_X], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Y], Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Theta])));
         // clear over current, temperature, and load flag
         clearProtection(false, true);
         map_session = iSessionA;
@@ -727,7 +727,7 @@ public class MotionAPI {
 
     public int goFromAToBSubmapBridge(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB, boolean execute) throws RemoteException {
         Log.i(TAG, String.format("goFromAToBSubmapBridge(%d, %d, %.3f, %.3f, %.3f, %d, %d, %.3f, %.3f, %.3f)", iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB, execute));
-        Log.i(TAG, String.format("goFromAToBSubmapBridge Odometry before action(%.3f, %.3f, %.3f)", mRobotSensorManager.SensorData[e_Sensor.Odometry_X], mRobotSensorManager.SensorData[e_Sensor.Odometry_Y], Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.Odometry_Theta])));
+        Log.i(TAG, String.format("goFromAToBSubmapBridge Odometry before action(%.3f, %.3f, %.3f)", mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_X], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Y], Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Theta])));
         // clear over current, temperature, and load flag
         clearProtection(false, true);
         map_session = iSessionA;
@@ -824,7 +824,7 @@ public class MotionAPI {
         cvRequest = false;
         cvObstacle = null;
         Log.i(TAG, String.format("goFromAToBSubmap result: %d", result));
-        Log.i(TAG, String.format("goFromAToBSubmap Odometry after action(%.3f, %.3f, %.3f)", mRobotSensorManager.SensorData[e_Sensor.Odometry_X], mRobotSensorManager.SensorData[e_Sensor.Odometry_Y], Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.Odometry_Theta])));
+        Log.i(TAG, String.format("goFromAToBSubmap Odometry after action(%.3f, %.3f, %.3f)", mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_X], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Y], Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Theta])));
         LogOdometryOn = false;
         OldExecutedIndex = 0; // reset OldExecutedIndex
         // clean map info
@@ -840,9 +840,9 @@ public class MotionAPI {
 
     private int createDummyCoordinate(boolean DummyCoordinate) {
         if (DummyCoordinate) {
-            DummyOdometryX = mRobotSensorManager.SensorData[e_Sensor.Odometry_X];
-            DummyOdometryY = mRobotSensorManager.SensorData[e_Sensor.Odometry_Y];
-            DummyOdometryTheta = mRobotSensorManager.SensorData[e_Sensor.Odometry_Theta];
+            DummyOdometryX = mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_X];
+            DummyOdometryY = mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Y];
+            DummyOdometryTheta = mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Theta];
             Log.i(TAG, String.format("Dummy Coordinate(%.3f, %.3f, %.3f)", DummyOdometryX, DummyOdometryY, DummyOdometryTheta));
         } else {
             DummyOdometryX = 0;
@@ -864,9 +864,9 @@ public class MotionAPI {
 
     private int absMoveTo(float absX, float absY, float absTheta, float Time, int AvoidMode) throws RemoteException {
         int result = e_rtn.Initial;
-        float OdometryX = mRobotSensorManager.SensorData[e_Sensor.Odometry_X];
-        float OdometryY = mRobotSensorManager.SensorData[e_Sensor.Odometry_Y];
-        float OdometryTheta = mRobotSensorManager.SensorData[e_Sensor.Odometry_Theta];
+        float OdometryX = mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_X];
+        float OdometryY = mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Y];
+        float OdometryTheta = mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Theta];
         float tempX = (float) (DummyOdometryX + absX * Math.cos(DummyOdometryTheta) - absY * Math.sin(DummyOdometryTheta));
         float tempY = (float) (DummyOdometryY + absX * Math.sin(DummyOdometryTheta) + absY * Math.cos(DummyOdometryTheta));
         float tempTheta = DummyOdometryTheta + absTheta;
@@ -1185,7 +1185,7 @@ public class MotionAPI {
 
         CanStopFlag = 0;
         // #23 is a special case, in which its tempo is not fixed but slightly adjusted based on the current pitch angle (>30 deg).
-        if (ItemNo == 23 && Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.NeckPitchEnc]) > 30)
+        if (ItemNo == 23 && Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckPitchEnc]) > 30)
             adjustTempo(1.5f);
         return controlSpecificAction(ItemNo, chargingStatus);
     }
@@ -1214,10 +1214,10 @@ public class MotionAPI {
             Log.i(TAG, String.format("Item #%d is out of definition.", ItemNo));
             return e_rtn.SpecificAction_OutOfDefinition;
         } else {
-            Log.i(TAG, String.format("Robot Configuration(Yaw, Pitch, OdometryTheta): (%.3f, %.3f, %.3f)", Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.NeckYawEnc]), Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.NeckPitchEnc]), Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.Odometry_Theta])));
-            Config_Yaw = (float) Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.NeckYawEnc]);
-            Config_Pitch = (float) Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.NeckPitchEnc]);
-            Config_Theta = (float) Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.Odometry_Theta]);
+            Log.i(TAG, String.format("Robot Configuration(Yaw, Pitch, OdometryTheta): (%.3f, %.3f, %.3f)", Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckYawEnc]), Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckPitchEnc]), Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Theta])));
+            Config_Yaw = (float) Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckYawEnc]);
+            Config_Pitch = (float) Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckPitchEnc]);
+            Config_Theta = (float) Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Theta]);
             Log.i(TAG, String.format("<-------------  Start the Specific Action : %d -------------->", ItemNo));
             Log.i(TAG, String.format("SpecificAction = %d, %d", ActionArray_N.length, ActionArray_B.length));
             int test = ActionArray_B.length;
@@ -1227,7 +1227,7 @@ public class MotionAPI {
             while (CanStopFlag == 0) {
                 // Neck
                 if (flag_N == 1 && ActionArray_N.length > 0) {
-                    Log.i(TAG, String.format("Neck Yaw: %.3f, Neck Pitch: %.3f", Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.NeckYawEnc]), Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.NeckPitchEnc])));
+                    Log.i(TAG, String.format("Neck Yaw: %.3f, Neck Pitch: %.3f", Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckYawEnc]), Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckPitchEnc])));
                     flag_N = 0;
                     duration_N = (short) (TempoGain * ActionArray_N[index_N + e_SpecificAction.Duration_Neck]);
                     if (ActionArray_N[index_N + e_SpecificAction.InAbs] == -1) {
@@ -1276,7 +1276,7 @@ public class MotionAPI {
 
                 // Base
                 if (flag_B == 1 && ActionArray_B.length > 0) {
-                    Log.i(TAG, String.format("Base X: %.3f, Base Y: %.3f, Base Theta: %.3f", mRobotSensorManager.SensorData[e_Sensor.Odometry_X], mRobotSensorManager.SensorData[e_Sensor.Odometry_Y], Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.Odometry_Theta])));
+                    Log.i(TAG, String.format("Base X: %.3f, Base Y: %.3f, Base Theta: %.3f", mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_X], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Y], Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Theta])));
                     flag_B = 0;
                     duration_B = (short) (TempoGain * ActionArray_B[index_B + e_SpecificAction.Duration_Base]);
                     if (ActionArray_B[index_B + e_SpecificAction.InAbs] == -1) {
@@ -1345,8 +1345,8 @@ public class MotionAPI {
                 result = mRobotSendCommand.sendCommand(ctrlNeckJoint(targetPose_N));
                 // Base reset to original configuration
                 duration_B = 4000;
-                targetPose_B = new short[]{0, 0, (short) (((Config_Theta - Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.Odometry_Theta])) % 360) * 10), duration_B, e_AvoidMode.ByPass};
-                Log.i(TAG, String.format("Config_Theta_i: %.3f, Config_Theta_f: %.3f, back to %d", Config_Theta, Math.toDegrees(mRobotSensorManager.SensorData[e_Sensor.Odometry_Theta]), targetPose_B[2]));
+                targetPose_B = new short[]{0, 0, (short) (((Config_Theta - Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Theta])) % 360) * 10), duration_B, e_AvoidMode.ByPass};
+                Log.i(TAG, String.format("Config_Theta_i: %.3f, Config_Theta_f: %.3f, back to %d", Config_Theta, Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Theta]), targetPose_B[2]));
                 result = mRobotSendCommand.sendCommand(ctrlBasePosition(targetPose_B));
                 timeStamp0 = System.currentTimeMillis();
                 while (System.currentTimeMillis() - timeStamp0 < duration_B) {
@@ -1503,7 +1503,7 @@ public class MotionAPI {
                     dir = -1;
                     count++;
                 } else if (result == e_Docking.moveForwardALittleBit) {     // moveforwardALittleBit = 9 and Abort = 15 ,  || result==e_Docking.Abort
-                    mSonar_Rear = mRobotSensorManager.SensorData[e_Sensor.Sonar_Rear];
+                    mSonar_Rear = mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Sonar_Rear];
                     dist = mMotionUtil.Bound(GoOutDist - mSonar_Rear, 0.05f, GoOutDist);    // Prevent from the robot moving backward, in case the sonar reading from Android is smaller than that from MCU.
                     Log.i(TAG, String.format("goBackToDocking: Start moveForwardALittleBit with Sonar_Rear = %.3f(m) and move forward dist. = %.3f(m), count = %d",
                             mSonar_Rear, dist, count) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
@@ -2074,7 +2074,7 @@ public class MotionAPI {
             State = e_rtn.RemoteException;
         }
 
-        Log.i(TAG, String.format("checkDockingStatus(Status, State) @Android = %d (Hex), %d; DockIR_L/C/R(%.0f, %.0f, %.0f)", Status, State, mRobotSensorManager.SensorData[e_Sensor.DockIR_Left], mRobotSensorManager.SensorData[e_Sensor.DockIR_Center], mRobotSensorManager.SensorData[e_Sensor.DockIR_Right]) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
+        Log.i(TAG, String.format("checkDockingStatus(Status, State) @Android = %d (Hex), %d; DockIR_L/C/R(%.0f, %.0f, %.0f)", Status, State, mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.DockIR_Left], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.DockIR_Center], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.DockIR_Right]) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
         return State;
     }
 

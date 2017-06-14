@@ -41,7 +41,7 @@ public class BumpDetection {
                     " %.0f, %.0f, %.0f, %.0f" +                 // PWM signals
                     " %.3f, %.3f, %.3f, %.3f, %.3f" +           // Sonar sensors (m)
                     " %.3f, %.3f",                              // (m)
-                    mSensorData[e_Sensor.TimeStamp], mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.DropIRFlag],
+                    (float)(mSensorStatus[e_Status.TimeStamp] * 0.001), mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.DropIRFlag],
                     Math.toDegrees(mSensorData[e_Sensor.LeftWheelEnc]), Math.toDegrees(mSensorData[e_Sensor.RightWheelEnc]), mSensorData[e_Sensor.NeckYawEnc], mSensorData[e_Sensor.NeckPitchEnc],
                     // mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], mSensorData[e_Sensor.Odometry_Theta],
                     mSensorData[e_Sensor.AccelBody_X], mSensorData[e_Sensor.AccelBody_Y], mSensorData[e_Sensor.AccelBody_Z], mSensorData[e_Sensor.GyroBody_X], mSensorData[e_Sensor.GyroBody_Y], mSensorData[e_Sensor.GyroBody_Z],

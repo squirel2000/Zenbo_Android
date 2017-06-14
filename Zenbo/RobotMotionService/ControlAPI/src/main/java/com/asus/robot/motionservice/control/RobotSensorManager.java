@@ -48,13 +48,13 @@ public class RobotSensorManager extends Thread implements SensorEventListener {
     // Request feedback sensor RAW data type
     private static final int receivedSensorDataSize = 50;
 
-    private int[] SensorStatus = new int[receivedSensorDataSize];
+    private static int[] SensorStatus = new int[receivedSensorDataSize];
 
 //    public int[] FirmwareInfo = new int[receivedSensorDataSize];
 
-    private int[] mFirmwareInfo = new int[receivedSensorDataSize];
+    private static int[] FirmwareInfo = new int[receivedSensorDataSize];
 
-    public float[] SensorData = new float[receivedSensorDataSize];
+    public static float[] SensorData = new float[receivedSensorDataSize];
 
 
     // Data science
@@ -73,16 +73,13 @@ public class RobotSensorManager extends Thread implements SensorEventListener {
     }
 
     public int[] getFirmwareStatus() {
-        return mFirmwareInfo;
+        return FirmwareInfo;
     }
 
-    public void updateSensorStatus(byte[] mBufferr) {
-        mStatusParser.onStatusChanged(mBufferr);
-        SensorStatus = mStatusParser.getSensorStatus();
-        mFirmwareInfo = mStatusParser.getFirmwareInfo();
-
-        mSensorInfo.SensorStatus = mStatusParser.getSensorStatus();;
-        mSensorInfo.FirmwareInfo = mStatusParser.getFirmwareInfo();;
+    public void updateSensorStatus(byte[] mBuffer) {
+        mStatusParser.onStatusChanged(mBuffer);
+        mSensorInfo.SensorStatus = SensorStatus;
+        mSensorInfo.FirmwareInfo = FirmwareInfo;
         mSensorInfo.BumpingStatus = DataScienceDetectionStatus;
 
     }
@@ -99,7 +96,6 @@ public class RobotSensorManager extends Thread implements SensorEventListener {
         if (event.sensor.getType() == e_SensorManager.TYPE_CAPACITY) {
 //            Log.i(TAG, String.format("Cap touch: %d", (int)event.values[0]));
         } else if (event.sensor.getType() == e_SensorManager.TYPE_DROP_LASER) {
-            SensorData[e_Sensor.TimeStamp] = (float) event.timestamp * 0.001f;      // The type of event.timestamp is long
             SensorData[e_Sensor.DropIR_Dist_B60] = event.values[0];    // Distance of the drop IR
             SensorData[e_Sensor.DropIR_Dist_R70] = event.values[1];
             SensorData[e_Sensor.DropIR_Dist_R45] = event.values[2];
@@ -216,10 +212,6 @@ public class RobotSensorManager extends Thread implements SensorEventListener {
     private class StatusParser {
         StatusParser() {
         }
-
-        private int[] SensorStatus = new int[receivedSensorDataSize];
-
-        private int[] FirmwareInfo = new int[receivedSensorDataSize];
 
         /**
          * size of each status ID
@@ -380,14 +372,6 @@ public class RobotSensorManager extends Thread implements SensorEventListener {
             ByteBuffer wrapped = ByteBuffer.wrap(arr);
 
             return (wrapped.getInt());
-        }
-
-        public int[] getSensorStatus() {
-            return SensorStatus;
-        }
-
-        public int[] getFirmwareInfo() {
-            return FirmwareInfo;
         }
     }
 

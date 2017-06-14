@@ -300,24 +300,28 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
 
     private static float[] SensorData = new float[receivedSensorDataSize];
 
+    private static int[] SensorStatus = new int[receivedSensorDataSize];
+
+    private static int[] FirmwareInfo = new int[receivedSensorDataSize];
+
     public float[] getSensorData() {
         return SensorData;
     }
 
     public int[] getSensorStatus() {
-        return mStatusParser.getSensorStatus();
+        return SensorStatus;
     }
 
     public int[] getFirmwareStatus() {
-        return mStatusParser.getFirmwareInfo();
+        return FirmwareInfo;
     }
+
     StatusParser mStatusParser = new StatusParser();
 
     private RobotControlCallback.Stub robotControlCallback = new RobotControlCallback.Stub() {
 
         @Override
         public void onFeedbackPacket(byte [] buffer) {  // buffer is the original packet including "aa55"
-
             mStatusParser.onStatusChanged(buffer);
         }
     };
@@ -330,8 +334,7 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
         if (event.sensor.getType() == e_SensorManager.TYPE_CAPACITY) {
 //            Log.d(TAG, String.format("Cap touch: %d", (int)event.values[0]));
         } else if (event.sensor.getType() == e_SensorManager.TYPE_DROP_LASER) {
-            SensorData[e_Sensor.TimeStamp] = (float) event.timestamp*0.001f;      // The type of event.timestamp is long
-            mBumpDetection.catlogSensorInformation(mStatusParser.getSensorStatus(), SensorData);
+            mBumpDetection.catlogSensorInformation(SensorStatus, SensorData);
             SensorData[e_Sensor.DropIR_Dist_B60] = event.values[0];    // Distance of the drop IR
             SensorData[e_Sensor.DropIR_Dist_R70] = event.values[1];
             SensorData[e_Sensor.DropIR_Dist_R45] = event.values[2];
@@ -448,10 +451,6 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
         StatusParser() {
         }
 
-        private int[] SensorStatus = new int[receivedSensorDataSize];
-
-        private int[] FirmwareInfo = new int[receivedSensorDataSize];
-
         /**
          * size of each status ID
          */
@@ -494,12 +493,18 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
                     case BASIC_SENSOR:
                         iRawData = index + 2;
                         segPacketSize = 4;
-                        for(int i = 0; i < (BASIC_SENSOR_SIZE - 3); i++){ // timestamp is 4 bytes
+                        // make sure the data length is aligned
+                        int minSize = Math.min(mBuffer[index + 1], BASIC_SENSOR_SIZE);
+                        for(int i = 0; i < (minSize - 3); i++){ // timestamp is 4 bytes
                             SensorStatus[i] = statusParser(mBuffer, segPacketSize, iRawData);
                             iRawData += segPacketSize;
                             segPacketSize = 1;
                         }
-                        index = iRawData;
+                        if(mBuffer[index + 1] > BASIC_SENSOR_SIZE){
+                            Log.i(TAG,String.format("Packet size(%d) is longer than android defined(%d)...", mBuffer[index + 1], BASIC_SENSOR_SIZE));
+                            index = iRawData + (mBuffer[index + 1] - BASIC_SENSOR_SIZE);
+                        }else
+                            index = iRawData;
 //                    Log.i(TAG,String.format("BASIC_SENSOR DONE..."));
                         break;
                     case FIRMWARE_VERSION:
@@ -612,14 +617,5 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
 
             return (wrapped.getInt());
         }
-
-        public int[] getSensorStatus() {
-            return SensorStatus;
-        }
-
-        public int[] getFirmwareInfo() {
-            return FirmwareInfo;
-        }
-
     }
 }

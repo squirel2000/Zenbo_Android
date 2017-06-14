@@ -139,59 +139,6 @@ public class Sensor_Frag extends Fragment {
         }
     };
 
-    private void getRawDataFromMCU(){
-        int CmdSize = 10; byte[] CmdData;int CmdID;
-        Log.i(TAG,String.format("Parse gSensor Data!"));
-        CmdID = 8;
-        CmdData = new byte[] {(byte)155, 1, 0, 0, 0, 0, 0, 0, 0, 0}; // 1+2+8+16+128
-        try {
-                mControlInterface.directSend(CmdID, CmdSize, CmdData);
-            } catch (RemoteException e) {
-                e.printStackTrace();
-            }
-//        Log.i(TAG,String.format("Parse Gyroscope Data!"));
-//        CmdID = 8;
-//        CmdData = new byte[] {16, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-//        try {
-//            mControlInterface.directSend(CmdID, CmdSize, CmdData);
-//        } catch (RemoteException e) {
-//            e.printStackTrace();
-//        }
-//        Log.i(TAG,String.format("Parse Motor Current Data!"));
-//        CmdID = 8;
-//        CmdData = new byte[] {0, 1, 0, 0, 0, 0, 0, 0, 0, 0};
-//        try {
-//            mControlInterface.directSend(CmdID, CmdSize, CmdData);
-//        } catch (RemoteException e) {
-//            e.printStackTrace();
-//        }
-//        Log.i(TAG,String.format("Parse DropIR Rate Data!"));
-//        CmdID = 8;
-//        CmdData = new byte[] {(byte)128, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-//        try {
-//            mControlInterface.directSend(CmdID, CmdSize, CmdData);
-//        } catch (RemoteException e) {
-//            e.printStackTrace();
-//        }
-//        Log.i(TAG,String.format("Parse Reference Speed Data!"));
-//        CmdID = 27;
-//        CmdData = new byte[] {7, 0, 0, 0, 0, 0, 0, 0, 0, 0}; // 1+2+4
-//        try {
-//            mControlInterface.directSend(CmdID, CmdSize, CmdData);
-//        } catch (RemoteException e) {
-//            e.printStackTrace();
-//        }
-//        Log.i(TAG,String.format("Parse PWM Data!"));
-//        CmdID = 27;
-//        CmdData = new byte[] {4, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-//        try {
-//            mControlInterface.directSend(CmdID, CmdSize, CmdData);
-//        } catch (RemoteException e) {
-//            e.printStackTrace();
-//        }
-    }
-
-
     public Button mBtnBind, mBtnUnBind, mBtnFirmwareInfo;
     public static TextView mTxtStatusUpdate, mTxtSocketUpdate, mTxtSensorInfo;
     private ProgressBar mProgressBar_SonarLeft, mProgressBar_SonarFL, mProgressBar_SonarFC, mProgressBar_SonarFR, mProgressBar_SonarRight, mProgressBar_SonarRear;
@@ -253,7 +200,7 @@ public class Sensor_Frag extends Fragment {
 //                            " PWMYaw: %4.0f(count), PWMPitch: %4.0f(count), PWMLeftWheel: %4.0f(count), PWMRightWheel: %4.0f(count)\n" +
                             " FW.No: %.0f.%.0f.%.0f.%.0f, Limit: %.0f.%.0f.%.0f.%.0f.%.0f.%.0f, Offset: %.0f.%.0f.%.0f.%.0f, PID: %.0f.%.0f.%.0f.%.0f.%.0f.%.0f.%.0f.%.0f, DropIR.type: %.0f\n" +
                             " Calibration : %.0f,%.0f,%.0f,%.0f",
-                    mSensorData[e_Sensor.TimeStamp],
+                    (float)(mSensorStatus[e_Status.TimeStamp] * 0.001),
                     mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.TempFlag], mSensorStatus[e_Status.DropIRFlag], mSensorStatus[e_Status.DropIRFlagSensorLevel], mSensorStatus[e_Status.SonarFlag], mSensorStatus[e_Status.NeckStatus], mSensorStatus[e_Status.BaseStatus], mSensorStatus[e_Status.DockingStatus], mSensorStatus[e_Status.NeckBufferFlag], mSensorStatus[e_Status.ExceedVelBound],
                     Math.toDegrees(mSensorData[e_Sensor.LeftWheelEnc])*0.01, Math.toDegrees(mSensorData[e_Sensor.RightWheelEnc])*0.01, Math.toDegrees(mSensorData[e_Sensor.NeckYawEnc]), Math.toDegrees(mSensorData[e_Sensor.NeckPitchEnc]),
                     mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]), mSensorData[e_Sensor.AvoidTarget_X], mSensorData[e_Sensor.AvoidTarget_Y],

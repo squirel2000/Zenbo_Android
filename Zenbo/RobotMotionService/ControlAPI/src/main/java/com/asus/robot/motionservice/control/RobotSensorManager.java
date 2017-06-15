@@ -255,12 +255,18 @@ public class RobotSensorManager extends Thread implements SensorEventListener {
                     case BASIC_SENSOR:
                         iRawData = index + 2;
                         segPacketSize = 4;
-                        for(int i = 0; i < (BASIC_SENSOR_SIZE - 3); i++){ // timestamp is 4 bytes
+                        // make sure the data length is aligned
+                        int minSize = Math.min(mBuffer[index + 1], BASIC_SENSOR_SIZE);
+                        for(int i = 0; i < (minSize - 3); i++){ // timestamp is 4 bytes
                             SensorStatus[i] = statusParser(mBuffer, segPacketSize, iRawData);
                             iRawData += segPacketSize;
                             segPacketSize = 1;
                         }
-                        index = iRawData;
+                        if(mBuffer[index + 1] > BASIC_SENSOR_SIZE){
+                            Log.i(TAG,String.format("Packet size(%d) is longer than android defined(%d)...", mBuffer[index + 1], BASIC_SENSOR_SIZE));
+                            index = iRawData + (mBuffer[index + 1] - BASIC_SENSOR_SIZE);
+                        }else
+                            index = iRawData;
 //                    Log.i(TAG,String.format("BASIC_SENSOR DONE..."));
                         break;
 //                    case FIRMWARE_VERSION:

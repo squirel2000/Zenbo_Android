@@ -216,7 +216,7 @@ public class RobotSensorManager extends Thread implements SensorEventListener {
         /**
          * size of each status ID
          */
-        private final static int BASIC_SENSOR_SIZE = 14;
+        private final static int BASIC_SENSOR_SIZE = 16;
 
         private final static int FIRMWARE_VERSION_SIZE = 4;
 

@@ -4,6 +4,8 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -21,6 +23,7 @@ import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.WindowManager;
+import android.widget.TextView;
 
 
 import com.asus.android.robot.RobotControlCallback;
@@ -60,6 +63,9 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
         public void onServiceConnected(ComponentName name, IBinder service) {
             mControlInterface = MotionControl.Stub.asInterface(service);
             Log.i(TAG, "Service Connected");
+            String appVersionName = getAppVersionName();
+            String serviceVersionName = getServiceVersionName();
+            mTxtVersion.setText(String.format("RobotMotionService version: %s, Control Client version: %s", serviceVersionName, appVersionName));
 //            mTxtSensorInfo.setText("Attached.");
 
             try {
@@ -101,6 +107,9 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
         mRobotControlManager.registerFeedbackPacketCallback(robotControlCallback);
         initSensorManager();
         sensorManagerRegister();
+//        String appVersionName = getAppVersionName();
+//        String serviceVersionName = getServiceVersionName();
+//        mTxtVersion.setText(String.format("RobotMotionService version: %s, Control Client version: %s", serviceVersionName, appVersionName));
 
         server = new Server(this);
         msgs = server.getIpAddress();
@@ -228,6 +237,7 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
     private Toolbar toolbar;
     private TabLayout tabLayout;
     private ViewPager mViewPager;
+    private TextView mTxtVersion;
     private void findView() {
         toolbar = (Toolbar) findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
@@ -263,6 +273,7 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
 
             }
         });
+        mTxtVersion = (TextView) this.findViewById(R.id.txtVersion);
 
     }
 
@@ -454,7 +465,7 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
         /**
          * size of each status ID
          */
-        private final static int BASIC_SENSOR_SIZE = 14;
+        private final static int BASIC_SENSOR_SIZE = 16;
 
         private final static int FIRMWARE_VERSION_SIZE = 4;
 
@@ -617,5 +628,29 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
 
             return (wrapped.getInt());
         }
+    }
+
+    private String getAppVersionName(){
+        String myVerName = "DEFAULT";
+        try {
+            PackageInfo mPackageInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+            myVerName = mPackageInfo.versionName;
+            Log.i(TAG,String.format("myVerName: %s", myVerName));
+        } catch (PackageManager.NameNotFoundException e) {
+            e.printStackTrace();
+        }
+
+        return myVerName;
+    }
+
+    private String getServiceVersionName(){
+        String myVerName = "DEFAULT";
+        try {
+            myVerName = mControlInterface.getVersionNO();
+        } catch (RemoteException e) {
+            e.printStackTrace();
+        }
+
+        return myVerName;
     }
 }

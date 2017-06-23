@@ -342,7 +342,8 @@ void MotionPathPlan::addWaypointForCorridor(vector < vector<int> > &Route){
 		for (int i = 0; i <= abs(mLine.delta); i++){
 			if (distanceArray[i][DIR_RIGHT] + distanceArray[i][DIR_LEFT] <= CorridorPixelLength) isXNarrow = true;
 			if (distanceArray[i][DIR_UP] + distanceArray[i][DIR_DOWN] <= CorridorPixelLength) isYNarrow = true;
-			if ((isXNarrow || isYNarrow) && !isEnterCorridor){
+			if ((isXNarrow || isYNarrow) && !isEnterCorridor && i < abs(mLine.delta)){
+			    // i < abs(mLine.delta): avoid that only last point is in corridor
                 // determine the beginning of the corridor
 				iStart = i;
 				// add a entering corridor point if iStart is far enough from start point 

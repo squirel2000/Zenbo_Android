@@ -116,7 +116,6 @@ public class Sensor_Frag extends Fragment {
             }
         }
     };
-
     private View.OnClickListener btnEnableDataScience = new View.OnClickListener(){
         @Override
         public void onClick(View v) {

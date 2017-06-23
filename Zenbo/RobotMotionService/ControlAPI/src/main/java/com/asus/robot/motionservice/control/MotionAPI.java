@@ -688,9 +688,10 @@ public class MotionAPI {
             }
             count++;
         }
-        Log.i(TAG, String.format("initSubmapBridge: receive map info from sampling takes %d", count * 10));
+        Log.i(TAG, String.format("initSubmapBridge: receive map info from sampling takes %d(ms)", count * 10));
 
         if (count >= timeout_map) return e_rtn.NoSLAMMap;
+        
         return mAstarPathPlanning.initMap();
     }
 

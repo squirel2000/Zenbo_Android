@@ -165,7 +165,6 @@ public class Advance_Frag extends Fragment {
 
         @Override
         public void onClick(View v) {
-            Log.i(TAG, String.format("Cycle"));
             GoBackDockingCycleProcess();
         }
     };
@@ -174,24 +173,25 @@ public class Advance_Frag extends Fragment {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                goBackDockingCount = 0;
-                contactPinFailed_count = 0;
-                overContactPin_count = 0;
-                moveForwardSearchAgain_count = 0;
-                previousResult = 0;
+                int angle_min = 5; int angle_max = 10; int angle_step = 5; //degree
+                int radius_min = 80; int radius_max = 200; int radius_step = 10; //centermeter
+                int test_cycles = ((angle_max - angle_min) / angle_step + 1) * ((radius_max - radius_min) / radius_step + 1);
+                int test_round = 3;
                 boolean isClosedDockingStation;
+                goBackDockingCount = 0;
+                contactPinFailed_count = 0; overContactPin_count = 0; moveForwardSearchAgain_count = 0;
+                previousResult = 0;
                 try {
-                    while (goBackDockingCount < 55 && moveForwardSearchAgain_count <= 0) {
+                    while (goBackDockingCount < (test_cycles*test_round) && moveForwardSearchAgain_count <= 0) {
                         mControlInterface.ctrlNeckJoint(0, 2, 0, 2);
                         mControlInterface.relMoveTo(0.3f, 0, 0, 4, e_AvoidMode.ByPass);
                         Thread.sleep(1000);
-                        float pos_radius = goBackDockingCount / 11 * 0.5f + 0.5f;
-                        float pos_theta = (goBackDockingCount % 11 - 5) * 15.0f;
+                        float pos_radius = (goBackDockingCount % test_cycles) / ((angle_max - angle_min) / angle_step + 1) * (radius_step/100.0f) + (radius_min/100.0f);
+                        float pos_theta = ((goBackDockingCount % test_cycles) % ((angle_max - angle_min) / angle_step + 1)) * angle_step + angle_min;
                         float dist_x = pos_radius * (float) Math.cos(pos_theta * Math.PI / 180.0f);
                         float dist_y = pos_radius * (float) Math.sin(pos_theta * Math.PI / 180.0f);
-                        double time = pos_radius / 0.25; //speed  = 0.25 m/s
-                        Log.i(TAG, String.format("dist_x = %.3f, dist_y = %.3f", dist_x, dist_y));
-                        mControlInterface.relMoveTo(dist_x, dist_y, 0, (float) time, e_AvoidMode.ByPass);
+                        Log.i(TAG, String.format("Cycle = %d, dist_x = %.3f, dist_y = %.3f, moveForwardSearchAgain = %d, contactPinFailed = %d, overContactPin = %d", goBackDockingCount, dist_x, dist_y, moveForwardSearchAgain_count, contactPinFailed_count, overContactPin_count));
+                        mControlInterface.relMoveTo(dist_x, dist_y, 0, pos_radius/0.25f, e_AvoidMode.ByPass);
 
                         isClosedDockingStation = false;
 

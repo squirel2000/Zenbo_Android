@@ -115,8 +115,8 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
         public void run() {
             mHandlerSensor.postDelayed(this, 20);  // Update rate 20 msec
             if ( sensorUpdateFlag ) {
-                mSensorData = activity.getSensorData();
-                mSensorStatus = activity.getSensorStatus();
+                mSensorData = ((ControlActivity) getActivity()).getSensorData();
+                mSensorStatus = ((ControlActivity) getActivity()).getSensorStatus();
 
                 if ( countSensorInfo >= 10) {
                     countSensorInfo = 0;
@@ -236,13 +236,13 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
     private void MEUMB_Array(int Dir) {   // Dir(Direction): -1: CW ; +1: CCW
         try {
             mControlInterface.resetOdometry(0, 0, 0);
-            mSensorData = activity.getSensorData();
+            mSensorData = ((ControlActivity) getActivity()).getSensorData();
             float UMBWidth = Float.parseFloat(edt_METestDist.getText().toString());
             float [][] PoseArray;
             int ArrayLength = 8;
 
             for (int index = 0; index < ArrayLength; index++) {
-                mSensorData = activity.getSensorData();
+                mSensorData = ((ControlActivity) getActivity()).getSensorData();
                 PoseArray = new float[][]{{UMBWidth, 0, 0, 0},
                         { mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], (float) Math.toRadians(Dir*90), 0},
                         { UMBWidth, Dir*UMBWidth, mSensorData[e_Sensor.Odometry_Theta], 0},
@@ -337,16 +337,16 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                         while (QTRWalkInChamberTestCount <= QTRCycle && QTRFlag) {
                             // neck
                             msgs = String.format("CtrlNeckJoint(Yaw, YawTime, Pitch, PitchTime) = (%3.1f, %3.1f, %3.1f, %3.1f)", Math.toDegrees(neck_yaw), neck_time, Math.toDegrees(neck_pitch), neck_time);
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                             mControlInterface.ctrlNeckJoint(neck_yaw, neck_time, neck_pitch, neck_time);
                             // base, seg: 1
                             msgs = String.format("(%d/%d) relMoveTo(%3.1f, %3.1f, %3.1f, %3.1f)",  QTRWalkInChamberTestCount, QTRCycle, rel_x[0], rel_y[0], Math.toDegrees(rel_theta[0]), rel_time);
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                             mControlInterface.relMoveTo(rel_x[0], rel_y[0], rel_theta[0], rel_time, avoid_mode);
                             Log.i(TAG, msgs);
                             // base, seg: 2
                             msgs = String.format("(%d/%d) relMoveTo(%3.1f, %3.1f, %3.1f, %3.1f)",  QTRWalkInChamberTestCount, QTRCycle, rel_x[1], rel_y[1], Math.toDegrees(rel_theta[1]), rel_time);
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                             mControlInterface.relMoveTo(rel_x[1], rel_y[1], rel_theta[1], rel_time, avoid_mode);
                             Log.i(TAG, msgs);
                             Thread.sleep(1000);
@@ -354,7 +354,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                         }
                     } catch (RemoteException e) {
                         msgs = "NeckOnClick " + "RemoteException : " + e.toString();
-                        activity.runOnUiThread(updateThread);
+                        getActivity().runOnUiThread(updateThread);
                         e.printStackTrace();
                     } catch (InterruptedException e) {
                         e.printStackTrace();
@@ -384,7 +384,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                         while (i<NeckArray.length && QTRFlag) {
                             msgs_QTRNeck = String.format("(%d) NeckJoint = (%.1f, %.1f, %.1f, %.1f)", QTRNeckCount, Math.toDegrees(NeckArray[i%NeckArray.length][0]), QTRNecktime, Math.toDegrees(NeckArray[i%NeckArray.length][1]), QTRNecktime);
                             msgs = msgs_QTRNeck + " ; " + msgs_QTRBase;
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                             mControlInterface.ctrlNeckJoint(NeckArray[i%NeckArray.length][0], QTRNecktime, NeckArray[i%NeckArray.length][1], QTRNecktime);
                             i++;
                         }
@@ -393,7 +393,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                     mControlInterface.ctrlNeckJoint(0, 2.0f, (float) Math.toRadians(50), 2.0f);     // Return back to the original direction
                 } catch (RemoteException e) {
                     msgs = "NeckOnClick " + "RemoteException : " + e.toString();
-                    activity.runOnUiThread(updateThread);
+                    getActivity().runOnUiThread(updateThread);
                     e.printStackTrace();
                 }
             }
@@ -429,7 +429,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                         targetPoseA = new float[] {mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], mSensorData[e_Sensor.Odometry_Theta]};
                         msgs_QTRBase = String.format("0. QTR Test: (%d) from A(%.3f, %.3f, %.1f) in (m, m, deg)", QTRCount, targetPoseA[0], targetPoseA[1], (float) Math.toDegrees(targetPoseA[2]));
                         msgs = msgs_QTRBase + " ; " + msgs_QTRNeck ;
-                        activity.runOnUiThread(updateThread);
+                        getActivity().runOnUiThread(updateThread);
                         Log.i(TAG, msgs);
 
                         result = mControlInterface.goFromAToB(targetPoseA[0], targetPoseA[1], targetPoseA[2], targetPoseB[0], targetPoseB[1], targetPoseA[2]);
@@ -443,14 +443,14 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                             mControlInterface.resetOdometry( targetPoseA[0], targetPoseB[1], 0);
                             msgs_QTRBase = "No anti-dropping mechanism is triggered. Please check the Drop IR sensors first!";
                             msgs = msgs_QTRBase + " ; " + msgs_QTRNeck;
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                             Log.i(TAG, msgs);
                         } else if ( result == e_rtn.FailDropIR_Lifted) {
                             while( (mSensorStatus[e_Status.DropIRFlag] == 31) && QTRFlag) {
                                 I2C_Counter++;
                                 msgs_QTRBase = String.format("I2C bus is hanged up for %d (sec) with DropIRFlag: %d", I2C_Counter*5, mSensorStatus[e_Status.DropIRFlag]);
                                 msgs = msgs_QTRBase + " ; " + msgs_QTRNeck;
-                                activity.runOnUiThread(updateThread);
+                                getActivity().runOnUiThread(updateThread);
                                 Log.i(TAG, msgs_QTRBase);
                                 Thread.sleep(5000);
                             }
@@ -484,12 +484,12 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                             mControlInterface.resetOdometry( targetPoseA[0], targetPoseB[1], 0 );
                             msgs_QTRBase = String.format("Recover from FailTimeout or ResetStartPoint state at (%.3f, %.3f, 0)", targetPoseA[0], targetPoseB[1]);
                             msgs = msgs_QTRBase + " ; " + msgs_QTRNeck;
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                             Log.i(TAG, msgs);
                         } else if ( result == e_rtn.FailLoadMap || result == e_rtn.FailObstacle ) {
                             msgs_QTRBase = String.format("Error(%d): Fail to load map.bmp / fail to avoid obstacle.", result);
                             msgs = msgs_QTRBase + " ; " + msgs_QTRNeck;
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                             Log.i(TAG, String.format("Stop QTR at %d times with ", QTRCount) + msgs);
                             break;
                         } else {    // result < 0
@@ -498,14 +498,14 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                             mControlInterface.resetOdometry( targetPoseA[0], targetPoseB[1], 0);
                             msgs_QTRBase = String.format("QTR testing is failed with error code: %d", result);
                             msgs = msgs_QTRBase + " ; " + msgs_QTRNeck;
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                             Log.i(TAG, msgs);
                         }
                     }
                 } catch (RemoteException e) {
                     msgs_QTRBase = "RemoteException : " + e.toString();
                     msgs = msgs_QTRBase + " ; " + msgs_QTRNeck;
-                    activity.runOnUiThread(updateThread);
+                    getActivity().runOnUiThread(updateThread);
                     e.printStackTrace();
                 } catch (InterruptedException e) {
                     e.printStackTrace();
@@ -613,7 +613,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
     private float estimateCurrentPose_iyA() {
         float iy = targetPoseB[1];  // Since the target pose B will not be changed
 
-        mSensorData = activity.getSensorData();
+        mSensorData = ((ControlActivity) getActivity()).getSensorData();
         if ( mSensorData[e_Sensor.Sonar_Left]<0.8 && mSensorData[e_Sensor.Sonar_Right]<0.8) {   // 1.6/2 - 0.375/2 = 0.615 m
             iy = iy + (mSensorData[e_Sensor.Sonar_Right] - mSensorData[e_Sensor.Sonar_Left])/2;
         } else if ( mSensorData[e_Sensor.Sonar_Left]<0.8 ) {
@@ -638,7 +638,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                 if ( Count_detectEdge >= Timeout_detectEdge ) {
                     msgs_QTRBase = "Timeout (>=10 sec) in detectEdge_B60! (Maybe zenbo is not close to the edge!)";
                     msgs = msgs_QTRBase + " ; " + msgs_QTRNeck;
-                    activity.runOnUiThread(updateThread);
+                    getActivity().runOnUiThread(updateThread);
                     Log.i(TAG, msgs);
                     break;
                 } else if ( (mSensorStatus[e_Status.DropIRFlag] & mDropIR_Flag)<=0 ) {
@@ -829,7 +829,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                         e.printStackTrace();
                     }
 
-                    activity.runOnUiThread(updateThread);
+                    getActivity().runOnUiThread(updateThread);
                     mControlInterface.goBackAwayStation(e_Docking.Mode_Away);
                 } catch (RemoteException e) {
                     e.printStackTrace();
@@ -850,7 +850,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
 
                     // Near-field docking algorithm
                     msgs = String.format("Start the near-Field searching process ...");
-                    activity.runOnUiThread(updateThread);
+                    getActivity().runOnUiThread(updateThread);
                     Log.i(TAG, msgs);
 
                     int result = mControlInterface.goBackAwayStation(e_Docking.Mode_Back);
@@ -871,7 +871,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                             mControlInterface.directSend(e_CmdID.DockingChargerCtrl, CmdData.length, CmdData);
                         }
                     }
-                    activity.runOnUiThread(updateThread);
+                    getActivity().runOnUiThread(updateThread);
                     Log.i(TAG, msgs);
                 } catch (RemoteException e) {
                     e.printStackTrace();
@@ -886,7 +886,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
             public void run() {
                 try {
                     msgs = "Stop Docking Process!";
-                    activity.runOnUiThread(updateThread);
+                    getActivity().runOnUiThread(updateThread);
                     mControlInterface.goBackAwayStation(e_Docking.Mode_Stop);
                     enableFourSegmentDropIR(false);
                     enableAntiDropping((byte)5, false);
@@ -900,7 +900,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
     private void ReleaseBase() {
         try {
             msgs = "Release the Base!";
-            activity.runOnUiThread(updateThread);
+            getActivity().runOnUiThread(updateThread);
             mControlInterface.Stop(e_MotorNo.ReleaseBase, 0);
         } catch (RemoteException e) {
             e.printStackTrace();
@@ -910,7 +910,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
     private void ResetOdometry() {
         try {
             msgs = "Reset odometry as (2.0, 1.0, 90)!";
-            activity.runOnUiThread(updateThread);
+            getActivity().runOnUiThread(updateThread);
             mControlInterface.resetOdometry(2.0f, 1.0f, (float) Math.toRadians(90));
         } catch (RemoteException e) {
             e.printStackTrace();
@@ -921,7 +921,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                float [] mSensorData = activity.getSensorData();
+                float [] mSensorData = ((ControlActivity) getActivity()).getSensorData();
 
                 try {
                     mControlInterface.setAvoidanceMode(1);
@@ -929,7 +929,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                     mControlInterface.directSend(e_CmdID.VendorCmd, iCmdData.length, iCmdData);
                     mControlInterface.setBaseVelocity(0.5f);
                     msgs = String.format("Go Away Docking Station: A(%.3f, %.3f, %.1f) -> B(%.3f, %.3f, %.1f)", mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]), 2.0f, 3.0f, 90.0f);
-                    activity.runOnUiThread(updateThread);
+                    getActivity().runOnUiThread(updateThread);
                     mControlInterface.ctrlNeckJoint(0, 1, 0, 1);
                     mControlInterface.goFromAToB(mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], mSensorData[e_Sensor.Odometry_Theta], 2.0f, 3.0f, (float) Math.toRadians(-90));
                     mControlInterface.ctrlNeckJoint(0, 1, (float) Math.toRadians(50), 1);    // Let the head face to the
@@ -952,7 +952,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                     mControlInterface.setBaseVelocity(0.5f);
 
                     msgs = String.format("Start Anti-Dropping Mechanism: (%.3f, %.3f, %.1f, %.1f) ", 3.0f, 0.0f, 0.0f, 0.0f);
-                    activity.runOnUiThread(updateThread);
+                    getActivity().runOnUiThread(updateThread);
                     mControlInterface.ctrlNeckJoint(0, 1, 0, 1);
                     int result = mControlInterface.relMoveTo(3, 0, 0, 0, 0);
                     mControlInterface.ctrlNeckJoint(0, 1, (float) Math.toRadians(50), 1);    // Let the head face to the user

@@ -184,9 +184,9 @@ public class Sensor_Frag extends Fragment {
         @Override
         public void run() {
             mHandlerSensor.postDelayed(this, 100);  // Update rate 100 msec
-            mSensorData = activity.getSensorData();
-            mSensorStatus = activity.getSensorStatus();
-            mFirmwareInfo = activity.getFirmwareStatus();
+            mSensorData = ((ControlActivity) getActivity()).getSensorData();
+            mSensorStatus = ((ControlActivity) getActivity()).getSensorStatus();
+            mFirmwareInfo = ((ControlActivity) getActivity()).getFirmwareStatus();
 
             SensorInfo = String.format(" TimeStamp: %.3f(sec)\n" +
                             " OCP: %d, OTP: %d, Drop: %d/%d, Sonar: %d, Neck: %d, Mobile: %d, Docking: %d, Buffer: %d, EVB: %d\n" +

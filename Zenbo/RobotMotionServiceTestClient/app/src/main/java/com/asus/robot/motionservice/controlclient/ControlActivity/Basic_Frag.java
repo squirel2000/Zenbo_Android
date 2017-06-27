@@ -71,7 +71,7 @@ public class Basic_Frag extends Fragment {
                 if (mControlInterface.remoteCtrlBase(dirStop, AvoidMode) < 0) {
                     Log.i(TAG, "--remoteBaseCtrl-->Stop Failed!");
                     msgs = String.format("--remoteBaseCtrl-->Stop Failed!");
-                    activity.runOnUiThread(updateThread);
+                    getActivity().runOnUiThread(updateThread);
                 }
             } catch (RemoteException e) {
                 e.printStackTrace();

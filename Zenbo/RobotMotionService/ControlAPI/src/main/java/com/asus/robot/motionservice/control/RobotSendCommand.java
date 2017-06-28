@@ -24,7 +24,7 @@ public class RobotSendCommand {
     MotionUtil mMotionUtil = new MotionUtil();
     public RobotControlManager sendCommandRobotControlManager;
 
-    private final static int MCU_unit_M = 1000, MCU_unit_Deg = 10, MCU_unit_msec = 1000;
+    private final static int MCU_UNIT_M = 1000, MCU_UNIT_DEG = 10, MCU_UNIT_MSEC = 1000;
 
 
     /**
@@ -77,7 +77,7 @@ public class RobotSendCommand {
 
     public int blockNonsenseCommand(float x, float y, float theta) {
         int result = e_rtn.Initial;
-        short x_Cmd = (short) (MCU_unit_M * x), y_Cmd = (short) (MCU_unit_M * y), theta_Cmd = (short) (MCU_unit_Deg * theta);
+        short x_Cmd = (short) (MCU_UNIT_M * x), y_Cmd = (short) (MCU_UNIT_M * y), theta_Cmd = (short) (MCU_UNIT_DEG * theta);
         if (Math.abs(x_Cmd) >= Short.MAX_VALUE - 1 || Math.abs(y_Cmd) >= Short.MAX_VALUE - 1 || Math.abs(theta_Cmd) >= Short.MAX_VALUE - 1) {
             Log.i(TAG, String.format("The input command is overflow!"));
             result = e_rtn.FailOverflow;

@@ -138,7 +138,8 @@ public class MotionAPI {
     private final static int time_Sleep = 100;                // Thread.sleep(time_sleep) = 100 msec
     private final static int timeout_map = 40;    // receive map uri from sampling service 40 * 10 = 400(ms)
     private final static int timeout_NeckCtrl = 400;
-    private final static int MCU_unit_M = 1000, MCU_unit_Deg = 10, MCU_unit_msec = 1000;
+    private final static int RESPONDING_TIME = 3000; // OLP detect time
+    private final static int MCU_UNIT_M = 1000, MCU_UNIT_DEG = 10, MCU_UNIT_MSEC = 1000;
     private static boolean docking_StatusBusy = true;
     private static int LogCount;
     // Specific Action
@@ -203,11 +204,11 @@ public class MotionAPI {
                 vx = wz = 0;        // The case of e_MotorNo.AllWheel
                 result = setTaskSpaceVel(0, 0, stopTime, e_AvoidMode.Normal);        // mRobotStatus.setBaseJointSPD(new float[] {0, 0});
             case e_MotorNo.AllNeck:
-                result = mRobotSendCommand.sendCommand(mMotionUtil.cmdBytesToHex(e_CmdID.NeckVelCtrl, new short[]{0, 0, (short) (stopTime * MCU_unit_msec), (short) (stopTime * MCU_unit_msec)}));
+                result = mRobotSendCommand.sendCommand(mMotionUtil.cmdBytesToHex(e_CmdID.NeckVelCtrl, new short[]{0, 0, (short) (stopTime * MCU_UNIT_MSEC), (short) (stopTime * MCU_UNIT_MSEC)}));
                 VelYaw = VelPitch = 0;
                 stopFlag = 1;
                 try {   // Update the current position for the neck joints
-                    Thread.sleep((short) (stopTime * MCU_unit_msec));
+                    Thread.sleep((short) (stopTime * MCU_UNIT_MSEC));
                     JointAngle = new float[]{mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckYawEnc], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckPitchEnc]};
                     mRobotStatus.setNeckJointPose(JointAngle);
                     mRobotStatus.setNeckJointSPD(new float[]{0, 0});
@@ -395,7 +396,7 @@ public class MotionAPI {
         Log.i(TAG, String.format("ctrlNeckVel (mYawVel, mPitchVel) = (%.3f, %.3f) ; (VelYaw, VelPitch) = (%.3f, %.3f); Enc = (%.3f, %.3f), Time = (%.3f, %.3f)", mYawVel, mPitchVel, VelYaw, VelPitch, mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckYawEnc], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckPitchEnc], mYawTime, mPitchTime));
 
         // CMD_Yaw_Velocity, CMD_Pitch_Velocity, CMD_Yaw_Time and CMD_Pitch_Time (0.1 deg/sec , msec)
-        short[] CmdData = {(short) (Math.toDegrees(VelYaw) * MCU_unit_Deg), (short) (Math.toDegrees(VelPitch) * MCU_unit_Deg), (short) (mYawTime * MCU_unit_msec), (short) (mPitchTime * MCU_unit_msec)};
+        short[] CmdData = {(short) (Math.toDegrees(VelYaw) * MCU_UNIT_DEG), (short) (Math.toDegrees(VelPitch) * MCU_UNIT_DEG), (short) (mYawTime * MCU_UNIT_MSEC), (short) (mPitchTime * MCU_UNIT_MSEC)};
         Log.i(TAG, String.format("ctrlNeckVel (VelYaw, VelPitch, YawTime, PitchTime) = %d, %d, %d, %d (0.1deg/sec, msec)", CmdData[0], CmdData[1], CmdData[2], CmdData[3]));
 
         return mMotionUtil.cmdBytesToHex(e_CmdID.NeckVelCtrl, CmdData);
@@ -475,9 +476,9 @@ public class MotionAPI {
         long startTimeStamp1 = System.currentTimeMillis();
         // clear over current, temperature, and load flag
         clearProtection(true, false);
-
+        int executedTime = (int) (Math.max(yawTime, pitchTime) * MCU_UNIT_MSEC);
         int result = mRobotSendCommand.sendCommand(ctrlNeckJoint(yawAngle, yawTime, pitchAngle, pitchTime));
-        result = checkNeckStatus(result);
+        result = checkNeckStatus(result, executedTime);
 
         Long startTimeStamp2 = System.currentTimeMillis();
 
@@ -502,7 +503,7 @@ public class MotionAPI {
      */
     private String ctrlNeckJoint(float yawAngle, float yawTime, float pitchAngle, float pitchTime) {
 
-        short targetPose[] = {(short) (Math.toDegrees(yawAngle) * MCU_unit_Deg), (short) (Math.toDegrees(pitchAngle) * MCU_unit_Deg), (short) (yawTime * MCU_unit_msec), (short) (pitchTime * MCU_unit_msec)};  // Convert to 0.1 deg and msec
+        short targetPose[] = {(short) (Math.toDegrees(yawAngle) * MCU_UNIT_DEG), (short) (Math.toDegrees(pitchAngle) * MCU_UNIT_DEG), (short) (yawTime * MCU_UNIT_MSEC), (short) (pitchTime * MCU_UNIT_MSEC)};  // Convert to 0.1 deg and msec
         String cmdHex = mMotionUtil.cmdBytesToHex(e_CmdID.NeckJointCtrl, targetPose);
         return (cmdHex);
     }
@@ -572,7 +573,7 @@ public class MotionAPI {
      * @return e_rtn (1: Pass)
      */
     private String relMoveTo(short Volume, short Index, float[] target, short AvoidMode) {
-        short targetPose[] = {Index, (short) (target[0] * MCU_unit_M), (short) (target[1] * MCU_unit_M), (short) (Math.toDegrees(target[2]) * MCU_unit_Deg), AvoidMode};
+        short targetPose[] = {Index, (short) (target[0] * MCU_UNIT_M), (short) (target[1] * MCU_UNIT_M), (short) (Math.toDegrees(target[2]) * MCU_UNIT_DEG), AvoidMode};
         Log.i(TAG, String.format("Send to MCU relMoveTo(Volume, Index, iRelX, iRelY, iRelTheta, Mode) = (%d, %d, %d, %d, %d, %d)", Volume, targetPose[0], targetPose[1], targetPose[2], targetPose[3], targetPose[4]));
         return mMotionUtil.cmdBytesToHex(e_CmdID.BaseTaskData, targetPose);
     }
@@ -595,7 +596,7 @@ public class MotionAPI {
         float relTheta = relBeta;
 
         try {
-            Log.i(TAG, String.format("relMoveToPolar: (%3.3f(mm), %3.3f(0.1deg), %3.3f(0.1deg))", relRho * MCU_unit_M, Math.toDegrees(relAlpha) * MCU_unit_Deg, Math.toDegrees(relBeta) * MCU_unit_Deg));
+            Log.i(TAG, String.format("relMoveToPolar: (%3.3f(mm), %3.3f(0.1deg), %3.3f(0.1deg))", relRho * MCU_UNIT_M, Math.toDegrees(relAlpha) * MCU_UNIT_DEG, Math.toDegrees(relBeta) * MCU_UNIT_DEG));
             return relMoveToBridge(relX, relY, relTheta, gAvoidMode);
 
         } catch (RemoteException e) {
@@ -622,7 +623,7 @@ public class MotionAPI {
         // clear over current, temperature, and load flag
         clearProtection(false, true);
 
-        short[] targetPose = new short[]{(short) (X * MCU_unit_M), (short) (Y * MCU_unit_M), (short) (Math.toDegrees(Theta) * MCU_unit_Deg), (short) (Time * MCU_unit_msec), (short) AvoidMode};
+        short[] targetPose = new short[]{(short) (X * MCU_UNIT_M), (short) (Y * MCU_UNIT_M), (short) (Math.toDegrees(Theta) * MCU_UNIT_DEG), (short) (Time * MCU_UNIT_MSEC), (short) AvoidMode};
 
         if (mRobotSendCommand.sendCommand(ctrlBasePosition(targetPose)) > e_rtn.Initial) {
 
@@ -994,7 +995,7 @@ public class MotionAPI {
             short Volume = 1;
             result = mRobotSendCommand.sendCommand(NeckTaskSize(Volume));
             if (result > e_rtn.Initial) {
-                short[] targetPose = new short[]{(short) (Math.toDegrees(yawAngle) * MCU_unit_Deg), (short) (Math.toDegrees(pitchAngle) * MCU_unit_Deg), (short) (time * MCU_unit_msec), (short) (time * MCU_unit_msec), 1};
+                short[] targetPose = new short[]{(short) (Math.toDegrees(yawAngle) * MCU_UNIT_DEG), (short) (Math.toDegrees(pitchAngle) * MCU_UNIT_DEG), (short) (time * MCU_UNIT_MSEC), (short) (time * MCU_UNIT_MSEC), 1};
                 Log.i(TAG, String.format("moveSmoothTask: yawAngle = %3.3f ,pitchAngle = %3.3f, time = %3.3f, A = %3.3f", Math.toDegrees(yawAngle), Math.toDegrees(pitchAngle), time, A));
                 result = mRobotSendCommand.sendCommand(NeckJointSmooth(targetPose));
             }
@@ -1650,9 +1651,9 @@ public class MotionAPI {
         switch (CmdID) {
             case e_CmdID.ControllerLimit:
                 if (MotorNo < 2) {  // e_MotorNo.NeckYaw = 0, // e_MotorNo.NeckPitch = 1;
-                    targetPose = new short[]{(short) (MotorNo << 8 | Type), (short) (Math.toDegrees(CmdData[0]) * MCU_unit_Deg), (short) (Math.toDegrees(CmdData[1]) * MCU_unit_Deg)};
+                    targetPose = new short[]{(short) (MotorNo << 8 | Type), (short) (Math.toDegrees(CmdData[0]) * MCU_UNIT_DEG), (short) (Math.toDegrees(CmdData[1]) * MCU_UNIT_DEG)};
                 } else {   // e_MotorNo.Wheel_L = 2, e_MotorNo.Wheel_R = 3;
-                    targetPose = new short[]{(short) (MotorNo << 8 | Type), (short) (CmdData[0] * MCU_unit_M), (short) (CmdData[1] * MCU_unit_M)};
+                    targetPose = new short[]{(short) (MotorNo << 8 | Type), (short) (CmdData[0] * MCU_UNIT_M), (short) (CmdData[1] * MCU_UNIT_M)};
                 }
                 Log.i(TAG, String.format("ControllerLimit:(motor, type, max, min) = (%d, %d, %d, %d)", MotorNo, Type, targetPose[1], targetPose[2]));
                 cmdHex = mMotionUtil.cmdBytesToHex(e_CmdID.ControllerLimit, targetPose);
@@ -1664,12 +1665,12 @@ public class MotionAPI {
                 break;
             case e_CmdID.SetOdometry:
                 // The X, Y, Theta in MCU is int_32, so we have to desperate the data into low(last 16 bits) and high(first 16 bits) part
-                short lowShort_X = (short) (CmdData[0] * MCU_unit_M);
-                short highShort_X = (short) ((short) (CmdData[0] * MCU_unit_M) >> 16);
-                short lowShort_Y = (short) (CmdData[1] * MCU_unit_M);
-                short highShort_Y = (short) ((short) (CmdData[1] * MCU_unit_M) >> 16);
-                short lowShort_Theta = (short) (Math.toDegrees(CmdData[2]) * MCU_unit_Deg);
-                short highShort_Theta = (short) ((short) (Math.toDegrees(CmdData[2]) * MCU_unit_Deg) >> 16);
+                short lowShort_X = (short) (CmdData[0] * MCU_UNIT_M);
+                short highShort_X = (short) ((short) (CmdData[0] * MCU_UNIT_M) >> 16);
+                short lowShort_Y = (short) (CmdData[1] * MCU_UNIT_M);
+                short highShort_Y = (short) ((short) (CmdData[1] * MCU_UNIT_M) >> 16);
+                short lowShort_Theta = (short) (Math.toDegrees(CmdData[2]) * MCU_UNIT_DEG);
+                short highShort_Theta = (short) ((short) (Math.toDegrees(CmdData[2]) * MCU_UNIT_DEG) >> 16);
                 targetPose = new short[]{(short) (MotorNo << 8 | Type), lowShort_X, highShort_X, lowShort_Y, highShort_Y, lowShort_Theta, highShort_Theta};
                 Log.i(TAG, String.format("SetOdometry:(X, Y, Theta) = (%.3f(m), %.3f(m), %.3f(deg))", CmdData[0], CmdData[1], Math.toDegrees(CmdData[2])));
                 cmdHex = mMotionUtil.cmdBytesToHex(e_CmdID.SetOdometry, targetPose);
@@ -1711,7 +1712,7 @@ public class MotionAPI {
     private int setTaskSpaceVel(float Vel, float Omega, float time, int AvoidMode) {
         short CmdID = e_CmdID.TaskSpaceVelCtrl;
         if (time < 0.005) time = 0.005f;   // If time = 0.0f, the robot may not stop 2017/03/21
-        short[] targetPose = new short[]{(short) (Vel * MCU_unit_M), (short) (Math.toDegrees(Omega) * MCU_unit_Deg), (short) (time * MCU_unit_msec), (short) AvoidMode};
+        short[] targetPose = new short[]{(short) (Vel * MCU_UNIT_M), (short) (Math.toDegrees(Omega) * MCU_UNIT_DEG), (short) (time * MCU_UNIT_MSEC), (short) AvoidMode};
         Log.i(TAG, String.format("setTaskSpaceVel (Vel, Omega, Time) = (%.3f(m/s), %.3f(deg/s), %.3f(s)), AvoidMode = %d", Vel, (Math.toDegrees(Omega)), time, AvoidMode));
 
         mRobotStatus.setBaseJointSPD(new float[]{Vel, Omega});
@@ -1744,7 +1745,7 @@ public class MotionAPI {
 
     private int setBaseTurningCoeff(float cvSF, float cvSFL, float cvSFR, float cvSL, float cvSR) {
         short CmdID = e_CmdID.BaseTurningCoefficient;
-        short[] targetPose = new short[]{(short) (cvSF * MCU_unit_M), (short) (cvSFL * MCU_unit_M), (short) (cvSFR * MCU_unit_M), (short) (cvSL * MCU_unit_M), (short) (cvSR * MCU_unit_M)};
+        short[] targetPose = new short[]{(short) (cvSF * MCU_UNIT_M), (short) (cvSFL * MCU_UNIT_M), (short) (cvSFR * MCU_UNIT_M), (short) (cvSL * MCU_UNIT_M), (short) (cvSR * MCU_UNIT_M)};
 
         return mRobotSendCommand.sendCommand(mMotionUtil.cmdBytesToHex(CmdID, targetPose));
     }
@@ -1947,9 +1948,9 @@ public class MotionAPI {
         }
     }
 
-    public int checkNeckStatus(int status) {
+    public int checkNeckStatus(int status, int executedTime) {
         int count = 0;
-
+        int timeOut = executedTime + RESPONDING_TIME;
         do {
             try {
                 Thread.sleep(time_Sleep / 2);
@@ -1964,10 +1965,10 @@ public class MotionAPI {
             }
             count++;
         }
-        while (((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.YawBusy) | (mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.PitchBusy)) > 0 && count < timeout_NeckCtrl && status >= 0);
+        while (((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.YawBusy) | (mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.PitchBusy)) > 0 && count < timeOut && status >= 0);
 
-        if (status > e_rtn.Initial && count > timeout_NeckCtrl) {
-            Log.i(TAG, String.format("Time out with NeckStatus: %d, OCP/OLP/OTP = (%d, %d)", mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.CurrentFlag], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.TempFlag]));
+        if (status > e_rtn.Initial && count >= timeOut) {
+            Log.i(TAG, String.format("Time out(%d) with NeckStatus: %d, OCP/OLP/OTP = (%d, %d)", timeOut, mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.CurrentFlag], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.TempFlag]));
             status = e_rtn.FailTimeout;
         }
 

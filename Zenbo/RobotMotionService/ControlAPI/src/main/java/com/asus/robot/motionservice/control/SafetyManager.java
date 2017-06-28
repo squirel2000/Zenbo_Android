@@ -67,10 +67,6 @@ public class SafetyManager {
         result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.DOCKING_HOME);
         if (result < e_rtn.Initial) return result;
 
-        // Check the obstacle-avoidance status.
-        result = checkObstacleAvoidance(mSensorInfo, e_SafetyManager.DOCKING_HOME);
-        if (result < e_rtn.Initial) return result;
-
         return result;  // Since the default value of the "result" is "e_rtn.Pass" in
     }
 

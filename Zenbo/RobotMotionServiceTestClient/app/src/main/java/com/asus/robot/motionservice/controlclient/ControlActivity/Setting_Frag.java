@@ -99,9 +99,9 @@ public class Setting_Frag extends Fragment {
         @Override
         public void run() {
             mHandlerSensor.postDelayed(this, LogRate);  // Update rate 100 msec
-            float [] mSensorData = activity.getSensorData();
-            int [] mSensorStatus = activity.getSensorStatus();
-            // int [] mFirmwareInfo = activity.getFirmwareStatus();
+            float [] mSensorData = ((ControlActivity) getActivity()).getSensorData();
+            int [] mSensorStatus = ((ControlActivity) getActivity()).getSensorStatus();
+            // int [] mFirmwareInfo = ((ControlActivity) getActivity()).getFirmwareStatus();
 
             if ( bCBStatus || bCBSonar || bCBDropIR  || bCBOdometry ) {
                 SensorLog = String.format("Time: %.3f; ", (float) mSensorStatus[e_Status.TimeStamp] / 1000);
@@ -140,7 +140,7 @@ public class Setting_Frag extends Fragment {
                 public void run() {
                     try {
                         msgs = String.format("SendCommand(%d) (%d, %d, %d, %d, %d, %d, %d, %d, %d, %d)", iCmdID, iCmdData[0], iCmdData[1], iCmdData[2], iCmdData[3], iCmdData[4], iCmdData[5], iCmdData[6], iCmdData[7], iCmdData[8], iCmdData[9]);
-                        activity.runOnUiThread(updateThread);
+                        getActivity().runOnUiThread(updateThread);
                         mControlInterface.directSend(iCmdID, iCmdSize, iCmdData);
                         Log.i(TAG, msgs);
                     } catch (RemoteException e) {
@@ -161,7 +161,7 @@ public class Setting_Frag extends Fragment {
 
                 final byte[] iCmdData = {00, 03, 00, 01, 01, SelDropIR, 00, 00};    // 00: Enable the Anti-Dropping mechanism
                 msgs = String.format("Enable Drop IR(%d) %d, %d, %d, %d, %d, %d, %d", e_CmdID.VendorCmd, iCmdData[0], iCmdData[1], iCmdData[2], iCmdData[3], iCmdData[4], iCmdData[5], iCmdData[6]);
-                activity.runOnUiThread(updateThread);
+                getActivity().runOnUiThread(updateThread);
                 mControlInterface.directSend(e_CmdID.VendorCmd, iCmdData.length, iCmdData);
             } catch (RemoteException e) {
                 e.printStackTrace();
@@ -177,7 +177,7 @@ public class Setting_Frag extends Fragment {
 
                 final byte[] iCmdData = {00, 03, 00, 01, 01, SelDropIR, 01, 00};    // 00: Disable the Andi-Dropping mechanism
                 msgs = String.format("Disable Drop IR(%d) %d, %d, %d, %d, %d, %d, %d", e_CmdID.VendorCmd, iCmdData[0], iCmdData[1], iCmdData[2], iCmdData[3], iCmdData[4], iCmdData[5], iCmdData[6]);
-                activity.runOnUiThread(updateThread);
+                getActivity().runOnUiThread(updateThread);
                 mControlInterface.directSend(e_CmdID.VendorCmd, iCmdData.length, iCmdData);
             } catch (RemoteException e) {
                 e.printStackTrace();
@@ -192,7 +192,7 @@ public class Setting_Frag extends Fragment {
             try {
                 int Mode = Integer.parseInt(mEdt_AvoidMode.getText().toString());
                 msgs = String.format("Avoid Mode (%d)", Mode);
-                activity.runOnUiThread(updateThread);
+                getActivity().runOnUiThread(updateThread);
                 mControlInterface.setAvoidanceMode(Mode);
             } catch (RemoteException e) {
                 e.printStackTrace();
@@ -210,7 +210,7 @@ public class Setting_Frag extends Fragment {
                     try {
                         float MaxBaseVel = Float.parseFloat(mEdt_MaxBaseVel.getText().toString());
                         msgs = String.format("Set Base Velocity (%.3f)", MaxBaseVel);
-                        activity.runOnUiThread(updateThread);
+                        getActivity().runOnUiThread(updateThread);
                         mControlInterface.setBaseVelocity(MaxBaseVel);
                     } catch (RemoteException e) {
                         e.printStackTrace();
@@ -234,7 +234,7 @@ public class Setting_Frag extends Fragment {
                         float OdometryTheta = Float.parseFloat(mEdt_Odometry_Theta.getText().toString());
 
                         msgs = String.format("SetOdometry(%.3f, %.3f, %.3f) in (m, m, deg)", OdometryX, OdometryY, OdometryTheta);
-                        activity.runOnUiThread(updateThread);
+                        getActivity().runOnUiThread(updateThread);
                         mControlInterface.resetOdometry(OdometryX, OdometryY, (float) Math.toRadians(OdometryTheta));
                     } catch (RemoteException e) {
                         e.printStackTrace();
@@ -274,7 +274,7 @@ public class Setting_Frag extends Fragment {
                 if ( !logDirectory.exists() ) {
                     if ( !logDirectory.mkdir() ) {
                         msgs = String.format("Fail to create the folder of /sdcard/Motion, please check permission!");
-                        activity.runOnUiThread(updateThread);
+                        getActivity().runOnUiThread(updateThread);
                         Log.d(TAG, msgs);
                     }
                 }
@@ -407,7 +407,7 @@ public class Setting_Frag extends Fragment {
                         temp = new float[]{CmdData[2], CmdData[3]};
                     }
                     msgs = String.format("SetMotorPara(%.1f, %.1f, %.1f) in (MotorNo, Type, deg)", CmdData[0], CmdData[1], CmdData[2]);
-                    activity.runOnUiThread(updateThread);
+                    getActivity().runOnUiThread(updateThread);
                     mControlInterface.setMotorParameter(CmdID, (int) CmdData[0], (int) CmdData[1], temp);
                 }else {
                     mControlInterface.setParameters(CmdID, CmdData);
@@ -451,7 +451,7 @@ public class Setting_Frag extends Fragment {
                         try {
                             mControlInterface.directSend(CmdID, CmdSize, CmdData);
                             msgs = String.format("Neck Log ON set Success!");
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                         } catch (RemoteException e) {
                             e.printStackTrace();
                         }
@@ -460,7 +460,7 @@ public class Setting_Frag extends Fragment {
                         try {
                             mControlInterface.directSend(CmdID, CmdSize, CmdData);
                             msgs = String.format("Neck Log OFF set Success!");
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                         } catch (RemoteException e) {
                             e.printStackTrace();
                         }
@@ -469,7 +469,7 @@ public class Setting_Frag extends Fragment {
                         try {
                             mControlInterface.directSend(CmdID, CmdSize, CmdData);
                             msgs = String.format("Wheel Log ON set Success!");
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                         } catch (RemoteException e) {
                             e.printStackTrace();
                         }
@@ -478,7 +478,7 @@ public class Setting_Frag extends Fragment {
                         try {
                             mControlInterface.directSend(CmdID, CmdSize, CmdData);
                             msgs = String.format("Wheel Log OFF set Success!");
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                         } catch (RemoteException e) {
                             e.printStackTrace();
                         }
@@ -487,7 +487,7 @@ public class Setting_Frag extends Fragment {
                         try {
                             mControlInterface.directSend(CmdID, CmdSize, CmdData);
                             msgs = String.format("Command Log ON set Success!");
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                         } catch (RemoteException e) {
                             e.printStackTrace();
                         }
@@ -496,7 +496,7 @@ public class Setting_Frag extends Fragment {
                         try {
                             mControlInterface.directSend(CmdID, CmdSize, CmdData);
                             msgs = String.format("Command Log OFF set Success!");
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                         } catch (RemoteException e) {
                             e.printStackTrace();
                         }
@@ -505,7 +505,7 @@ public class Setting_Frag extends Fragment {
                         try {
                             mControlInterface.directSend(CmdID, CmdSize, CmdData);
                             msgs = String.format("Motion Log ON set Success!");
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                         } catch (RemoteException e) {
                             e.printStackTrace();
                         }
@@ -514,7 +514,7 @@ public class Setting_Frag extends Fragment {
                         try {
                             mControlInterface.directSend(CmdID, CmdSize, CmdData);
                             msgs = String.format("Motion Log OFF set Success!");
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                         } catch (RemoteException e) {
                             e.printStackTrace();
                         }
@@ -523,7 +523,7 @@ public class Setting_Frag extends Fragment {
                         try {
                             mControlInterface.directSend(CmdID, CmdSize, CmdData);
                             msgs = String.format("Api Log ON set Success!");
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                         } catch (RemoteException e) {
                             e.printStackTrace();
                         }
@@ -532,7 +532,7 @@ public class Setting_Frag extends Fragment {
                         try {
                             mControlInterface.directSend(CmdID, CmdSize, CmdData);
                             msgs = String.format("Api Log OFF set Success!");
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                         } catch (RemoteException e) {
                             e.printStackTrace();
                         }
@@ -542,7 +542,7 @@ public class Setting_Frag extends Fragment {
                         try {
                             mControlInterface.directSend(CmdID, CmdSize, CmdData);
                             msgs = String.format("Gyrodometry Log ON set Success!");
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                         } catch (RemoteException e) {
                             e.printStackTrace();
                         }
@@ -552,13 +552,13 @@ public class Setting_Frag extends Fragment {
                         try {
                             mControlInterface.directSend(CmdID, CmdSize, CmdData);
                             msgs = String.format("Gyrodometry Log OFF set Success!");
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                         } catch (RemoteException e) {
                             e.printStackTrace();
                         }
                     }else{
                         msgs = String.format("There is no such choice!");
-                        activity.runOnUiThread(updateThread);
+                        getActivity().runOnUiThread(updateThread);
                     }
                 }
             }).start();

@@ -66,9 +66,9 @@ public class Moderate_Frag extends Fragment {
                     } catch (RemoteException e) {
                         e.printStackTrace();
                     }
-                    mSensorData = activity.getSensorData();
+                    mSensorData = ((ControlActivity) getActivity()).getSensorData();
                     msgs = String.format("Create Dummy Coordinate(%3.1f, %3.1f, %3.1f)", mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]));
-                    activity.runOnUiThread(updateThread);
+                    getActivity().runOnUiThread(updateThread);
                 } else{
                     try {
                         mControlInterface.createDummyCoordinate(false);
@@ -76,7 +76,7 @@ public class Moderate_Frag extends Fragment {
                         e.printStackTrace();
                     }
                     msgs = String.format("Default Dummy Coordinate(%d, %d, %d)",0, 0, 0);
-                    activity.runOnUiThread(updateThread);
+                    getActivity().runOnUiThread(updateThread);
                 }
             }
         });
@@ -96,8 +96,8 @@ public class Moderate_Frag extends Fragment {
         @Override
         public void run() {
             mHandlerSensor.postDelayed(this, 100);  // Update rate 20 msec
-            mSensorData = activity.getSensorData();
-            mSensorStatus = activity.getSensorStatus();
+            mSensorData = ((ControlActivity) getActivity()).getSensorData();
+            mSensorStatus = ((ControlActivity) getActivity()).getSensorStatus();
 
             SensorInfo = String.format(" Time: %.2f(sec), OCP: %d, OTP: %d, Drop: %d, Sonar: %d, Neck: %d, Mobile: %d, EVB: %d, PWM(Y/P): %d, %d, (L/R): %d, %d\n" +
                             " Task.x/y/theta: %.3f(m), %.3f(m), %.1f(deg), IR_45/70: R: %.3f(%.2f), %.3f(%.2f); L: %.3f(%.2f), %.3f(%.2f); B: %.3f(%.2f)",
@@ -205,11 +205,11 @@ public class Moderate_Frag extends Fragment {
                 public void run() {
                     try {
                         msgs = String.format("CtrlNeckJoint(Yaw, YawTime, Pitch, PitchTime) = (%3.1f, %3.1f, %3.1f, %3.1f)", Math.toDegrees(iYawAngle), iYawTime, Math.toDegrees(iPitchAngle), iPitchTime);
-                        activity.runOnUiThread(updateThread);
+                        getActivity().runOnUiThread(updateThread);
                         mControlInterface.ctrlNeckJoint(iYawAngle, iYawTime, iPitchAngle, iPitchTime);
                     } catch (RemoteException e) {
                         msgs = "NeckOnClick " + "RemoteException : " + e.toString();
-                        activity.runOnUiThread(updateThread);
+                        getActivity().runOnUiThread(updateThread);
                         e.printStackTrace();
                     }
                 }
@@ -235,7 +235,7 @@ public class Moderate_Frag extends Fragment {
                         int index=0;
                         while ( index<iRelCycles && relMoveTo_flag) {
                             msgs = String.format("(%d/%d) relMoveTo(%3.1f, %3.1f, %3.1f, %3.1f)",  index+1, iRelCycles, iRelX, iRelY, Math.toDegrees(iRelTheta), iRelTime);
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                             mControlInterface.relMoveTo(iRelX, iRelY, iRelTheta, iRelTime, AvoidMode);
                             Log.i(TAG, msgs);
                             if ( iRelCycles>1 ) {
@@ -245,7 +245,7 @@ public class Moderate_Frag extends Fragment {
                         }
                     } catch (RemoteException e) {
                         msgs = "RelMoveToOnClick " + "RemoteException! Please rebind the motion service";
-                        activity.runOnUiThread(updateThread);
+                        getActivity().runOnUiThread(updateThread);
                         e.printStackTrace();
                     } catch (InterruptedException e) {
                         e.printStackTrace();
@@ -301,7 +301,7 @@ public class Moderate_Frag extends Fragment {
                     float absTime = Float.parseFloat(mEdt_absTime.getText().toString());
 
                     msgs = String.format("absMoveTo(%3.1f, %3.1f, %3.1f, %3.1f, %d)",absX, absY, absTheta, absTime, absAvoidMode);
-                    activity.runOnUiThread(updateThread);
+                    getActivity().runOnUiThread(updateThread);
                     try {
                         mControlInterface.absMoveTo(absX, absY, absTheta, absTime, absAvoidMode);
                     } catch (RemoteException e) {
@@ -339,13 +339,13 @@ public class Moderate_Frag extends Fragment {
                     while(index < iGoCycle){
                         try {
                             msgs = String.format("(%d/%d)PathFinding from (%3.1f, %3.1f, %3.1f) to (%3.1f, %3.1f, %3.1f) in (m, m, deg)", index +1, iGoCycle, ixA, iyA, Math.toDegrees(ithetaA), ixB, iyB, Math.toDegrees(ithetaB));
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                             // mControlInterface.goFromAToB(ixA, iyA, ithetaA, ixB, iyB, ithetaB);
                             Thread.sleep(100);
                             mControlInterface.goFromAToBSubmap(iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB, execute);
                         } catch (RemoteException e) {
                             msgs = "PathFindingOnClick" + "RemoteException! Please rebind the motion service";
-                            activity.runOnUiThread(updateThread);
+                            getActivity().runOnUiThread(updateThread);
                             e.printStackTrace();
                         } catch (InterruptedException e) {
                             e.printStackTrace();

@@ -170,13 +170,17 @@ public class Advance_Frag extends Fragment {
     };
 
     private void GoBackDockingCycleProcess() {
+        final int radius_min = Integer.parseInt(mEdtDocking_radiusMin.getText().toString()); //centermeter
+        final int radius_max = Integer.parseInt(mEdtDocking_radiusMax.getText().toString());
+        final int radius_step = Integer.parseInt(mEdtDocking_radiusStep.getText().toString());
+        final int angle_min = Integer.parseInt(mEdtDocking_angleMin.getText().toString());  //degree
+        final int angle_max = Integer.parseInt(mEdtDocking_angleMax.getText().toString());
+        final int angle_step = Integer.parseInt(mEdtDocking_angleStep.getText().toString());
+        final int test_round = Integer.parseInt(mEdtDocking_cycles.getText().toString());
         new Thread(new Runnable() {
             @Override
             public void run() {
-                int angle_min = 5; int angle_max = 10; int angle_step = 5; //degree
-                int radius_min = 80; int radius_max = 200; int radius_step = 10; //centermeter
                 int test_cycles = ((angle_max - angle_min) / angle_step + 1) * ((radius_max - radius_min) / radius_step + 1);
-                int test_round = 3;
                 boolean isClosedDockingStation;
                 goBackDockingCount = 0;
                 contactPinFailed_count = 0; overContactPin_count = 0; moveForwardSearchAgain_count = 0;
@@ -347,7 +351,7 @@ public class Advance_Frag extends Fragment {
     private CheckBox mCBGoToB;
     private TextView mTxtStatusUpdate, mTxtSensorInfo;
     private Button mBtnSpecificAction, mBtnCanStop, mBtnTempo;
-    private EditText mEdtSpecificAction, mEdtDocking_ixB, mEdtDocking_iyB, mEdtDocking_ithetaB, mEdtTempo, mEdtChargingStatus;
+    private EditText mEdtSpecificAction, mEdtDocking_ixB, mEdtDocking_iyB, mEdtDocking_ithetaB, mEdtTempo, mEdtChargingStatus, mEdtDocking_radiusMin, mEdtDocking_radiusMax, mEdtDocking_radiusStep, mEdtDocking_angleMin, mEdtDocking_angleMax, mEdtDocking_angleStep, mEdtDocking_cycles;
     public ImageButton mBtnGoBackDockingStation, mBtnGoBackDockingStationCycle, mBtnGoAwayDockingStation, mBtnStopDocking, mBtnInitFollowUser;
     private ProgressBar mProgressBar_DockIR_R_R, mProgressBar_DockIR_R_C, mProgressBar_DockIR_R_L, mProgressBar_DockIR_C_R, mProgressBar_DockIR_C_C, mProgressBar_DockIR_C_L, mProgressBar_DockIR_L_R, mProgressBar_DockIR_L_C, mProgressBar_DockIR_L_L;
     private void findViews() {
@@ -373,6 +377,13 @@ public class Advance_Frag extends Fragment {
         mBtnGoAwayDockingStation = (ImageButton) mAdvanceView.findViewById(R.id.btnGoAwayDockingStation);
         mBtnStopDocking = (ImageButton) mAdvanceView.findViewById(R.id.btnStopDocking);
 
+        mEdtDocking_radiusMin = (EditText) mAdvanceView.findViewById(R.id.edtDocking_radiusMin);
+        mEdtDocking_radiusMax = (EditText) mAdvanceView.findViewById(R.id.edtDocking_radiusMax);
+        mEdtDocking_radiusStep = (EditText) mAdvanceView.findViewById(R.id.edtDocking_radiusStep);
+        mEdtDocking_angleMin = (EditText) mAdvanceView.findViewById(R.id.edtDocking_angleMin);
+        mEdtDocking_angleMax = (EditText) mAdvanceView.findViewById(R.id.edtDocking_angleMax);
+        mEdtDocking_angleStep = (EditText) mAdvanceView.findViewById(R.id.edtDocking_angleStep);
+        mEdtDocking_cycles = (EditText) mAdvanceView.findViewById(R.id.edtDocking_Cycles);
 
         // FollowUser
         mBtnInitFollowUser = (ImageButton) mAdvanceView.findViewById(R.id.btnInitFollowUser);

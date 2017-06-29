@@ -177,16 +177,24 @@ public class Advance_Frag extends Fragment {
         final int angle_max = Integer.parseInt(mEdtDocking_angleMax.getText().toString());
         final int angle_step = Integer.parseInt(mEdtDocking_angleStep.getText().toString());
         final int test_round = Integer.parseInt(mEdtDocking_cycles.getText().toString());
+
         new Thread(new Runnable() {
             @Override
             public void run() {
+                boolean inputCorrect = false;
+                if (radius_max >= radius_min && angle_max >= angle_min && test_round > 0 && radius_step > 0 && angle_step > 0 && (angle_max - angle_min) % angle_step == 0 && (radius_max - radius_min) % radius_step == 0)
+                    inputCorrect = true;
+                else{
+                    msgs = String.format("Docking stress test input command error");
+                    activity.runOnUiThread(updateThread);
+                }
                 int test_cycles = ((angle_max - angle_min) / angle_step + 1) * ((radius_max - radius_min) / radius_step + 1);
                 boolean isClosedDockingStation;
                 goBackDockingCount = 0;
                 contactPinFailed_count = 0; overContactPin_count = 0; moveForwardSearchAgain_count = 0;
                 previousResult = 0;
                 try {
-                    while (goBackDockingCount < (test_cycles*test_round) && moveForwardSearchAgain_count <= 0) {
+                    while (goBackDockingCount < (test_cycles*test_round) && moveForwardSearchAgain_count <= 0 && inputCorrect == true) {
                         mControlInterface.ctrlNeckJoint(0, 2, 0, 2);
                         mControlInterface.relMoveTo(0.3f, 0, 0, 4, e_AvoidMode.ByPass);
                         Thread.sleep(1000);

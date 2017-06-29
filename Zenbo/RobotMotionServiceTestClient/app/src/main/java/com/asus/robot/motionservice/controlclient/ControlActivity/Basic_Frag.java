@@ -26,7 +26,7 @@ public class Basic_Frag extends Fragment {
     private static String msgs = "";
     private View mBasicView;
     private MotionControl mControlInterface;
-    ControlActivity activity = new ControlActivity();
+
 
     public Basic_Frag() {
         // Required empty public constructor

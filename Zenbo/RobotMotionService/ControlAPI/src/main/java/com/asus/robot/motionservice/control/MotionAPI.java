@@ -527,7 +527,7 @@ public class MotionAPI {
         int result = e_rtn.Initial;
         short Volume = 1, Index = 0;
         // RobotAvoidanceManager, enable vision-based obstacle detection
-        if (AvoidMode > e_AvoidMode.ByPass && (relX != 0) && (relY != 0)) cvRequest = true;
+        if (AvoidMode > e_AvoidMode.ByPass && ((relX != 0) || (relY != 0))) cvRequest = true;
         // clear over current, temperature, and load flag
         clearProtection(false, true);
         // block the command which is overflow or the command value is in mcu tolerance

@@ -30,8 +30,8 @@ void* new2d(int height, int width, int data_type)
 *  angle: input angle (rad)
 */
 float normalAngle(float angle){
-	if (angle >= 2 * M_PI) angle -= 2 * M_PI;
-	if (angle < 0) angle += 2 * M_PI;
+	if (angle > M_PI) angle = angle - 2 * M_PI;
+	if (angle < (-1) * M_PI) angle = 2 * M_PI + angle;
 
 	return angle;
 }

@@ -182,14 +182,46 @@ public class Advance_Frag extends Fragment {
         new Thread(new Runnable() {
             @Override
             public void run() {
+                int test_cycles = 0;
                 boolean inputCorrect = false;
-                if (radius_max >= radius_min && angle_max >= angle_min && test_round > 0 && radius_step > 0 && angle_step > 0 && (angle_max - angle_min) % angle_step == 0 && (radius_max - radius_min) % radius_step == 0)
-                    inputCorrect = true;
-                else{
-                    msgs = String.format("Docking stress test input command error");
-                    activity.runOnUiThread(updateThread);
+                float pos_radius = 0, pos_theta = 0;
+                if(angle_step != 0 && radius_step != 0) {
+                    if (radius_max >= radius_min && angle_max >= angle_min && test_round > 0 && radius_step >= 0 && angle_step >= 0 && (angle_max - angle_min) % angle_step == 0 && (radius_max - radius_min) % radius_step == 0) {
+                        inputCorrect = true;
+                        test_cycles = ((angle_max - angle_min) / angle_step + 1) * ((radius_max - radius_min) / radius_step + 1);
+                    }
+                    else {
+                        msgs = String.format("Docking stress test input command error");
+                        getActivity().runOnUiThread(updateThread);
+                    }
+                } else if(angle_step == 0 && radius_step != 0) {
+                    if (radius_max >= radius_min && angle_max == angle_min && test_round > 0 && radius_step >= 0 && angle_step >= 0 && (radius_max - radius_min) % radius_step == 0) {
+                        inputCorrect = true;
+                        test_cycles = (radius_max - radius_min) / radius_step + 1;
+                    }
+                    else {
+                        msgs = String.format("Docking stress test input command error");
+                        getActivity().runOnUiThread(updateThread);
+                    }
+                } else if(angle_step != 0 && radius_step == 0) {
+                    if (radius_max == radius_min && angle_max >= angle_min && test_round > 0 && radius_step >= 0 && angle_step >= 0 && (angle_max - angle_min) % angle_step == 0) {
+                        inputCorrect = true;
+                        test_cycles = (angle_max - angle_min) / angle_step + 1;
+                    }
+                    else {
+                        msgs = String.format("Docking stress test input command error");
+                        getActivity().runOnUiThread(updateThread);
+                    }
+                } else if(angle_step == 0 && radius_step == 0) {
+                    if (radius_max == radius_min && angle_max == angle_min && test_round > 0 && radius_step >= 0 && angle_step >= 0) {
+                        inputCorrect = true;
+                        test_cycles = 1;
+                    }
+                    else {
+                        msgs = String.format("Docking stress test input command error");
+                        getActivity().runOnUiThread(updateThread);
+                    }
                 }
-                int test_cycles = ((angle_max - angle_min) / angle_step + 1) * ((radius_max - radius_min) / radius_step + 1);
                 boolean isClosedDockingStation;
                 goBackDockingCount = 0;
                 contactPinFailed_count = 0; overContactPin_count = 0; moveForwardSearchAgain_count = 0;
@@ -199,8 +231,20 @@ public class Advance_Frag extends Fragment {
                         mControlInterface.ctrlNeckJoint(0, 2, 0, 2);
                         mControlInterface.relMoveTo(0.3f, 0, 0, 4, e_AvoidMode.ByPass);
                         Thread.sleep(1000);
-                        float pos_radius = (goBackDockingCount % test_cycles) / ((angle_max - angle_min) / angle_step + 1) * (radius_step/100.0f) + (radius_min/100.0f);
-                        float pos_theta = ((goBackDockingCount % test_cycles) % ((angle_max - angle_min) / angle_step + 1)) * angle_step + angle_min;
+                        if(angle_step != 0 && radius_step != 0) {
+                            pos_radius = (goBackDockingCount % test_cycles) / ((angle_max - angle_min) / angle_step + 1) * (radius_step/100.0f) + (radius_min/100.0f);
+                            pos_theta = ((goBackDockingCount % test_cycles) % ((angle_max - angle_min) / angle_step + 1)) * angle_step + angle_min;
+                        } else if(angle_step == 0 && radius_step != 0) {
+                            pos_radius = (goBackDockingCount % test_cycles) * (radius_step/100.0f) + (radius_min/100.0f);
+                            pos_theta = angle_min;
+                        } else if(angle_step != 0 && radius_step == 0) {
+                            pos_radius = radius_min/100.0f;
+                            pos_theta = ((goBackDockingCount % test_cycles) % ((angle_max - angle_min) / angle_step + 1)) * angle_step + angle_min;
+                        } else if(angle_step == 0 && radius_step == 0) {
+                            pos_radius = radius_min/100.0f;
+                            pos_theta = angle_min;
+                        }
+
                         float dist_x = pos_radius * (float) Math.cos(pos_theta * Math.PI / 180.0f);
                         float dist_y = pos_radius * (float) Math.sin(pos_theta * Math.PI / 180.0f);
                         Log.i(TAG, String.format("Cycle = %d, dist_x = %.3f, dist_y = %.3f, moveForwardSearchAgain = %d, contactPinFailed = %d, overContactPin = %d", goBackDockingCount, dist_x, dist_y, moveForwardSearchAgain_count, contactPinFailed_count, overContactPin_count));

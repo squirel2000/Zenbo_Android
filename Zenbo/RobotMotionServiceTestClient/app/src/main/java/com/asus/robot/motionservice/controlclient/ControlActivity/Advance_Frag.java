@@ -33,7 +33,7 @@ public class Advance_Frag extends Fragment {
     private static String msgs = "";
     private View mAdvanceView;
     private MotionControl mControlInterface;
-    ControlActivity activity = new ControlActivity();
+
     private static float [] mSensorData;
     private static int[] mSensorStatus;
 
@@ -64,9 +64,10 @@ public class Advance_Frag extends Fragment {
         @Override
         public void run() {
             mHandlerSensor.postDelayed(this, 100);  // Update rate 20 msec
-
-            mSensorData = ((ControlActivity) getActivity()).getSensorData();
-            mSensorStatus = ((ControlActivity) getActivity()).getSensorStatus();
+            if(getActivity() != null){
+                mSensorData = ((ControlActivity) getActivity()).getSensorData();
+                mSensorStatus = ((ControlActivity) getActivity()).getSensorStatus();
+            }
 
 //            if ( countSensorInfo >= 10) {
                 countSensorInfo = 0;

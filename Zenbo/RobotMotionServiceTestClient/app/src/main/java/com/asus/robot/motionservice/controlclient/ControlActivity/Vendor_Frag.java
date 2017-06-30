@@ -38,7 +38,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
     private static String msgs = "", msgs_QTRNeck = "", msgs_QTRBase = "";
     private View mVendorView;
     private MotionControl mControlInterface;
-    ControlActivity activity = new ControlActivity();
+
 
     private static boolean sensorUpdateFlag = false;
     private static float [] mSensorData;

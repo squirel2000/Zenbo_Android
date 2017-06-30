@@ -31,7 +31,7 @@ public class Sensor_Frag extends Fragment {
     private View mSensorView;
     private static String msgs = "";
     private MotionControl mControlInterface;
-    ControlActivity activity = new ControlActivity();
+//    ControlActivity activity = new ControlActivity();
     private static String SocketUpdate;
     private static String SensorInfo;
 
@@ -184,10 +184,11 @@ public class Sensor_Frag extends Fragment {
         @Override
         public void run() {
             mHandlerSensor.postDelayed(this, 100);  // Update rate 100 msec
-            mSensorData = ((ControlActivity) getActivity()).getSensorData();
-            mSensorStatus = ((ControlActivity) getActivity()).getSensorStatus();
-            mFirmwareInfo = ((ControlActivity) getActivity()).getFirmwareStatus();
-
+            if(getActivity() != null){
+                mSensorData = ((ControlActivity) getActivity()).getSensorData();
+                mSensorStatus = ((ControlActivity) getActivity()).getSensorStatus();
+                mFirmwareInfo = ((ControlActivity) getActivity()).getFirmwareStatus();
+            }
             SensorInfo = String.format(" TimeStamp: %.3f(sec)\n" +
                             " OCP: %d, OTP: %d, Drop: %d/%d, Sonar: %d, Neck: %d, Mobile: %d, Docking: %d, Buffer: %d, EVB: %d\n" +
                             " LeftWheel: %3.1f(deg), RightWheel: %3.1f(deg), NeckYaw: %3.1f(deg), NeckPitch: %3.1f(deg)\n" +
@@ -213,7 +214,7 @@ public class Sensor_Frag extends Fragment {
                     mFirmwareInfo[e_MCUIndex.PID4], mFirmwareInfo[e_MCUIndex.PID5], mFirmwareInfo[e_MCUIndex.PID6], mFirmwareInfo[e_MCUIndex.PID7], mFirmwareInfo[e_MCUIndex.DropIRInfo],
                     mFirmwareInfo[e_MCUIndex.CalibrationType], mFirmwareInfo[e_MCUIndex.CalibrationNumber], mFirmwareInfo[e_MCUIndex.CalibrationStatus], mFirmwareInfo[e_MCUIndex.CalibrationData]);
 
-            mTxtStatusUpdate.setText(activity.getMessage());
+            mTxtStatusUpdate.setText(((ControlActivity) getActivity()).getMessage());
             mTxtSocketUpdate.setText(SocketUpdate);
             mTxtSensorInfo.setText(SensorInfo);
             displaySonarBar(mSensorData);

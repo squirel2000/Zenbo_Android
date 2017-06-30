@@ -45,7 +45,7 @@ public class Setting_Frag extends Fragment {
     private static String msgs = "";
     private View mSettingView;
     private MotionControl mControlInterface;
-    ControlActivity activity = new ControlActivity();
+
     BumpDetection mBumpDetection = new BumpDetection();
 
     public Setting_Frag() {

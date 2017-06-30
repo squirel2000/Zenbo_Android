@@ -170,11 +170,13 @@ public class SafetyManager {
                 return e_rtn.OC_Neck_Yaw - (CurrentStatus - 1);          // The lower four bits (0x0F) are indicated as over current
         } else if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Error) > 0)        // 0x02
             return (e_rtn.OL_Neck_Yaw - (0x0C - 1));  // In case, the controller error in MCU is too large and saturated over 1 sec (Short-term solution 2017/03/21 by TingYing)
-        else if ((mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.YawFWError) > 0)
+        else if ((mSensorInfo.SensorStatus[e_Status.NeckStatus] & (e_Neck.YawFWError | e_Neck.YawHWError)) > 0) {
+            Log.i(TAG, String.format("checkProtection: Neck Yaw Status = %d", mSensorInfo.SensorStatus[e_Status.NeckStatus]));      // In case, the controller error in MCU is too large at neck and saturated over 1 sec (Short-term solution 2017/06/28 by Golem/TingYing)
             return e_rtn.OL_Neck_Yaw;
-        else if ((mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.PitchFWError) > 0)
+        } else if ((mSensorInfo.SensorStatus[e_Status.NeckStatus] & (e_Neck.PitchFWError | e_Neck.PitchHWError)) > 0) {
+            Log.i(TAG, String.format("checkProtection: Neck Pitch Status = %d", mSensorInfo.SensorStatus[e_Status.NeckStatus]));    // In case, some issues, such as I2C issue.     2017/06/28 by Golem/TingYing
             return e_rtn.OL_Neck_Pitch;
-        else // (TempStatus <= 0 && CurrentStatus <= 0 && No error bit)
+        } else // (TempStatus <= 0 && CurrentStatus <= 0 && No error bit)
             return e_rtn.Pass;
     }
 

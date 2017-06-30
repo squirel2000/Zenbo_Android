@@ -4,6 +4,8 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -21,6 +23,7 @@ import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.WindowManager;
+import android.widget.TextView;
 
 
 import com.asus.android.robot.RobotControlCallback;
@@ -28,11 +31,9 @@ import com.asus.android.robot.RobotControlManager;
 import com.asus.robot.motionservice.aidl.ICallBack;
 import com.asus.robot.motionservice.aidl.MotionControl;
 import com.asus.robot.motionservice.controlclient.R;
-import com.asus.robot.motionservice.controlclient.constant.e_CmdID;
 import com.asus.robot.motionservice.controlclient.constant.e_Sensor;
 import com.asus.robot.motionservice.controlclient.constant.e_SensorManager;
 import com.asus.robot.motionservice.controlclient.constant.e_Socket;
-import com.asus.robot.motionservice.controlclient.constant.e_rtn;
 import com.asus.robot.motionservice.controlclient.constant.e_MCUIndex;
 
 import java.io.IOException;
@@ -62,9 +63,12 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
         public void onServiceConnected(ComponentName name, IBinder service) {
             mControlInterface = MotionControl.Stub.asInterface(service);
             Log.i(TAG, "Service Connected");
+            String appVersionName = getAppVersionName();
+            String serviceVersionName = getServiceVersionName();
+            mTxtVersion.setText(String.format("RobotMotionService version: %s, Control Client version: %s", serviceVersionName, appVersionName));
 //            mTxtSensorInfo.setText("Attached.");
 
-            try {             
+            try {
                 mControlInterface.registerCallback(mCallback);
 //                sensorManagerRegister();
 //                mTxtSensorInfo.setText("Attached registerCallback.");
@@ -103,6 +107,9 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
         mRobotControlManager.registerFeedbackPacketCallback(robotControlCallback);
         initSensorManager();
         sensorManagerRegister();
+//        String appVersionName = getAppVersionName();
+//        String serviceVersionName = getServiceVersionName();
+//        mTxtVersion.setText(String.format("RobotMotionService version: %s, Control Client version: %s", serviceVersionName, appVersionName));
 
         server = new Server(this);
         msgs = server.getIpAddress();
@@ -230,6 +237,7 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
     private Toolbar toolbar;
     private TabLayout tabLayout;
     private ViewPager mViewPager;
+    private TextView mTxtVersion;
     private void findView() {
         toolbar = (Toolbar) findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
@@ -265,6 +273,7 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
 
             }
         });
+        mTxtVersion = (TextView) this.findViewById(R.id.txtVersion);
 
     }
 
@@ -298,233 +307,35 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
         }
     }
 
-
-    // MCU manager: Basic sensor data
-    private short[] index = {5, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18};
-    private short[] dataLength = {4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
-
-    // Request feedback sensor RAW data type
     private static final int receivedSensorDataSize = 50;
-    private static int[] SensorStatus = new int[receivedSensorDataSize];
-    private static float[] FirmwareInfo = new float[receivedSensorDataSize];
+
     private static float[] SensorData = new float[receivedSensorDataSize];
-    private final static int FirmwareNo = 0x11, DropIRtype = 0x12, ControllerLimit = 0x13, ControllerOffset = 0x14, ControllerPID = 0x15;
-    private final static int gSensor = 0x05, Gyroscope = 0x06, DropIRRate = 0x0D, MotorCurrent = 0x0E, ReferenceSpeed_Neck = 0x30, ReferenceSpeed_Base = 0x31, PWM = 0x32;
-    private final static int CalibrationValue = 0x18;
+
+    private static int[] SensorStatus = new int[receivedSensorDataSize];
+
+    private static int[] FirmwareInfo = new int[receivedSensorDataSize];
 
     public float[] getSensorData() {
         return SensorData;
     }
 
-    public int[] getSensorStatus() { return SensorStatus; }
+    public int[] getSensorStatus() {
+        return SensorStatus;
+    }
 
-    public float[] getFirmwareStatus() { return FirmwareInfo; }
+    public int[] getFirmwareStatus() {
+        return FirmwareInfo;
+    }
 
+    StatusParser mStatusParser = new StatusParser();
 
     private RobotControlCallback.Stub robotControlCallback = new RobotControlCallback.Stub() {
 
         @Override
         public void onFeedbackPacket(byte [] buffer) {  // buffer is the original packet including "aa55"
-            SensorStatus = sensorParser(buffer);
-            getFirmwareInfo(buffer);
+            mStatusParser.onStatusChanged(buffer);
         }
     };
-
-    private int[] sensorParser(byte[] mBuffer) {
-
-        byte[] arr;
-        int[] mSensorStatus = new int[receivedSensorDataSize];
-        for (int i = 0; i < dataLength.length; i++) {
-            if (dataLength[i] == 1) {
-                arr = new byte[]{0, 0, 0, mBuffer[index[i]]};
-            } else if (dataLength[i] == 2) {
-                arr = new byte[]{0, 0, mBuffer[index[i] + 1], mBuffer[index[i]]};
-            } else if (dataLength[i] == 4) {
-                arr = new byte[]{mBuffer[index[i] + 3], mBuffer[index[i] + 2], mBuffer[index[i] + 1], mBuffer[index[i]]};
-            } else {
-                break;
-            }
-            ByteBuffer wrapped = ByteBuffer.wrap(arr);
-            mSensorStatus[i] = wrapped.getInt();
-        }
-        return mSensorStatus;
-    }
-
-
-    public void getFirmwareInfo(byte[] mBuffer) {
-        int index = 3, size = 0, count = 0; // aa | 55 | total size |
-        byte arr[];
-        short temp_low = 0, temp_high = 0;
-        while ((index < mBuffer.length - 1)) {
-            switch (mBuffer[index]) {
-                case FirmwareNo:
-                    size = 4;
-                    count = 0;
-                    arr = new byte[]{mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
-                    for (int i = 0; i < arr.length; i++) {
-                        FirmwareInfo[count + i] = arr[i];
-                    }
-                    index = index + size + 2;
-                    break;
-
-                case ControllerLimit:
-                    size = 6;
-                    count = 4;
-                    arr = new byte[]{mBuffer[index + size - 4], mBuffer[index + size - 3], mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
-                    for (int i = 0; i < arr.length; i++) {
-                        FirmwareInfo[count + i] = arr[i];
-                    }
-                    index = index + size + 2;
-                    break;
-
-                case ControllerOffset:
-                    size = 4;
-                    count = 10;
-                    arr = new byte[]{mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
-                    for (int i = 0; i < arr.length; i++) {
-                        FirmwareInfo[count + i] = arr[i];
-                    }
-                    index = index + size + 2;
-                    break;
-
-                case ControllerPID:
-                    size = 8;
-                    count = 14;
-                    arr = new byte[]{mBuffer[index + size - 6], mBuffer[index + size - 5], mBuffer[index + size - 4], mBuffer[index + size - 3], mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
-                    for (int i = 0; i < arr.length; i++) {
-                        FirmwareInfo[count + i] = arr[i];
-                    }
-                    index = index + size + 2;
-                    break;
-                case gSensor:
-                    size = 6;
-                    count = 22;
-                    arr = new byte[]{mBuffer[index + size - 4], mBuffer[index + size - 3], mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
-                    for(int i = 0; i < arr.length/2; i++){
-                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
-                        else temp_low = arr[2*i];
-                        temp_high = arr[2*i+1];
-                        FirmwareInfo[count + i] = (temp_low + temp_high*256);
-                    }
-                    index = index + size + 2;
-                    break;
-                case Gyroscope:
-                    size = 6;
-                    count = 25;
-                    arr = new byte[]{mBuffer[index + size - 4], mBuffer[index + size - 3], mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
-                    for(int i = 0; i < arr.length/2; i++){
-                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
-                        else temp_low = arr[2*i];
-                        temp_high = arr[2*i+1];
-                        FirmwareInfo[count + i] = (temp_low + temp_high*256);
-                    }
-                    index = index + size + 2;
-                    break;
-                case MotorCurrent:
-                    size = 8;
-                    count = 28;
-                    arr = new byte[]{mBuffer[index + size - 6], mBuffer[index + size - 5], mBuffer[index + size - 4], mBuffer[index + size - 3], mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
-                    for(int i = 0; i < arr.length/2; i++){
-                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
-                        else temp_low = arr[2*i];
-                        temp_high = arr[2*i+1];
-                        FirmwareInfo[count + i] = (temp_low + temp_high*256);
-                    }
-                    index = index + size + 2;
-                    break;
-                case DropIRRate:
-                    size = 10;
-                    count = 32;
-                    arr = new byte[]{mBuffer[index + size - 8], mBuffer[index + size - 7], mBuffer[index + size - 6], mBuffer[index + size - 5], mBuffer[index + size - 4], mBuffer[index + size - 3], mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
-                    for(int i = 0; i < arr.length/2; i++){
-                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
-                        else temp_low = arr[2*i];
-                        if(arr[2*i + 1]<0) temp_high = (short) (arr[2*i + 1] + 256);
-                        else temp_high = arr[2*i+1];
-
-                        FirmwareInfo[count + i] = (temp_low + temp_high*256)*0.01f;
-                    }
-                    index = index + size + 2;
-                    break;
-                case ReferenceSpeed_Neck:
-                    size = 4;
-                    count = 37;
-                    arr = new byte[]{mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
-                    for(int i = 0; i < arr.length/2; i++){
-                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
-                        temp_high = arr[2*i+1];
-                        FirmwareInfo[count + i] = (temp_low + temp_high*256)*0.1f;
-                    }
-                    index = index + size + 2;
-                    break;
-                case ReferenceSpeed_Base:
-                    size = 4;
-                    count = 39;
-                    arr = new byte[]{mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
-                    for(int i = 0; i < arr.length/2; i++){
-                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
-                        else temp_low = arr[2*i];
-                        temp_high = arr[2*i+1];
-                        FirmwareInfo[count + i] = (temp_low + temp_high*256)*0.001f;
-                    }
-                    index = index + size + 2;
-                    break;
-                case PWM:
-                    size = 8;
-                    count = 41;
-                    arr = new byte[]{mBuffer[index + size - 6], mBuffer[index + size - 5], mBuffer[index + size - 4], mBuffer[index + size - 3], mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
-                    for(int i = 0; i < arr.length/2; i++){
-                        if(arr[2*i]<0) temp_low = (short) (arr[2*i] + 256);
-                        else temp_low = arr[2*i];
-                        temp_high = arr[2*i+1];
-                        FirmwareInfo[count + i] = (temp_low + temp_high*256);
-                    }
-                    index = index + size + 2;
-                    break;
-                case DropIRtype:
-                    Log.i(TAG, String.format("DropIRtype"));
-                    size = 1;
-                    count = 45;
-                    arr = new byte[]{mBuffer[index + size + 1]};
-                    for (int i = 0; i < arr.length; i++) {
-                        FirmwareInfo[count + i] = arr[i]|1<<5; // 1<<5: receive checking flag
-                    }
-                    index = index + size + 2;
-                    break;
-                case CalibrationValue:
-                    size = 5;
-//                    count = e_MCUIndex.CalibrationType;
-                    arr = new byte[]{mBuffer[index + size - 3], mBuffer[index + size - 2], mBuffer[index + size - 1], mBuffer[index + size], mBuffer[index + size + 1]};
-                    FirmwareInfo[e_MCUIndex.CalibrationType] = arr[0];
-                    FirmwareInfo[e_MCUIndex.CalibrationNumber] = arr[1];
-                    FirmwareInfo[e_MCUIndex.CalibrationStatus] = arr[2];
-                    if(arr[3]<0) {
-                        if (arr[4] < 0)
-                            FirmwareInfo[e_MCUIndex.CalibrationData] = (arr[3] + 256) + (arr[4] + 256) * 256;
-                        else
-                            FirmwareInfo[e_MCUIndex.CalibrationData] = (arr[3] + 256) + arr[4] * 256;
-                    }
-                    else {
-                        if (arr[4] < 0)
-                            FirmwareInfo[e_MCUIndex.CalibrationData] = (arr[3] + 256) + (arr[4] + 256) * 256;
-                        else
-                            FirmwareInfo[e_MCUIndex.CalibrationData] = arr[3] + arr[4] * 256;
-                    }
-                    index = index + size + 2;
-                    break;
-                default:
-                    size = (mBuffer[index + 1] & 0x000000FF);
-//                    size = mBuffer[index+1];
-                    index = index + size + 2;
-                    if (index < 0)
-//                        Log.i(TAG,String.format("mBuffer.size: %x",size));
-                        index = mBuffer.length;
-                    break;
-            }
-        }
-
-    }
-
 
     BumpDetection mBumpDetection = new BumpDetection();
     @Override
@@ -534,7 +345,6 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
         if (event.sensor.getType() == e_SensorManager.TYPE_CAPACITY) {
 //            Log.d(TAG, String.format("Cap touch: %d", (int)event.values[0]));
         } else if (event.sensor.getType() == e_SensorManager.TYPE_DROP_LASER) {
-            SensorData[e_Sensor.TimeStamp] = (float) event.timestamp*0.001f;      // The type of event.timestamp is long
             mBumpDetection.catlogSensorInformation(SensorStatus, SensorData);
             SensorData[e_Sensor.DropIR_Dist_B60] = event.values[0];    // Distance of the drop IR
             SensorData[e_Sensor.DropIR_Dist_R70] = event.values[1];
@@ -644,4 +454,203 @@ public class ControlActivity extends AppCompatActivity  implements SensorEventLi
 
     }
 
+    /**
+     * Created by Justin_Liang on 2017/6/12.
+     * This class is to parse mcu status like mobile status, neck status, dropIR flag ... etc
+     */
+    private class StatusParser {
+        StatusParser() {
+        }
+
+        /**
+         * size of each status ID
+         */
+        private final static int BASIC_SENSOR_SIZE = 14;
+
+        private final static int FIRMWARE_VERSION_SIZE = 4;
+
+        private final static int DROPIR_TYPE_SIZE = 1;
+
+        private final static int CONTROLLER_LIMIT_SIZE = 6;
+
+        private final static int CONTROLLER_OFFSET_SIZE = 4;
+
+        private final static int CONTROLLER_PID_SIZE = 8;
+
+        private final static int CALIBRATION_VALUE_SIZE = 5;
+
+        /**
+         * the ID of status from MCU
+         */
+        private final static int BASIC_SENSOR = 0x01;
+
+        private final static int FIRMWARE_VERSION = 0x11;
+
+        private final static int DROPIR_TYPE = 0x12;
+
+        private final static int CONTROLLER_LIMIT = 0x13;
+
+        private final static int CONTROLLER_OFFSET = 0x14;
+
+        private final static int CONTROLLER_PID = 0x15;
+
+        private final static int CALIBRATION_VALUE = 0x18;
+
+        public void onStatusChanged(byte[] mBuffer) {
+            int index = 3; // ID start index
+            int segPacketSize, iRawData;
+            while (index < mBuffer.length - 1) {
+                switch (mBuffer[index]) {
+                    case BASIC_SENSOR:
+                        iRawData = index + 2;
+                        segPacketSize = 4;
+                        // make sure the data length is aligned
+                        int minSize = Math.min(mBuffer[index + 1], BASIC_SENSOR_SIZE);
+                        for(int i = 0; i < (minSize - 3); i++){ // timestamp is 4 bytes
+                            SensorStatus[i] = statusParser(mBuffer, segPacketSize, iRawData);
+                            iRawData += segPacketSize;
+                            segPacketSize = 1;
+                        }
+                        if(mBuffer[index + 1] > BASIC_SENSOR_SIZE){
+                            Log.i(TAG,String.format("Packet size(%d) is longer than android defined(%d)...", mBuffer[index + 1], BASIC_SENSOR_SIZE));
+                            index = iRawData + (mBuffer[index + 1] - BASIC_SENSOR_SIZE);
+                        }else
+                            index = iRawData;
+//                    Log.i(TAG,String.format("BASIC_SENSOR DONE..."));
+                        break;
+                    case FIRMWARE_VERSION:
+                        iRawData = index + 2;
+                        segPacketSize = 1;
+                        for(int i = 0; i < FIRMWARE_VERSION_SIZE; i++){
+                            FirmwareInfo[e_MCUIndex.Firmware0 + i] = statusParser(mBuffer, segPacketSize, iRawData);
+                            iRawData += segPacketSize;
+                        }
+                        index = iRawData;
+//                    Log.i(TAG,String.format("FIRMWARE_VERSION DONE..."));
+                        break;
+                    case DROPIR_TYPE:
+                        iRawData = index + 2;
+                        segPacketSize = 1;
+                        for(int i = 0; i < DROPIR_TYPE_SIZE; i++){
+                            FirmwareInfo[e_MCUIndex.DropIRInfo + i] = statusParser(mBuffer, segPacketSize, iRawData);
+                            iRawData += segPacketSize;
+                        }
+                        index = iRawData;
+//                    Log.i(TAG,String.format("DROPIR_TYPE DONE..."));
+                        break;
+                    case CONTROLLER_LIMIT:
+                        iRawData = index + 2;
+                        segPacketSize = 1;
+                        for(int i = 0; i < CONTROLLER_LIMIT_SIZE; i++){
+                            FirmwareInfo[e_MCUIndex.Limit0+ i] = statusParser(mBuffer, segPacketSize, iRawData);
+                            iRawData += segPacketSize;
+                        }
+                        index = iRawData;
+//                    Log.i(TAG,String.format("CONTROLLER_LIMIT DONE..."));
+                        break;
+                    case CONTROLLER_OFFSET:
+                        iRawData = index + 2;
+                        segPacketSize = 1;
+                        for(int i = 0; i < CONTROLLER_OFFSET_SIZE; i++){
+                            FirmwareInfo[e_MCUIndex.Offset0 + i] = statusParser(mBuffer, segPacketSize, iRawData);
+                            iRawData += segPacketSize;
+                        }
+                        index = iRawData;
+//                    Log.i(TAG,String.format("CONTROLLER_OFFSET DONE..."));
+                        break;
+                    case CONTROLLER_PID:
+                        iRawData = index + 2;
+                        segPacketSize = 1;
+                        for(int i = 0; i < CONTROLLER_PID_SIZE; i++){
+                            FirmwareInfo[e_MCUIndex.PID0 + i] = statusParser(mBuffer, segPacketSize, iRawData);
+                            iRawData += segPacketSize;
+                        }
+                        index = iRawData;
+//                    Log.i(TAG,String.format("CONTROLLER_PID DONE..."));
+                        break;
+                    case CALIBRATION_VALUE:
+                        iRawData = index + 2;
+                        segPacketSize = 1;
+                        for(int i = 0; i < (CALIBRATION_VALUE_SIZE - 1); i++){
+                            if(i < 3){
+                                FirmwareInfo[e_MCUIndex.CalibrationType + i] = statusParser(mBuffer, segPacketSize, iRawData);
+                                iRawData += segPacketSize;
+                            }else{
+                                int dataLowPart = statusParser(mBuffer, segPacketSize, iRawData);
+                                int dataHighPart = statusParser(mBuffer, segPacketSize, iRawData + 1);
+                                if(dataLowPart < 0) {
+                                    if (dataHighPart < 0)
+                                        FirmwareInfo[e_MCUIndex.CalibrationType + i] = (dataLowPart + 256) + (dataHighPart + 256) * 256;
+                                    else
+                                        FirmwareInfo[e_MCUIndex.CalibrationType + i] = (dataLowPart + 256) + dataHighPart * 256;
+                                }
+                                else {
+                                    if (dataHighPart < 0)
+                                        FirmwareInfo[e_MCUIndex.CalibrationType + i] = dataLowPart + (dataHighPart + 256) * 256;
+                                    else
+                                        FirmwareInfo[e_MCUIndex.CalibrationType + i] = dataLowPart + dataHighPart * 256;
+                                }
+                                iRawData += segPacketSize * 2;
+                            }
+                        }
+                        index = iRawData;
+//                    Log.i(TAG,String.format("CALIBRATION_VALUE DONE..."));
+                        break;
+                    default:
+                        if(index < mBuffer.length - 1){
+                            index = index + mBuffer[index + 1] + 2;
+                        }
+//                    Log.i(TAG,String.format("default DONE..."));
+                        break;
+                }
+            }
+//        Log.i(TAG,String.format("onStatusChanged DONE..."));
+        }
+
+        /**
+         * Decodes the packet from MCU
+         *
+         * @param mBuffer       packet from MCU
+         * @param segPacketSize segment packet size
+         * @param iData         the index which data start
+         * @return decoded status
+         */
+        private int statusParser(byte[] mBuffer, int segPacketSize, int iData) {
+            byte[] arr = new byte[]{0, 0, 0, 0};
+            if (segPacketSize == 1)
+                arr = new byte[]{0, 0, 0, mBuffer[iData]};
+            else if (segPacketSize == 2)
+                arr = new byte[]{0, 0, mBuffer[iData + 1], mBuffer[iData]};
+            else if (segPacketSize == 4)
+                arr = new byte[]{mBuffer[iData + 3], mBuffer[iData + 2], mBuffer[iData + 1], mBuffer[iData]};
+
+            ByteBuffer wrapped = ByteBuffer.wrap(arr);
+
+            return (wrapped.getInt());
+        }
+    }
+
+    private String getAppVersionName(){
+        String myVerName = "DEFAULT";
+        try {
+            PackageInfo mPackageInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+            myVerName = mPackageInfo.versionName;
+            Log.i(TAG,String.format("myVerName: %s", myVerName));
+        } catch (PackageManager.NameNotFoundException e) {
+            e.printStackTrace();
+        }
+
+        return myVerName;
+    }
+
+    private String getServiceVersionName(){
+        String myVerName = "DEFAULT";
+        try {
+            myVerName = mControlInterface.getVersionNO();
+        } catch (RemoteException e) {
+            e.printStackTrace();
+        }
+
+        return myVerName;
+    }
 }

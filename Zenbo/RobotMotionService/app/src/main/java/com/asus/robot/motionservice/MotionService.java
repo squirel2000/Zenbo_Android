@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.database.ContentObserver;
 import android.database.Cursor;
@@ -2268,7 +2269,16 @@ public class MotionService extends Service implements SensorEventListener {
 
             @Override
             public String getVersionNO() throws RemoteException {
-                return mMotionAPI.getVersionNOBridge();
+                String serviceVerName = "DEFAULT";
+                try {
+                    PackageInfo mPackageInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+                    serviceVerName = mPackageInfo.versionName;
+                    Log.i(TAG,String.format("MotionService version Name: %s", serviceVerName));
+                } catch (PackageManager.NameNotFoundException e) {
+                    e.printStackTrace();
+                }
+
+                return serviceVerName;
             }
 
             @Override
@@ -2338,7 +2348,7 @@ public class MotionService extends Service implements SensorEventListener {
 
         @Override
         public void onFeedbackPacket(byte [] buffer) {  // buffer is the original packet including "aa55"
-            mMotionAPI.mRobotSensorManager.updateSensorStatus(mMotionAPI.mRobotSensorManager.sensorParser(buffer), mMotionAPI.mRobotSensorManager.getFirmwareInfo(buffer));
+            mMotionAPI.mRobotSensorManager.updateSensorStatus(buffer);
             mSensorHandler.sendMessage(mSensorHandler.obtainMessage(mMotionAPI.mRobotSensorManager.BUMP_SENSOR)); // send sensor data and show the result in every second
         }
 

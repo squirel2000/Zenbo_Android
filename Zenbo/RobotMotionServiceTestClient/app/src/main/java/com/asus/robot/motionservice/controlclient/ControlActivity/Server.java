@@ -92,7 +92,7 @@ public class Server {
                 e.printStackTrace();
                 final String errMsg = e.toString();
                 Log.i(TAG, errMsg);
-//                activity.runOnUiThread(new Runnable() {
+//                getActivity().runOnUiThread(new Runnable() {
 //
 //                    @Override
 //                    public void run() {

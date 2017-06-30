@@ -31,7 +31,7 @@ public class Sensor_Frag extends Fragment {
     private View mSensorView;
     private static String msgs = "";
     private MotionControl mControlInterface;
-    ControlActivity activity = new ControlActivity();
+//    ControlActivity activity = new ControlActivity();
     private static String SocketUpdate;
     private static String SensorInfo;
 
@@ -116,7 +116,6 @@ public class Sensor_Frag extends Fragment {
             }
         }
     };
-
     private View.OnClickListener btnEnableDataScience = new View.OnClickListener(){
         @Override
         public void onClick(View v) {
@@ -138,59 +137,6 @@ public class Sensor_Frag extends Fragment {
             }
         }
     };
-
-    private void getRawDataFromMCU(){
-        int CmdSize = 10; byte[] CmdData;int CmdID;
-        Log.i(TAG,String.format("Parse gSensor Data!"));
-        CmdID = 8;
-        CmdData = new byte[] {(byte)155, 1, 0, 0, 0, 0, 0, 0, 0, 0}; // 1+2+8+16+128
-        try {
-                mControlInterface.directSend(CmdID, CmdSize, CmdData);
-            } catch (RemoteException e) {
-                e.printStackTrace();
-            }
-//        Log.i(TAG,String.format("Parse Gyroscope Data!"));
-//        CmdID = 8;
-//        CmdData = new byte[] {16, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-//        try {
-//            mControlInterface.directSend(CmdID, CmdSize, CmdData);
-//        } catch (RemoteException e) {
-//            e.printStackTrace();
-//        }
-//        Log.i(TAG,String.format("Parse Motor Current Data!"));
-//        CmdID = 8;
-//        CmdData = new byte[] {0, 1, 0, 0, 0, 0, 0, 0, 0, 0};
-//        try {
-//            mControlInterface.directSend(CmdID, CmdSize, CmdData);
-//        } catch (RemoteException e) {
-//            e.printStackTrace();
-//        }
-//        Log.i(TAG,String.format("Parse DropIR Rate Data!"));
-//        CmdID = 8;
-//        CmdData = new byte[] {(byte)128, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-//        try {
-//            mControlInterface.directSend(CmdID, CmdSize, CmdData);
-//        } catch (RemoteException e) {
-//            e.printStackTrace();
-//        }
-//        Log.i(TAG,String.format("Parse Reference Speed Data!"));
-//        CmdID = 27;
-//        CmdData = new byte[] {7, 0, 0, 0, 0, 0, 0, 0, 0, 0}; // 1+2+4
-//        try {
-//            mControlInterface.directSend(CmdID, CmdSize, CmdData);
-//        } catch (RemoteException e) {
-//            e.printStackTrace();
-//        }
-//        Log.i(TAG,String.format("Parse PWM Data!"));
-//        CmdID = 27;
-//        CmdData = new byte[] {4, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-//        try {
-//            mControlInterface.directSend(CmdID, CmdSize, CmdData);
-//        } catch (RemoteException e) {
-//            e.printStackTrace();
-//        }
-    }
-
 
     public Button mBtnBind, mBtnUnBind, mBtnFirmwareInfo;
     public static TextView mTxtStatusUpdate, mTxtSocketUpdate, mTxtSensorInfo;
@@ -233,15 +179,16 @@ public class Sensor_Frag extends Fragment {
     // For updating sensor information every 100 msec
     private float[] mSensorData;
     private int [] mSensorStatus;
-    private float [] mFirmwareInfo;
+    private int [] mFirmwareInfo;
     private Runnable SensorRunnable = new Runnable(){
         @Override
         public void run() {
             mHandlerSensor.postDelayed(this, 100);  // Update rate 100 msec
-            mSensorData = activity.getSensorData();
-            mSensorStatus = activity.getSensorStatus();
-            mFirmwareInfo = activity.getFirmwareStatus();
-
+            if(getActivity() != null){
+                mSensorData = ((ControlActivity) getActivity()).getSensorData();
+                mSensorStatus = ((ControlActivity) getActivity()).getSensorStatus();
+                mFirmwareInfo = ((ControlActivity) getActivity()).getFirmwareStatus();
+            }
             SensorInfo = String.format(" TimeStamp: %.3f(sec)\n" +
                             " OCP: %d, OTP: %d, Drop: %d/%d, Sonar: %d, Neck: %d, Mobile: %d, Docking: %d, Buffer: %d, EVB: %d\n" +
                             " LeftWheel: %3.1f(deg), RightWheel: %3.1f(deg), NeckYaw: %3.1f(deg), NeckPitch: %3.1f(deg)\n" +
@@ -251,9 +198,10 @@ public class Sensor_Frag extends Fragment {
 //                            " YawCurrent: %3.0f(mA), PitchCurrent: %3.0f(mA), LeftWheelCurrent: %3.0f(mA), RightWheelCurrent: %3.0f(mA)\n" +
 //                            " RSYaw: %3.2f(deg), RSPitch: %3.2f(deg), RSLeftWheel: %1.2f(m/s), RSRightWheel: %1.2f(m/s)\n" +
 //                            " PWMYaw: %4.0f(count), PWMPitch: %4.0f(count), PWMLeftWheel: %4.0f(count), PWMRightWheel: %4.0f(count)\n" +
-                            " FW.No: %.0f.%.0f.%.0f.%.0f, Limit: %.0f.%.0f.%.0f.%.0f.%.0f.%.0f, Offset: %.0f.%.0f.%.0f.%.0f, PID: %.0f.%.0f.%.0f.%.0f.%.0f.%.0f.%.0f.%.0f, DropIR.type: %.0f\n" +
-                            " Calibration : %.0f,%.0f,%.0f,%.0f",
-                    mSensorData[e_Sensor.TimeStamp],
+                            " FW.No: %d.%d.%d.%d, Limit: %d.%d.%d.%d.%d.%d, Offset: %d.%d.%d.%d, PID: %d.%d.%d.%d.%d.%d.%d.%d, DropIR.type: %d\n" +
+                            " Calibration : %d,%d,%d,%d",
+
+                    (float)(mSensorStatus[e_Status.TimeStamp] * 0.001),
                     mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.TempFlag], mSensorStatus[e_Status.DropIRFlag], mSensorStatus[e_Status.DropIRFlagSensorLevel], mSensorStatus[e_Status.SonarFlag], mSensorStatus[e_Status.NeckStatus], mSensorStatus[e_Status.BaseStatus], mSensorStatus[e_Status.DockingStatus], mSensorStatus[e_Status.NeckBufferFlag], mSensorStatus[e_Status.ExceedVelBound],
                     Math.toDegrees(mSensorData[e_Sensor.LeftWheelEnc])*0.01, Math.toDegrees(mSensorData[e_Sensor.RightWheelEnc])*0.01, Math.toDegrees(mSensorData[e_Sensor.NeckYawEnc]), Math.toDegrees(mSensorData[e_Sensor.NeckPitchEnc]),
                     mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]), mSensorData[e_Sensor.AvoidTarget_X], mSensorData[e_Sensor.AvoidTarget_Y],
@@ -266,7 +214,7 @@ public class Sensor_Frag extends Fragment {
                     mFirmwareInfo[e_MCUIndex.PID4], mFirmwareInfo[e_MCUIndex.PID5], mFirmwareInfo[e_MCUIndex.PID6], mFirmwareInfo[e_MCUIndex.PID7], mFirmwareInfo[e_MCUIndex.DropIRInfo],
                     mFirmwareInfo[e_MCUIndex.CalibrationType], mFirmwareInfo[e_MCUIndex.CalibrationNumber], mFirmwareInfo[e_MCUIndex.CalibrationStatus], mFirmwareInfo[e_MCUIndex.CalibrationData]);
 
-            mTxtStatusUpdate.setText(activity.getMessage());
+            mTxtStatusUpdate.setText(((ControlActivity) getActivity()).getMessage());
             mTxtSocketUpdate.setText(SocketUpdate);
             mTxtSensorInfo.setText(SensorInfo);
             displaySonarBar(mSensorData);

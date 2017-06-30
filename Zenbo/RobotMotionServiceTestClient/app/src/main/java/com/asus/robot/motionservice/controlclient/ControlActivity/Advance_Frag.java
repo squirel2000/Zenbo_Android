@@ -35,7 +35,7 @@ public class Advance_Frag extends Fragment {
     private static String msgs = "";
     private View mAdvanceView;
     private MotionControl mControlInterface;
-    ControlActivity activity = new ControlActivity();
+
     private static float [] mSensorData;
     private static int[] mSensorStatus;
 
@@ -72,16 +72,17 @@ public class Advance_Frag extends Fragment {
         @Override
         public void run() {
             mHandlerSensor.postDelayed(this, 100);  // Update rate 20 msec
-
-            mSensorData = activity.getSensorData();
-            mSensorStatus = activity.getSensorStatus();
+            if(getActivity() != null){
+                mSensorData = ((ControlActivity) getActivity()).getSensorData();
+                mSensorStatus = ((ControlActivity) getActivity()).getSensorStatus();
+            }
 
 //            if ( countSensorInfo >= 10) {
                 countSensorInfo = 0;
                 SensorInfo = String.format(" TimeStamp: %.3f(sec), OverCurrent: %d, Drop: %d, Sonar: %d, OverTemp: %d, Neck: %d, Mobile: %d, Docking: %d, Buffer: %d, EVB: %d\n" +
                                 " Task.x: %3.3f(m), y: %3.3f(m), theta: %3.1f(deg), IR_Dist: R45: %.3f(m), R70: %.3f(m), L45: %.3f(m), L70: %.3f(m), B60: %.3f(m)\n" +
                                 "GoBackCount: %d, moveForwardSearchAgain_count: %d, contactPinFail_count: %d, overContactPin_count: %d, result: %d",
-                        mSensorData[e_Sensor.TimeStamp],
+                        (float)(mSensorStatus[e_Status.TimeStamp] * 0.001),
                         mSensorStatus[e_Status.CurrentFlag], mSensorStatus[e_Status.DropIRFlag], mSensorStatus[e_Status.SonarFlag], mSensorStatus[e_Status.TempFlag], mSensorStatus[e_Status.NeckStatus], mSensorStatus[e_Status.BaseStatus], mSensorStatus[e_Status.DockingStatus], mSensorStatus[e_Status.NeckBufferFlag], mSensorStatus[e_Status.ExceedVelBound],
                         mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], Math.toDegrees(mSensorData[e_Sensor.Odometry_Theta]),
                         mSensorData[e_Sensor.DropIR_Dist_R45], mSensorData[e_Sensor.DropIR_Dist_R70], mSensorData[e_Sensor.DropIR_Dist_L45], mSensorData[e_Sensor.DropIR_Dist_L70], mSensorData[e_Sensor.DropIR_Dist_B60],
@@ -137,7 +138,7 @@ public class Advance_Frag extends Fragment {
                 public void run() {
                     try {
                         msgs = String.format("Specific Action: # %d", iNeckItemNo);
-                        activity.runOnUiThread(updateThread);
+                        getActivity().runOnUiThread(updateThread);
                         if(ChargingStatus > 0) mControlInterface.controlSpecificAction(iNeckItemNo, true);
                         else mControlInterface.controlSpecificAction(iNeckItemNo, false);
                     } catch (RemoteException e) {
@@ -250,21 +251,21 @@ public class Advance_Frag extends Fragment {
                 try {
                     result = e_rtn.Initial;
                     // Far-field path-planning
-                    float [] mSensorData = activity.getSensorData();
+                    float [] mSensorData = ((ControlActivity) getActivity()).getSensorData();
                     if ( mCBGoToB.isChecked() ) {
                         msgs = String.format("Go Back Docking Station: A(%.3f, %.3f, %.3f) -> B(%.3f, %.3f, %.3f)", mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], mSensorData[e_Sensor.Odometry_Theta],
                                 Float.parseFloat(mEdtDocking_ixB.getText().toString()), Float.parseFloat(mEdtDocking_iyB.getText().toString()), Float.parseFloat(mEdtDocking_ithetaB.getText().toString()) );
-                        activity.runOnUiThread(updateThread);
+                        getActivity().runOnUiThread(updateThread);
                         result = mControlInterface.goFromAToB(mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], mSensorData[e_Sensor.Odometry_Theta], Float.parseFloat(mEdtDocking_ixB.getText().toString()), Float.parseFloat(mEdtDocking_iyB.getText().toString()), Float.parseFloat(mEdtDocking_ithetaB.getText().toString()));
                     }
                     // Near-field docking algorithm
                     if ( result>=e_rtn.Initial ) {
                         result = mControlInterface.goBackAwayStation(e_Docking.Mode_Back);
                         msgs = String.format("Near-Field searching algorithm with Result: %d ", result );
-                        activity.runOnUiThread(updateThread);
+                        getActivity().runOnUiThread(updateThread);
                     } else {    //
                         msgs = String.format("Fail to Go From A To B with Error: %d ", result );
-                        activity.runOnUiThread(updateThread);
+                        getActivity().runOnUiThread(updateThread);
                     }
                 } catch (RemoteException e) {
                     e.printStackTrace();
@@ -286,10 +287,10 @@ public class Advance_Frag extends Fragment {
             @Override
             public void run() {
                 try {
-                    float [] mSensorData = activity.getSensorData();
+                    float [] mSensorData = ((ControlActivity) getActivity()).getSensorData();
                     msgs = String.format("Go Away Docking Station: A(%.3f, %.3f, %.3f) -> B(%.3f, %.3f, %.3f)", mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], mSensorData[e_Sensor.Odometry_Theta],
                             Float.parseFloat(mEdtDocking_ixB.getText().toString()), Float.parseFloat(mEdtDocking_iyB.getText().toString()), Float.parseFloat(mEdtDocking_ithetaB.getText().toString()) );
-                    activity.runOnUiThread(updateThread);
+                    getActivity().runOnUiThread(updateThread);
                     mControlInterface.goBackAwayStation(e_Docking.Mode_Away);
                 } catch (RemoteException e) {
                     e.printStackTrace();
@@ -313,7 +314,7 @@ public class Advance_Frag extends Fragment {
             public void run() {
                 try {
                     msgs = "Stop Docking Process!";
-                    activity.runOnUiThread(updateThread);
+                    getActivity().runOnUiThread(updateThread);
                     mControlInterface.goBackAwayStation(e_Docking.Mode_Stop);
                 } catch (RemoteException e) {
                     e.printStackTrace();
@@ -329,7 +330,7 @@ public class Advance_Frag extends Fragment {
 
             try {
                 msgs = "Initialize the user-following API";
-                activity.runOnUiThread(updateThread);
+                getActivity().runOnUiThread(updateThread);
                 mControlInterface.initFollowUser();
             } catch (RemoteException e) {
                 e.printStackTrace();

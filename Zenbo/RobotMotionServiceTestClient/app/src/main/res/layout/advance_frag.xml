@@ -209,7 +209,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:text="Rad/Theta:(max/min/step) "
+            android:text="Rad/Theta:(min/max/step) "
             android:textSize="20dp" />
 
         <EditText

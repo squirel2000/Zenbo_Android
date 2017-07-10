@@ -117,6 +117,7 @@ public class TrackFollowUser {
     public void initFollowUser(SensorInfo mSensorInfo) {
         stateFollow = 0;
         this.mSensorInfo = mSensorInfo;
+        setVmaxAmax(RobotSpec.Vmax, RobotSpec.Amax);
         Log.i(TAG, String.format("initFollowUser(x, y, z) = (%.3f, %.3f, %.3f)", mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta]));
         absUserPose3D.setUserPose3D(mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], 0.0f, mSensorInfo.SensorData[e_Sensor.Odometry_Theta]);
     }

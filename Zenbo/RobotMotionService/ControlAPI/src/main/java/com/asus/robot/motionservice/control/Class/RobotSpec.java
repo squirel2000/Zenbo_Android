@@ -21,6 +21,7 @@ public class RobotSpec {
 
     public void setVmax(float Vmax) {
         this.Vmax = Vmax;
+        this.maxTaskSPD = new float[]{Vmax, Vmax / WHEELBASEBy2_m};
     }
 
     public void setAmx(float Amax) {

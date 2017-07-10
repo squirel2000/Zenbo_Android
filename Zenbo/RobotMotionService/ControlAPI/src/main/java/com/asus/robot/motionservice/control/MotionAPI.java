@@ -1603,7 +1603,7 @@ public class MotionAPI {
         switch (CmdID) {
             case e_SetPara.followUser:
                 mTrackFollowUser.setGain(CmdData[0], mMotionUtil.Bound(CmdData[1], CmdData[0], 100.0f), new float[]{CmdData[2], CmdData[3], CmdData[4], CmdData[5]});
-                mTrackFollowUser.setVmaxAmax(CmdData[6], CmdData[7]);
+                // mTrackFollowUser.setVmaxAmax(CmdData[6], CmdData[7]);
                 break;
             default:
                 break;
@@ -1615,7 +1615,10 @@ public class MotionAPI {
         return mRobotSendCommand.sendCommand(setMCUPara(CmdID, MotorNo, Type, CmdData));
     }
 
+    RobotSpec mRobotSpec = new RobotSpec();
     public int setMotorVelocityBridge(short MotorNo, float[] CmdData) throws RemoteException {
+        mRobotSpec.setVmax(CmdData[0]);
+        Log.i(TAG, String.format("setMotorVelocityBridge %.3f", CmdData[0]));
         int CmdID = e_CmdID.ControllerLimit;
         short Type = e_MCUPara.Velocity;
         return mRobotSendCommand.sendCommand(setMCUPara(CmdID, MotorNo, Type, CmdData));

@@ -100,7 +100,7 @@ public class MotionAPI {
     MotionUtil mMotionUtil = new MotionUtil();
     TrackFollowUser mTrackFollowUser = new TrackFollowUser();
 
-    private int stopFlag = 0, CanStopFlag = 0;
+    private int NeckStopFlag = 0, CanStopFlag = 0;
     private boolean baseStopFlag = false; //Stop flag for base control vel
 
     private boolean CanStopWait = false;
@@ -206,7 +206,7 @@ public class MotionAPI {
             case e_MotorNo.AllNeck:
                 result = mRobotSendCommand.sendCommand(mMotionUtil.cmdBytesToHex(e_CmdID.NeckVelCtrl, new short[]{0, 0, (short) (stopTime * MCU_UNIT_MSEC), (short) (stopTime * MCU_UNIT_MSEC)}));
                 VelYaw = VelPitch = 0;
-                stopFlag = 1;
+                NeckStopFlag = 1;
                 try {   // Update the current position for the neck joints
                     Thread.sleep((short) (stopTime * MCU_UNIT_MSEC));
                     JointAngle = new float[]{mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckYawEnc], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckPitchEnc]};
@@ -928,7 +928,7 @@ public class MotionAPI {
                     }
                 }
             } else if (Num == 2) {
-                stopFlag = 0;
+                NeckStopFlag = 0;
                 for (index = 0; index < Volume; index++) {
                     yawAngle = (short) ActionArray[index][yawNum];
                     pitchAngle = (short) ActionArray[index][pitchNum];
@@ -936,7 +936,7 @@ public class MotionAPI {
                     if (index == 0) {
                         result = mRobotSendCommand.sendCommand(NeckTaskSize(Volume));
                     }
-                    if (result > e_rtn.Initial && stopFlag == 0) {
+                    if (result > e_rtn.Initial && NeckStopFlag == 0) {
                         targetPose = new short[]{(short) (yawAngle * 10), (short) (pitchAngle * 10), time, time, (short) (index + 1)};
                         result = mRobotSendCommand.sendCommand(NeckJointSmooth(targetPose));
                         Log.i(TAG, String.format("yawAngle = %d ,pitchAngle = %d, time = %d", ActionArray[index][yawNum], ActionArray[index][pitchNum], ActionArray[index][timeNum]));
@@ -1132,7 +1132,7 @@ public class MotionAPI {
      */
 
     public int followUserBridge(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean PersonDetectFlag, boolean ACFlag) throws RemoteException {
-        Log.i(TAG, String.format("followUserBridge(%.3f, %.3f, %.3f)", cvYawAngle, cvPitchAngle, cvRadius));
+        // Log.i(TAG, String.format("followUserBridge(%.3f, %.3f, %.3f)", cvYawAngle, cvPitchAngle, cvRadius));     // Take off this log on 2017/7/13 for cleaning the log.
         cvRawPose3D.setcvPose3D(cvYawAngle, cvPitchAngle, cvRadius);
         return followUser(cvRawPose3D, PersonDetectFlag, ACFlag);
     }
@@ -1968,11 +1968,14 @@ public class MotionAPI {
             }
             count++;
         }
-        while (((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.YawBusy) | (mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.PitchBusy)) > 0 && count < timeOut && status >= 0);
+        while (((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.YawBusy) | (mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.PitchBusy)) > 0 && count < timeOut && status >= 0 && NeckStopFlag==0);   // NeckStopFlag added while StopNeck is triggered on 2017/7/13
 
         if (status > e_rtn.Initial && count >= timeOut) {
             Log.i(TAG, String.format("Time out(%d) with NeckStatus: %d, OCP/OLP/OTP = (%d, %d)", timeOut, mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.CurrentFlag], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.TempFlag]));
             status = e_rtn.FailTimeout;
+        } else if (NeckStopFlag == 1) {
+            Log.i(TAG, String.format("Terminated by stop command: Stop(motorNo = 5, stopTime = xxx) "));
+            NeckStopFlag = 0;   // Reset the flag as 0 for the following process.
         }
 
         return status;

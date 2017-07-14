@@ -1,6 +1,11 @@
 package com.asus.robot.motionservice.controlclient.ControlActivity;
 
 
+import android.content.BroadcastReceiver;
+import android.os.BatteryManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.BitmapRegionDecoder;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
@@ -46,6 +51,9 @@ public class Advance_Frag extends Fragment {
     public static int result;
     public static int previousResult;
 
+    // AC Flag
+    public boolean ACFlag = false;
+
     public Advance_Frag() {
         // Required empty public constructor
     }
@@ -62,6 +70,7 @@ public class Advance_Frag extends Fragment {
         setButtonOnClick();
         mHandlerSensor.postDelayed(SensorRunnable, 1000);
 
+        getActivity().registerReceiver(this.batteryInfoReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         return mAdvanceView;
     }
 
@@ -126,6 +135,30 @@ public class Advance_Frag extends Fragment {
 
     };
 
+    private BroadcastReceiver batteryInfoReceiver = new BroadcastReceiver(){
+        @Override
+        public void onReceive(Context ctxt, Intent intent) {
+
+            String acOrUSB = "";
+            int plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED,0);
+            int voltage = intent.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0);
+
+            switch (plugged) {
+                case BatteryManager.BATTERY_PLUGGED_AC:
+                    acOrUSB = "AC";
+                    ACFlag = true;
+                    break;
+                case BatteryManager.BATTERY_PLUGGED_USB:
+                    acOrUSB = "USB";
+                    ACFlag = false;
+                    break;
+                default:
+                    acOrUSB = "None";
+                    ACFlag = false;
+                    break;
+            }
+        }
+    };
 
     private View.OnClickListener btnSpecificAction = new View.OnClickListener() {
 
@@ -265,7 +298,14 @@ public class Advance_Frag extends Fragment {
                                 else break;
                             } else if (result >= e_rtn.Initial) previousResult = result;
                         }
-                        if (mSensorStatus[e_Status.DockingStatus] == 173) mControlInterface.ctrlNeckJoint(0, 2, 40, 2);
+                        if (mSensorStatus[e_Status.DockingStatus] == 173) {
+                            mControlInterface.ctrlNeckJoint(0, 2, 40, 2);
+
+                            while(!ACFlag) {
+                                msgs = String.format("Power pin error");
+                                getActivity().runOnUiThread(updateThread);
+                            }
+                        }
 
                         Thread.sleep(3000);
                         goBackDockingCount++;

@@ -74,24 +74,6 @@ public class RobotSendCommand {
         return (cmdHex);
     }
 
-
-    public int blockNonsenseCommand(float x, float y, float theta) {
-        int result = e_rtn.Initial;
-        short x_Cmd = (short) (MCU_UNIT_M * x), y_Cmd = (short) (MCU_UNIT_M * y), theta_Cmd = (short) (MCU_UNIT_DEG * theta);
-        if (Math.abs(x_Cmd) >= Short.MAX_VALUE - 1 || Math.abs(y_Cmd) >= Short.MAX_VALUE - 1 || Math.abs(theta_Cmd) >= Short.MAX_VALUE - 1) {
-            Log.i(TAG, String.format("The input command is overflow!"));
-            result = e_rtn.FailOverflow;
-        } else {
-            float distance_Cmd = (float) Math.sqrt(x * x + y * y);
-            if (distance_Cmd <= RobotSpec.distance_min && Math.abs(theta) <= RobotSpec.angle_min) {
-                Log.i(TAG, String.format("The input command is too small!"));
-                result = e_rtn.BlockCommand;
-            } else result = e_rtn.Pass;
-        }
-        return result;
-    }
-
-
     /**
      * aa55 + LengthByte + (CmdID + CmdSize + CmdData) + CheckSum, where CheckSum = bytesToHex( XOR(textCommandPacket) ).substring(6, 8)
      *

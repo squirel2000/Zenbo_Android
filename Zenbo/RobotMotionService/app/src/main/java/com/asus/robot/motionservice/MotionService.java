@@ -352,8 +352,14 @@ public class MotionService extends Service implements SensorEventListener {
                    Log.i(TAG, String.format("Return e_rtn.FailBatteryPluggedAC -- relMoveTo(float relX, float relY, float relTheta) ACFlag: %b", ACFlag));
                    return e_rtn.FailBatteryPluggedAC;
                 }
-
-                int returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.Normal);
+                // block the command that under the tolerance of MCU
+                int returnValue = mMotionAPI.blockNonsenseCommand(relX, relY, relTheta);
+                if(returnValue == e_rtn.Pass){
+                    returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.Normal);
+                }else if(returnValue == e_rtn.BlockCommand){
+                    returnValue = e_rtn.Pass;
+                }
+//                int returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.Normal);
                 dbLockBaseWheel();
                 // Log.i(TAG, "After dbLockBaseWheel() -- relMoveTo(float relX, float relY, float relTheta)");                
                 Log.i(TAG, String.format("End -- relMoveTo(float relX, float relY, float relTheta) relX: %3.5f relY: %3.5f relTheta: %3.5f returnValue: %d ACFlag: %b", relX, relY, relTheta, returnValue, ACFlag));
@@ -1229,7 +1235,14 @@ public class MotionService extends Service implements SensorEventListener {
                    return e_rtn.FailBatteryPluggedAC;
                 }
 
-                int returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.Normal);
+                // block the command that under the tolerance of MCU
+                int returnValue = mMotionAPI.blockNonsenseCommand(relX, relY, relTheta);
+                if(returnValue == e_rtn.Pass){
+                    returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.Normal);
+                }else if(returnValue == e_rtn.BlockCommand){
+                    returnValue = e_rtn.Pass;
+                }
+
                 if (returnValue != e_rtn.Pass)
                 {
                    // Log.i(TAG, String.format("Check odometry sensor data (second)  -- relMoveToObstacleReturn(float relX, float relY, float relTheta, float[] doneOdometryData) Odometry_X: %3.5f Odometry_Y: %3.5f Odometry_Theta: %3.5f ", SensorData[e_Sensor.Odometry_X], SensorData[e_Sensor.Odometry_Y], Math.toDegrees(SensorData[e_Sensor.Odometry_Theta])));
@@ -1421,17 +1434,24 @@ public class MotionService extends Service implements SensorEventListener {
 
                 if (KidnappingFlag == true)
                 {
-                   Log.i(TAG, String.format("Return e_rtn.FailDropIR_Lifted -- relMoveToWithoutAvoidance(float relX, float relY, float relTheta) KidnappingFlag: %b", KidnappingFlag));
-                   return e_rtn.FailDropIR_Lifted;
+                    Log.i(TAG, String.format("Return e_rtn.FailDropIR_Lifted -- relMoveToWithoutAvoidance(float relX, float relY, float relTheta) KidnappingFlag: %b", KidnappingFlag));
+                    return e_rtn.FailDropIR_Lifted;
 
                 }
 
                 if (ACFlag == true) {
-                         Log.i(TAG, String.format("Return e_rtn.FailBatteryPluggedAC -- relMoveToWithoutAvoidance(float relX, float relY, float relTheta) ACFlag: %b", ACFlag));
-                         return e_rtn.FailBatteryPluggedAC;
+                    Log.i(TAG, String.format("Return e_rtn.FailBatteryPluggedAC -- relMoveToWithoutAvoidance(float relX, float relY, float relTheta) ACFlag: %b", ACFlag));
+                    return e_rtn.FailBatteryPluggedAC;
                 }
 
-                int returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.ByPass);
+                // block the command that under the tolerance of MCU
+                int returnValue = mMotionAPI.blockNonsenseCommand(relX, relY, relTheta);
+                if(returnValue == e_rtn.Pass){
+                    returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.ByPass);
+                }else if(returnValue == e_rtn.BlockCommand){
+                    returnValue = e_rtn.Pass;
+                }
+
                 dbLockBaseWheel();
                 // Log.i(TAG, "After dbLockBaseWheel() -- relMoveToWithoutAvoidance(float relX, float relY, float relTheta)");                                
                 Log.i(TAG, String.format("End -- relMoveToWithoutAvoidance(float relX, float relY, float relTheta) relX: %3.5f relY: %3.5f relTheta: %3.5f returnValue: %d ACFlag: %b", relX, relY, relTheta, returnValue, ACFlag));
@@ -1980,7 +2000,15 @@ public class MotionService extends Service implements SensorEventListener {
             public int relMoveTo(float relX, float relY, float relTheta, float time, int AvoidMode) throws RemoteException {
 
                 if (time == 0) {
-                    return mMotionAPI.relMoveToBridge(relX, relY, relTheta, AvoidMode);
+
+                    // block the command that under the tolerance of MCU
+                    int returnValue = mMotionAPI.blockNonsenseCommand(relX, relY, relTheta);
+                    if(returnValue == e_rtn.Pass){
+                        returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, AvoidMode);
+                    }else if(returnValue == e_rtn.BlockCommand){
+                        returnValue = e_rtn.Pass;
+                    }
+                    return returnValue;
                 } else {
                     return mMotionAPI.basePosCtrlBridge(relX, relY, relTheta, time, AvoidMode);
                 }

@@ -2004,11 +2004,10 @@ public class MotionService extends Service implements SensorEventListener {
                     // block the command that under the tolerance of MCU
                     int returnValue = mMotionAPI.blockNonsenseCommand(relX, relY, relTheta);
                     if(returnValue == e_rtn.Pass){
-                        returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.Normal);
+                        returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, AvoidMode);
                     }else if(returnValue == e_rtn.BlockCommand){
                         returnValue = e_rtn.Pass;
                     }
-
                     return returnValue;
                 } else {
                     return mMotionAPI.basePosCtrlBridge(relX, relY, relTheta, time, AvoidMode);

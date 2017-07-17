@@ -1602,8 +1602,10 @@ public class MotionAPI {
     public int setParameters(int CmdID, float[] CmdData) throws RemoteException {
         switch (CmdID) {
             case e_SetPara.followUser:
-                mTrackFollowUser.setGain(CmdData[0], mMotionUtil.Bound(CmdData[1], CmdData[0], 100.0f), new float[]{CmdData[2], CmdData[3], CmdData[4], CmdData[5]});
-                // mTrackFollowUser.setVmaxAmax(CmdData[6], CmdData[7]);
+                // mTrackFollowUser.setGain(CmdData[0], mMotionUtil.Bound(CmdData[1], CmdData[0], 100.0f), new float[]{CmdData[2], CmdData[3], CmdData[4], CmdData[5]});
+                mTrackFollowUser.setVmaxAmax(CmdData[6], CmdData[7]);   // Change the max. Vel. and Accel. settings in Android
+                setBaseVelocityBridge(new float[]{CmdData[6], CmdData[6]});         // Write the command to MCU
+                Log.i(TAG, String.format("TrackFollowUser: setGain: Pitch[1~2]: %.3f, %.3f, Gain[2~5]: %.3f, %.3f, %.3f, %.3f; maxVelAccel[6~7]: %.3f, %.3f", CmdData[0], CmdData[1], CmdData[2], CmdData[3], CmdData[4], CmdData[5], CmdData[6], CmdData[7]));
                 break;
             default:
                 break;
@@ -1618,7 +1620,7 @@ public class MotionAPI {
     RobotSpec mRobotSpec = new RobotSpec();
     public int setMotorVelocityBridge(short MotorNo, float[] CmdData) throws RemoteException {
         mRobotSpec.setVmax(CmdData[0]);
-        Log.i(TAG, String.format("setMotorVelocityBridge %.3f", CmdData[0]));
+        Log.i(TAG, String.format("setMotorVelocityBridge: ", Arrays.toString(CmdData)));
         int CmdID = e_CmdID.ControllerLimit;
         short Type = e_MCUPara.Velocity;
         return mRobotSendCommand.sendCommand(setMCUPara(CmdID, MotorNo, Type, CmdData));

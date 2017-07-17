@@ -29,8 +29,8 @@ public class TrackFollowUser {
 
     //
     private float cvSampleTime = 0.05f;     // The sampling time from cv is roughly about 0.05 ms (20Hz).
-    private float minPitchVel = (float) Math.toRadians(5), maxPitchVel = (float) Math.toRadians(45);
-    private float[] Gain = {1.0f, 0.5f, 0.3f, 0.1f};   // Yaw, Pitch, translational/rotational velocities
+    private float maxPitchVel = (float) Math.toRadians(45); // minPitchVel = (float) Math.toRadians(5),
+    private float[] Gain = {1.0f, 1.0f, 0.3f, 0.1f};   // Yaw, Pitch, translational/rotational velocities
     private float[] Tolerance = {(float) Math.toRadians(5), (float) Math.toRadians(5), 0.05f, (float) Math.toRadians(5)};  // cvYaw, cvPitch, cvRadius, cvYaw in (rad, rad, m, rad)
 
     // VelYaw, VelPitch, vel, omega
@@ -51,7 +51,7 @@ public class TrackFollowUser {
     public TrackFollowUser() {
         this.Vmax = RobotSpec.Vmax; // Default max. velocity
         this.Amax = RobotSpec.Amax;
-        this.maxTaskSPD = new float[]{0.9f * Vmax, Vmax / RobotSpec.WHEELBASEBy2_m * 0.20f};    // To avoid saturation, the linear speed is product with 0.9.
+        this.maxTaskSPD = new float[]{0.9f * Vmax, 0.5f / RobotSpec.WHEELBASEBy2_m * 0.20f};    // Fix the max. rotational speed as 0.5f // To avoid saturation, the linear speed is product with 0.9.   // this.maxTaskSPD = new float[]{0.9f * Vmax, Vmax / RobotSpec.WHEELBASEBy2_m * 0.20f};    // To avoid saturation, the linear speed is product with 0.9.
         this.maxTaskAcc = new float[]{1.0f * Amax, Amax / RobotSpec.WHEELBASEBy2_m * 0.50f};
     }
 
@@ -102,6 +102,7 @@ public class TrackFollowUser {
 
 
     int stateFollow = 0;    // 0: stop, 1: move
+    int gSafetyCount = 0;   // Based on this count, dynamically change the max. velocity and acceleration.
     UserPose3D absUserPose3D = new UserPose3D();
     cvPose3D cvAdjustPose3D = new cvPose3D();
 
@@ -110,7 +111,7 @@ public class TrackFollowUser {
      * absUserPose3D: the location of the user in the inertial (absolute) coordinate
      */
     public void initFollowUser(SensorInfo mSensorInfo) {
-        stateFollow = 0;
+        stateFollow = gSafetyCount = 0;
         this.mSensorInfo = mSensorInfo;
         setVmaxAmax(RobotSpec.Vmax, RobotSpec.Amax);
         Log.i(TAG, String.format("initFollowUser(x, y, z) = (%.3f, %.3f, %.3f)", mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta]));
@@ -238,15 +239,18 @@ public class TrackFollowUser {
     private float[] calculateBaseTaskSPD(float[] oldBaseJointSPD, int MoveType) {
 
         float[] BaseTaskSPD = calculatePotentialField(DriveDistance_rho(cvAdjustPose3D.rho), cvAdjustPose3D.yaw, mRobotStatus.convertBase_Joint2Task(oldBaseJointSPD));
-        if ((MoveType & 0x01) == 0)       // 0x01: only linear (forward) speed allowed
+        if ((MoveType & 0x01) == 0) {        // 0x01: only linear (forward) speed allowed, e.g. B60 is triggered.
             BaseTaskSPD[e_Task_Vel] = 0;
-        if ((MoveType & 0x02) == 0)
+            gSafetyCount = 0;
+        }
+        if ((MoveType & 0x02) == 0) {         // 0x02: only rotational speed allowed, e.g. L/R70; L/R45
             BaseTaskSPD[e_Task_Omega] = 0;
+            gSafetyCount = 0;
+        }
+                                            // 0x03: both linear and rotational speeds limited.
 
         return BaseTaskSPD;
     }
-
-
 
 
     private float DriveDistance_rho(float rho) {
@@ -294,7 +298,7 @@ public class TrackFollowUser {
         // Calculate the attractive potential field
         float NormalFactor = mMotionUtil.Bound(cvRadius / maxDist_m, 0, 2);
         U_att = new float[]{(float) (Ka * NormalFactor * Math.cos(cvYawAngle)),
-                (float) (Ka * NormalFactor * Math.sin(cvYawAngle))};
+                            (float) (Ka * NormalFactor * Math.sin(cvYawAngle))};
 
 
         // Calculate the repulsive potential field
@@ -314,18 +318,18 @@ public class TrackFollowUser {
 
         // Resultant potential force: F = -U_att - U_rep. Here both U_att and U_rep are already negative
         U_res = new float[]{mMotionUtil.Bound(U_att[0] + U_rep[0], 0, 2),
-                mMotionUtil.Bound(U_att[1] + U_rep[1], -1, 1)}; // in x and y direction
+                            mMotionUtil.Bound(U_att[1] + U_rep[1], -1, 1)}; // in x and y direction
 
 
-        // Determine the linear and rotational speed
-        if (AvoidFlag)
-            Vel[e_Task_Vel] = 0.5f * maxTaskSPD[e_Task_Vel] * U_res[e_Task_Vel];
-        else
-            Vel[e_Task_Vel] = maxTaskSPD[e_Task_Vel] * U_res[e_Task_Vel];
+        // Determine the linear speed
+        float linearVel = maxVelBound(U_res, cvRadius, oldBaseTaskSPD);
 
-        if (Math.abs(cvAdjustPose3D.yaw) <= Tolerance[3])
+
+
+        // Determine the rotational speed
+        if (Math.abs(cvAdjustPose3D.yaw) <= Tolerance[3])   // 5 deg
             Vel[e_Task_Omega] = 0;
-        else if (cvRadius <= 0)       // > Tolerance[3]
+        else if (cvRadius <= 0)       // TODO Why "cvRadius <= 0"? Why not "cvAdjustPose3D."    > Tolerance[3]
             Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.sinh(4 * cvYawAngle) / 5);
         else if (AvoidFlag)   // cvRadius > 0, then obstacle-avoidance
             Vel[e_Task_Omega] = (float) (0.5f * maxTaskSPD[e_Task_Omega] * Math.atan2(U_res[1], U_res[0]));
@@ -334,11 +338,43 @@ public class TrackFollowUser {
 
 
         // Hysteresis curve for braking down quickly but speeding up slowly; limit the max. acceleration/deceleration; limit the max./min. speed
-        return new float[]{mMotionUtil.Bound(mMotionUtil.Bound(Vel[e_Task_Vel], oldBaseTaskSPD[e_Task_Vel] - maxTaskAcc[e_Task_Vel] * cvSampleTime, oldBaseTaskSPD[e_Task_Vel] + maxTaskAcc[e_Task_Vel] * (cvSampleTime * 0.25f)), 0.000f, maxTaskSPD[e_Task_Vel]),    // Quick deceleration, slow acceleration
-                mMotionUtil.Bound(mMotionUtil.Bound(Vel[e_Task_Omega], oldBaseTaskSPD[e_Task_Omega] - maxTaskAcc[e_Task_Omega] * cvSampleTime, oldBaseTaskSPD[e_Task_Omega] + maxTaskAcc[e_Task_Omega] * cvSampleTime), -maxTaskSPD[e_Task_Omega], maxTaskSPD[e_Task_Omega])};         // (Amax-(-Amax)) / 0.2147 (m) =  4.6577 (rad/s^2) and 0.025 is used to limit the response of the wheels
+        return new float[]{ linearVel,    // Quick deceleration, slow acceleration
+                            mMotionUtil.Bound(mMotionUtil.Bound(Vel[e_Task_Omega], oldBaseTaskSPD[e_Task_Omega] - maxTaskAcc[e_Task_Omega] * cvSampleTime, oldBaseTaskSPD[e_Task_Omega] + maxTaskAcc[e_Task_Omega] * cvSampleTime), -maxTaskSPD[e_Task_Omega], maxTaskSPD[e_Task_Omega])};         // (Amax-(-Amax)) / 0.2147 (m) =  4.6577 (rad/s^2) and 0.025 is used to limit the response of the wheels
 
     }
 
+    private float maxVelBound(float[] U_res, float cvRadius, float[] oldBaseTaskSPD) {
+        float[] frontSonar = new float[]{mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR]};
+        float[] sideSonar = new float[]{mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right]};
+        float localMaxVel, localMaxAcc, localMaxDec;
+
+        if (cvRadius < 0.5f || getMinValue(frontSonar) < 0.25f || getMinValue(sideSonar) < 0.15f) { // Extreme dangerour -> Rotation only
+            Vel[e_Task_Vel] = 0.10f * U_res[e_Task_Vel];  // 0.5f * maxTaskSPD[e_Task_Vel] * U_res[e_Task_Vel];
+            localMaxVel = 0.10f;
+            localMaxAcc = maxTaskAcc[e_Task_Vel] * (cvSampleTime * 0.20f);
+            localMaxDec = maxTaskAcc[e_Task_Vel] * cvSampleTime;   // max. deceleration
+        } else if (cvRadius < 1.0f || getMinValue(frontSonar) < 0.45f || getMinValue(sideSonar) < 0.3f) {          // Dangerous
+            Vel[e_Task_Vel] = 0.25f * U_res[e_Task_Vel];  // 0.5f * maxTaskSPD[e_Task_Vel] * U_res[e_Task_Vel];
+            localMaxVel = 0.25f;
+            localMaxAcc = maxTaskAcc[e_Task_Vel] * (cvSampleTime * 0.25f);
+            localMaxDec = maxTaskAcc[e_Task_Vel] * cvSampleTime;   // max. deceleration
+        } else if (cvRadius > 2.0f && getMinValue(frontSonar) > 0.9f && getMinValue(sideSonar) > 0.6f) {    // Safe, two times of the extreme dangerous case
+            Vel[e_Task_Vel] = maxTaskSPD[e_Task_Vel] * U_res[e_Task_Vel];
+            localMaxVel = maxTaskSPD[e_Task_Vel];
+            localMaxAcc = maxTaskAcc[e_Task_Vel] * (cvSampleTime * 0.50f);
+            localMaxDec = maxTaskAcc[e_Task_Vel] * (cvSampleTime * 0.35f);   // localMaxDec should not be max. especially the user and obstacles are far away from Zenbo
+        } else {
+            Vel[e_Task_Vel] = maxTaskSPD[e_Task_Vel] * U_res[e_Task_Vel];
+            localMaxVel = 0.8f * maxTaskSPD[e_Task_Vel];
+            localMaxAcc = maxTaskAcc[e_Task_Vel] * (cvSampleTime * 0.35f);
+            localMaxDec = maxTaskAcc[e_Task_Vel] * (cvSampleTime * 0.50f);   // max. deceleration
+        }
+        Log.i(TAG, String.format("maxVelBound(%.3f, %.3f, %.3f): %.3f, %.3f, %.3f", Vel[e_Task_Vel], localMaxVel, localMaxAcc, U_res[e_Task_Vel], maxTaskSPD[e_Task_Vel], maxTaskAcc[e_Task_Vel]));
+
+
+        // First, bounded by max. Acc/Dec ; second, bounded by max. velocity.
+        return mMotionUtil.Bound(mMotionUtil.Bound(Vel[e_Task_Vel], oldBaseTaskSPD[e_Task_Vel] - localMaxDec, oldBaseTaskSPD[e_Task_Vel] + localMaxAcc), 0.000f, localMaxVel);
+    }
 
     private void recordCmdToFile() {
         /* Created by Justin for debug
@@ -370,6 +406,27 @@ public class TrackFollowUser {
             e.printStackTrace();
         }
 */
+    }
+
+
+    // Get the maximum value
+    private float getMaxValue(float[] array) {
+        float maxValue = array[0];
+        for (int i = 1; i < array.length; i++)
+            if (array[i] > maxValue)
+                maxValue = array[i];
+
+        return maxValue;
+    }
+
+    // Get the maximum value
+    private float getMinValue(float[] array) {
+        float minValue = array[0];
+        for (int i = 1; i < array.length; i++)
+            if (array[i] < minValue)
+                minValue = array[i];
+
+        return minValue;
     }
 
 }

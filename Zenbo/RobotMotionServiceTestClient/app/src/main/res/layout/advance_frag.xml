@@ -9,339 +9,441 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:paddingTop="20dp"
-        android:paddingBottom="20dp">
+        android:paddingBottom="20dp"
+        android:paddingTop="20dp">
 
         <TextView
+            android:id="@+id/txtAdvance_StatusUpdate"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:id="@+id/txtAdvance_StatusUpdate"
-            android:textSize="20dp"
+            android:gravity="center_horizontal"
             android:hint="Status Update"
-            android:gravity="center_horizontal"  />
+            android:textSize="20dp" />
 
         <TableRow
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:paddingBottom="10dp"
             android:paddingLeft="10dp"
-            android:paddingRight="10dp"
-            android:paddingBottom="10dp">
+            android:paddingRight="10dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="SpecificAction: #"
-                android:textSize="20dp"/>
+                android:textSize="20dp" />
 
             <EditText
+                android:id="@+id/edtSpecificItemNo"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:id="@+id/edtSpecificItemNo"
+                android:layout_weight="1"
                 android:inputType="number"
                 android:text="0"
-                android:textAlignment="center"
-                android:layout_weight="1" />
+                android:textAlignment="center" />
 
             <TextView
+                android:id="@+id/textView"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="ChargingStatus"
-                android:textSize="20dp"
-                android:id="@+id/textView" />
+                android:textSize="20dp" />
 
             <EditText
+                android:id="@+id/edtChargingStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:id="@+id/edtChargingStatus"
                 android:layout_weight="1"
                 android:text="0" />
 
             <Button
+                android:id="@+id/btnSpecificAction"
                 android:layout_width="wrap_content"
                 android:layout_height="60dp"
-                android:text="Specific Action(No.)"
-                android:id="@+id/btnSpecificAction"
-                android:layout_weight="1" />
+                android:layout_weight="1"
+                android:text="Specific Action(No.)" />
 
             <EditText
+                android:id="@+id/edtTempo"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:id="@+id/edtTempo"
-                android:inputType="numberDecimal"
-                android:text="1.0"
-                android:layout_below="@+id/btnCalculate"
                 android:layout_alignParentLeft="true"
                 android:layout_alignParentStart="true"
-                android:textAlignment="center"
-                android:layout_weight="1" />
-            <Button
-                android:layout_width="wrap_content"
-                android:layout_height="60dp"
-                android:text="Tempo"
-                android:id="@+id/btnTempo"
-                android:layout_weight="1" />
+                android:layout_below="@+id/btnCalculate"
+                android:layout_weight="1"
+                android:inputType="numberDecimal"
+                android:text="1.0"
+                android:textAlignment="center" />
 
             <Button
+                android:id="@+id/btnTempo"
                 android:layout_width="wrap_content"
                 android:layout_height="60dp"
-                android:text="CAN STOP"
+                android:layout_weight="1"
+                android:text="Tempo" />
+
+            <Button
                 android:id="@+id/btnCanStop"
-                android:layout_weight="1" />
+                android:layout_width="wrap_content"
+                android:layout_height="60dp"
+                android:layout_weight="1"
+                android:text="CAN STOP" />
 
         </TableRow>
 
         <TableRow
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:paddingBottom="10dp"
             android:paddingLeft="10dp"
-            android:paddingRight="10dp"
-            android:paddingBottom="10dp">
+            android:paddingRight="10dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:text="GoBacktoDockingStation: "
-                android:textSize="20dp"/>
+                android:textSize="20dp" />
 
             <ImageButton
+                android:id="@+id/btnGoAwayDockingStation"
                 android:layout_width="80dp"
                 android:layout_height="60dp"
                 android:layout_gravity="center"
-                android:src="@drawable/go_away_docking"
-                android:id="@+id/btnGoAwayDockingStation"
-                android:paddingTop="5dp"
-                android:paddingRight="20dp"
                 android:paddingBottom="5dp"
-                android:paddingLeft="10dp" />
+                android:paddingLeft="10dp"
+                android:paddingRight="20dp"
+                android:paddingTop="5dp"
+                android:src="@drawable/go_away_docking" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
+                android:paddingRight="20dp"
                 android:text="Far-filed: "
-                android:textSize="20dp"
-                android:paddingRight="20dp"/>
+                android:textSize="20dp" />
 
             <CheckBox
+                android:id="@+id/cbGoToB"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="goToB"
-                android:id="@+id/cbGoToB"
+                android:layout_gravity="center_vertical"
                 android:checked="false"
+                android:paddingRight="10dp"
                 android:scaleX="1.50"
                 android:scaleY="1.50"
-                android:paddingRight="10dp"
-                android:layout_gravity="center_vertical"/>
+                android:text="goToB" />
 
             <EditText
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
                 android:id="@+id/edtDocking_ixB"
-                android:inputType="numberDecimal|numberSigned"
-                android:text="10.0"
-                android:textAlignment="center"
-                android:layout_weight="1"
-                android:paddingLeft="30dp"
-                android:layout_gravity="center_vertical" />
-
-            <EditText
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:layout_weight="1"
+                android:inputType="numberDecimal|numberSigned"
+                android:paddingLeft="30dp"
+                android:text="10.0"
+                android:textAlignment="center" />
+
+            <EditText
                 android:id="@+id/edtDocking_iyB"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:layout_weight="1"
                 android:inputType="numberDecimal|numberSigned"
                 android:text="5.0"
-                android:textAlignment="center"
-                android:layout_weight="1"
-                android:layout_gravity="center_vertical"/>
+                android:textAlignment="center" />
 
             <EditText
+                android:id="@+id/edtDocking_ithetaB"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:id="@+id/edtDocking_ithetaB"
+                android:layout_gravity="center_vertical"
+                android:layout_weight="1"
                 android:inputType="numberDecimal|numberSigned"
                 android:text="0.0"
-                android:textAlignment="center"
-                android:layout_weight="1"
-                android:layout_gravity="center_vertical"/>
+                android:textAlignment="center" />
 
             <ImageButton
-                android:layout_width="60dp"
-                android:layout_height="60dp"
-                android:layout_gravity="center"
-                android:src="@drawable/go_back_docking"
                 android:id="@+id/btnGoBackDockingStation"
-                android:padding="5dp"
-                android:paddingTop="5dp"
-                android:paddingRight="5dp"
-                android:paddingBottom="5dp"
-                android:paddingLeft="5dp" />
-
-            <ImageButton
                 android:layout_width="60dp"
                 android:layout_height="60dp"
                 android:layout_gravity="center"
-                android:src="@drawable/dockingstop"
-                android:id="@+id/btnStopDocking"
                 android:padding="5dp"
-                android:paddingTop="5dp"
-                android:paddingRight="5dp"
+                android:paddingBottom="5dp"
                 android:paddingLeft="5dp"
-                android:paddingBottom="5dp" />
+                android:paddingRight="5dp"
+                android:paddingTop="5dp"
+                android:src="@drawable/go_back_docking" />
+
+            <ImageButton
+                android:id="@+id/btnStopDocking"
+                android:layout_width="60dp"
+                android:layout_height="60dp"
+                android:layout_gravity="center"
+                android:padding="5dp"
+                android:paddingBottom="5dp"
+                android:paddingLeft="5dp"
+                android:paddingRight="5dp"
+                android:paddingTop="5dp"
+                android:src="@drawable/dockingstop" />
 
         </TableRow>
 
         <TableRow
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:paddingBottom="10dp"
             android:paddingLeft="10dp"
-            android:paddingRight="10dp"
-            android:paddingBottom="10dp">
+            android:paddingRight="10dp">
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="Docking stress test: "
+            android:textSize="20dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="Rad/Theta:(min/max/step) "
+            android:textSize="20dp" />
+
+        <EditText
+            android:id="@+id/edtDocking_radiusMin"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:inputType="numberDecimal"
+            android:text="80"
+            android:textAlignment="center" />
+
+        <EditText
+            android:id="@+id/edtDocking_radiusMax"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:inputType="numberDecimal"
+            android:text="200"
+            android:textAlignment="center" />
+
+        <EditText
+            android:id="@+id/edtDocking_radiusStep"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:inputType="numberDecimal"
+            android:text="10"
+            android:textAlignment="center" />
+
+        <EditText
+            android:id="@+id/edtDocking_angleMin"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:inputType="numberDecimal"
+            android:text="5"
+            android:textAlignment="center" />
+
+        <EditText
+            android:id="@+id/edtDocking_angleMax"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:inputType="numberDecimal"
+            android:text="10"
+            android:textAlignment="center" />
+
+        <EditText
+            android:id="@+id/edtDocking_angleStep"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:inputType="numberDecimal"
+            android:text="5"
+            android:textAlignment="center" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="Cycle(s): "
+            android:textSize="20dp" />
+
+        <EditText
+            android:id="@+id/edtDocking_Cycles"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:inputType="numberDecimal"
+            android:text="1"
+            android:textAlignment="center" />
+
+        <ImageButton
+            android:id="@+id/btnGoBackDockingStationCycle"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:layout_gravity="center"
+            android:paddingBottom="5dp"
+            android:paddingLeft="0dp"
+            android:paddingRight="0dp"
+            android:paddingTop="5dp"
+            android:src="@drawable/go_back_docking_cycle" />
+        </TableRow>
+
+        <TableRow
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="10dp"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:text="FollowUser: "
-                android:textSize="20dp"/>
+                android:textSize="20dp" />
 
             <ImageButton
+                android:id="@+id/btnInitFollowUser"
                 android:layout_width="80dp"
                 android:layout_height="60dp"
                 android:layout_gravity="center"
-                android:src="@drawable/go_away_docking"
-                android:id="@+id/btnInitFollowUser"
-                android:paddingTop="5dp"
-                android:paddingRight="20dp"
                 android:paddingBottom="5dp"
-                android:paddingLeft="10dp" />
+                android:paddingLeft="10dp"
+                android:paddingRight="20dp"
+                android:paddingTop="5dp"
+                android:src="@drawable/go_away_docking" />
 
         </TableRow>
 
 
-
         <TextView
+            android:id="@+id/txtSensorInfo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:id="@+id/txtSensorInfo"
-            android:textSize="20dp"
-            android:text="Sensor Information"
+            android:paddingBottom="10dp"
             android:paddingLeft="10dp"
             android:paddingRight="10dp"
-            android:paddingBottom="10dp" />
+            android:text="Sensor Information"
+            android:textSize="20dp" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
             android:layout_gravity="bottom"
+            android:orientation="vertical"
             android:paddingBottom="65dp">
 
             <TableRow
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content" >
+                android:layout_height="wrap_content">
 
                 <ProgressBar
+                    android:id="@+id/progressBar_DockIR_R_R"
                     style="?android:attr/progressBarStyleHorizontal"
                     android:layout_width="fill_parent"
                     android:layout_height="match_parent"
-                    android:id="@+id/progressBar_DockIR_R_R"
+                    android:layout_weight="1"
                     android:max="90"
-                    android:paddingRight="5dp"
-                    android:layout_weight="1" />
+                    android:paddingRight="5dp" />
 
                 <ProgressBar
-                    style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="fill_parent"
-                    android:layout_height="wrap_content"
                     android:id="@+id/progressBar_DockIR_R_C"
-                    android:max="90"
-                    android:paddingRight="5dp"
-                    android:layout_weight="1"/>
-
-                <ProgressBar
                     style="?android:attr/progressBarStyleHorizontal"
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="90"
+                    android:paddingRight="5dp" />
+
+                <ProgressBar
                     android:id="@+id/progressBar_DockIR_R_L"
-                    android:max="90"
-                    android:paddingRight="5dp"
-                    android:layout_weight="1" />
-
-                <ProgressBar
                     style="?android:attr/progressBarStyleHorizontal"
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="90"
+                    android:paddingRight="5dp" />
+
+                <ProgressBar
                     android:id="@+id/Space1"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:max="90"
                     android:paddingRight="10dp"
-                    android:layout_weight="1"
                     android:visibility="invisible" />
 
                 <ProgressBar
-                    style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="fill_parent"
-                    android:layout_height="wrap_content"
                     android:id="@+id/progressBar_DockIR_C_R"
-                    android:max="90"
-                    android:paddingRight="5dp"
-                    android:layout_weight="1" />
-
-                <ProgressBar
                     style="?android:attr/progressBarStyleHorizontal"
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
-                    android:id="@+id/progressBar_DockIR_C_C"
-                    android:max="90"
-                    android:paddingRight="5dp"
-                    android:layout_weight="1" />
-
-                <ProgressBar
-                    style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="fill_parent"
-                    android:layout_height="wrap_content"
-                    android:id="@+id/progressBar_DockIR_C_L"
-                    android:max="90"
-                    android:paddingRight="5dp"
-                    android:layout_weight="1" />
-
-
-                <ProgressBar
-                    style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="fill_parent"
-                    android:layout_height="wrap_content"
-                    android:id="@+id/Space2"
-                    android:max="90"
-                    android:paddingRight="5dp"
                     android:layout_weight="1"
-                    android:visibility="invisible"/>
+                    android:max="90"
+                    android:paddingRight="5dp" />
 
                 <ProgressBar
+                    android:id="@+id/progressBar_DockIR_C_C"
                     style="?android:attr/progressBarStyleHorizontal"
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="90"
+                    android:paddingRight="5dp" />
+
+                <ProgressBar
+                    android:id="@+id/progressBar_DockIR_C_L"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="90"
+                    android:paddingRight="5dp" />
+
+
+                <ProgressBar
+                    android:id="@+id/Space2"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="90"
+                    android:paddingRight="5dp"
+                    android:visibility="invisible" />
+
+                <ProgressBar
                     android:id="@+id/progressBar_DockIR_L_R"
-                    android:max="90"
-                    android:paddingRight="5dp"
-                    android:layout_weight="1" />
-
-                <ProgressBar
                     style="?android:attr/progressBarStyleHorizontal"
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="90"
+                    android:paddingRight="5dp" />
+
+                <ProgressBar
                     android:id="@+id/progressBar_DockIR_L_C"
-                    android:max="90"
-                    android:paddingRight="5dp"
-                    android:layout_weight="1" />
-
-                <ProgressBar
                     style="?android:attr/progressBarStyleHorizontal"
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
-                    android:id="@+id/progressBar_DockIR_L_L"
+                    android:layout_weight="1"
                     android:max="90"
-                    android:paddingRight="5dp"
-                    android:layout_weight="1" />
+                    android:paddingRight="5dp" />
+
+                <ProgressBar
+                    android:id="@+id/progressBar_DockIR_L_L"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="90"
+                    android:paddingRight="5dp" />
 
             </TableRow>
         </LinearLayout>

@@ -211,7 +211,8 @@ public class MotionAPI {
 
                 try {   // Update the current position for the neck joints
                     Thread.sleep((short) (stopTime * MCU_UNIT_MSEC));
-                    while (((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus]) & (e_Neck.PitchBusy | e_Neck.PitchBusy)) > 0)
+                    while (((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus]) & (e_Neck.YawBusy | e_Neck.PitchBusy)) > 0 &&
+                            (System.currentTimeMillis() - startTimeStamp) < (3000 + stopTime * MCU_UNIT_MSEC)) // In case, OCP/OLP/OTP issue makes the busy flag not cleaned, so timeout mechanism with 3000 msec is added.
                         Thread.sleep(time_Sleep / 2);
                     NeckStopFlag = 0;   // Reset the flag as 0 for the following process.
                     Log.i(TAG, String.format("This stop process takes %d msec.", System.currentTimeMillis() - startTimeStamp));
@@ -534,36 +535,28 @@ public class MotionAPI {
         int result = e_rtn.Initial;
         short Volume = 1, Index = 0;
         // RobotAvoidanceManager, enable vision-based obstacle detection
-        if (AvoidMode > e_AvoidMode.ByPass) cvRequest = true;
+        if (AvoidMode > e_AvoidMode.ByPass && ((relX != 0) || (relY != 0))) cvRequest = true;
         // clear over current, temperature, and load flag
         clearProtection(false, true);
-        // block the command which is overflow or the command value is in mcu tolerance
-        result = mRobotSendCommand.blockNonsenseCommand(relX, relY, relTheta);
-        if (result > e_rtn.Initial) {
-            float[] targetPose = {relX, relY, relTheta};
+        float[] targetPose = {relX, relY, relTheta};
 
-            if (mRobotSendCommand.sendCommand(MoveToSize(Volume)) > e_rtn.Initial) {
-                if (mRobotSendCommand.sendCommand(relMoveTo(Volume, Index, targetPose, (short) AvoidMode)) > e_rtn.Initial) {
+        if (mRobotSendCommand.sendCommand(MoveToSize(Volume)) > e_rtn.Initial) {
+            if (mRobotSendCommand.sendCommand(relMoveTo(Volume, Index, targetPose, (short) AvoidMode)) > e_rtn.Initial) {
 
-                    result = checkLocomotionStatus();
-                    if ((result <= e_rtn.OT_Neck_Yaw && result >= e_rtn.OL_All) || (result == e_rtn.FailDropIR_Lifted)) {      // If OCP, OLP or OTP is triggered, the process should be terminated and stopped
-                        Stop(e_MotorNo.All, 0.5f);
-                    } else if ((result <= e_rtn.FailDropIR_R70 && result >= e_rtn.FailDropIR_LR70) || result == e_rtn.FailDropIR_LR45) {
-                        result = recoverFromAntiDrop(result);
-                    } else if (result == e_rtn.Trapping || result == e_rtn.Bumping) {
-                        result = recoverFromBumping(result);
-                    }
-                } else {
-                    result = e_rtn.FailSendCmdData;
+                result = checkLocomotionStatus();
+                if ((result <= e_rtn.OT_Neck_Yaw && result >= e_rtn.OL_All) || (result == e_rtn.FailDropIR_Lifted)) {      // If OCP, OLP or OTP is triggered, the process should be terminated and stopped
+                    Stop(e_MotorNo.All, 0.5f);
+                } else if ((result <= e_rtn.FailDropIR_R70 && result >= e_rtn.FailDropIR_LR70) || result == e_rtn.FailDropIR_LR45) {
+                    result = recoverFromAntiDrop(result);
+                } else if (result == e_rtn.Trapping || result == e_rtn.Bumping) {
+                    result = recoverFromBumping(result);
                 }
             } else {
                 result = e_rtn.FailSendCmdData;
-                Log.i(TAG, String.format("relMoveToBridge: Fail send command size"));
             }
-        } else if (result == e_rtn.FailOverflow) { // to block overflow command
-            result = e_rtn.FailOverflow;
-        } else {  // command is under mcu tolerance, so return pass without sending to mcu
-            result = e_rtn.Pass;
+        } else {
+            result = e_rtn.FailSendCmdData;
+            Log.i(TAG, String.format("relMoveToBridge: Fail send command size"));
         }
         Log.i(TAG, String.format("relMoveToBridge Odometry after action(%.3f, %.3f, %.3f) and result: %d", mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_X], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Y], Math.toDegrees(mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Odometry_Theta]), result));
         // RobotAvoidanceManager
@@ -773,7 +766,7 @@ public class MotionAPI {
             Log.i(TAG, String.format("After insertInitialPointSubmap volume = %d", RelSegPath.size()));
             // check and remove the command under the mcu tolerance
             for (int i = 0; i < RelSegPath.size(); i++) {
-                int rtn_blockNonsenseCommand = mRobotSendCommand.blockNonsenseCommand(RelSegPath.get(i).x, RelSegPath.get(i).y, RelSegPath.get(i).theta);
+                int rtn_blockNonsenseCommand = blockNonsenseCommand(RelSegPath.get(i).x, RelSegPath.get(i).y, RelSegPath.get(i).theta);
                 if (rtn_blockNonsenseCommand == e_rtn.BlockCommand) {
                     Log.i(TAG, String.format("remove under closing local condition pose(%3.3f, %3.3f, %3.3f)", RelSegPath.get(i).x, RelSegPath.get(i).y, Math.toDegrees(RelSegPath.get(i).theta)));
                     RelSegPath.remove(i);
@@ -2317,6 +2310,22 @@ public class MotionAPI {
             }
         }
         return 0;
+    }
+
+    public int blockNonsenseCommand(float x, float y, float theta) {
+        int result = e_rtn.Initial;
+        short x_Cmd = (short) (MCU_UNIT_M * x), y_Cmd = (short) (MCU_UNIT_M * y), theta_Cmd = (short) (MCU_UNIT_DEG * Math.toDegrees(theta));
+        if (Math.abs(x_Cmd) >= Short.MAX_VALUE - 1 || Math.abs(y_Cmd) >= Short.MAX_VALUE - 1 || Math.abs(theta_Cmd) >= Short.MAX_VALUE - 1) {
+            Log.i(TAG, String.format("The input command is overflow!"));
+            result = e_rtn.FailOverflow;
+        } else {
+            float distance_Cmd = (float) Math.sqrt(x * x + y * y);
+            if (distance_Cmd <= RobotSpec.distance_min && Math.abs(theta) <= RobotSpec.angle_min) {
+                Log.i(TAG, String.format("The input command is too small!"));
+                result = e_rtn.BlockCommand;
+            } else result = e_rtn.Pass;
+        }
+        return result;
     }
 
 

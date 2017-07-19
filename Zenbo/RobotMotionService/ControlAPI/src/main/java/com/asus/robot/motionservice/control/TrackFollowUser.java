@@ -9,6 +9,7 @@ import com.asus.robot.motionservice.control.Class.UserPose3D;
 import com.asus.robot.motionservice.control.Class.cvPose3D;
 import com.asus.robot.motionservice.control.Constant.e_CmdID;
 import com.asus.robot.motionservice.control.Constant.e_Sensor;
+import com.asus.robot.motionservice.control.Constant.e_Status;
 
 import java.util.Arrays;
 
@@ -18,48 +19,44 @@ import java.util.Arrays;
 
 public class TrackFollowUser {
     private final String TAG = this.getClass().getSimpleName();
+    //
+    RobotStatus mRobotStatus = new RobotStatus();
+    MotionUtil mMotionUtil = new MotionUtil();
+    private SensorInfo mSensorInfo;
 
     // public final static int Sonar_FL = 14, Sonar_FC = 15, Sonar_FR = 16, Sonar_Left = 17, Sonar_Right = 18;
     public final static float[] SonarUpperBound = {0.45f, 0.45f, 0.45f, 0.30f, 0.30f};
     public final static float[] SonarLowerBound = {0.25f, 0.25f, 0.25f, 0.15f, 0.15f};
     private final static float[] VectorAngle_rad = {0.34906585f, 0, -0.34906585f, 1.75f, -1.75f};   // Heading directions of sonars (20, 0, -20, 100, -100) deg = (0.3491, 0, -0.3491, 1.92, -1.92) rad
     // private final static float[] VectorAngle_rad = {0.34906585f, 0, -0.34906585f, 1.2217f,  -1.2217f};   // Heading directions of sonars (20, 0, -20, 70, -70) deg = (0.3491, 0, -0.3491, 1.2217, -1.2217) rad
-    private final static float DIST_DRIVE = 1.0f, DIST_STOP = 0.8f;    // = Dist_Threshold
+    private final static float DIST_DRIVE = 0.9f, DIST_STOP = 0.7f;    // = Dist_Threshold
     private final static int e_Yaw = 0, e_Pitch = 1, e_Wheel_L = 0, e_Wheel_R = 1, e_Task_Vel = 0, e_Task_Omega = 1;
 
     //
-    private float cvSampleTime = 0.05f;     // The sampling time from cv is roughly about 0.05 ms (20Hz).
-    private float maxPitchVel = (float) Math.toRadians(45); // minPitchVel = (float) Math.toRadians(5),
-    private float[] Gain = {1.0f, 1.0f, 0.3f, 0.1f};   // Yaw, Pitch, translational/rotational velocities
+    private float cvSampleTime = 0.05f;     // The sampling time from cv is roughly about 0.05 ms (20Hz). Actually, the average frame rate is about 30 Hz on 2017/7/18.
+    private float[] Gain = {0.9f, 1.0f, 0.3f, 0.1f};   // Yaw, Pitch, translational/rotational velocities
     private float[] Tolerance = {(float) Math.toRadians(5), (float) Math.toRadians(5), 0.05f, (float) Math.toRadians(5)};  // cvYaw, cvPitch, cvRadius, cvYaw in (rad, rad, m, rad)
 
-    // VelYaw, VelPitch, vel, omega
-    private float[] maxVel_followUser = {RobotSpec.maxYawVel, maxPitchVel, 0.500f, 0.500f};
-
-
-
-    //
-    RobotStatus mRobotStatus = new RobotStatus();
-    MotionUtil mMotionUtil = new MotionUtil();
-
     // Variables
-    private SensorInfo mSensorInfo;
+    private float maxYawVel = RobotSpec.maxYawVel;
+    private float maxPitchVel = (float) Math.toRadians(45); // minPitchVel = (float) Math.toRadians(5),
     private float Vmax, Amax; // Note that the Vmax / Amax may be changed during the following process, and the parameters are independent of RobotSpec.Vmax/Amax
     private float[] maxTaskSPD, maxTaskAcc;
+
 
 
     public TrackFollowUser() {
         this.Vmax = RobotSpec.Vmax; // Default max. velocity
         this.Amax = RobotSpec.Amax;
         this.maxTaskSPD = new float[]{0.9f * Vmax, 0.5f / RobotSpec.WHEELBASEBy2_m * 0.20f};    // Fix the max. rotational speed as 0.5f // To avoid saturation, the linear speed is product with 0.9.   // this.maxTaskSPD = new float[]{0.9f * Vmax, Vmax / RobotSpec.WHEELBASEBy2_m * 0.20f};    // To avoid saturation, the linear speed is product with 0.9.
-        this.maxTaskAcc = new float[]{1.0f * Amax, Amax / RobotSpec.WHEELBASEBy2_m * 0.50f};
+        this.maxTaskAcc = new float[]{1.0f * Amax, Amax / RobotSpec.WHEELBASEBy2_m * 1.00f};
     }
 
     public void setVmaxAmax(float Vmax, float Amax) {
         this.Vmax = Vmax;
         this.Amax = Amax;
         this.maxTaskSPD = new float[]{0.9f * Vmax, 0.5f / RobotSpec.WHEELBASEBy2_m * 0.20f};  // Fix the max. rotational speed based on "RobotSpec.Vmax" instead of Vmax
-        this.maxTaskAcc = new float[]{1.0f * Amax, Amax / RobotSpec.WHEELBASEBy2_m * 0.50f};
+        this.maxTaskAcc = new float[]{1.0f * Amax, Amax / RobotSpec.WHEELBASEBy2_m * 1.00f};
     }
 
 
@@ -134,14 +131,11 @@ public class TrackFollowUser {
         float[] oldBaseJointSPD = mRobotStatus.getBaseJointSPD();
         float[] oldNeckJointSPD = mRobotStatus.getNeckJointSPD();
 
-
         // Adjust the input cvRawPose3D(yaw, pitch, rho)
         cvAdjustPose3D = adjustcvPose3D(cvRawPose3D, PersonDetectFlag);
 
-
         // Design the velocity of the Pitch joint. Note that the speed is limited by minPitch_followUser and maxPitch_followUser
         float[] NeckJointSPD = calculateNeckJointSPD(cvAdjustPose3D.yaw, cvAdjustPose3D.pitch);
-
 
         // Calculate the linear and rotational speeds of the base
         float[] BaseJointSPD = {0, 0}, BaseTaskSPD = {0, 0};
@@ -159,7 +153,7 @@ public class TrackFollowUser {
         Log.i(TAG, String.format("followUser @ TimeStamp: %.3f; %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f; %s; "
                         + "SPD: %.3f, %.3f; %.3f, %.3f; %.3f, %.3f; " + "U: %.3f, %.3f; %.3f, %.3f; %.3f, %.3f; "
                         + "absUserPose3D(x, y, z, theta) = (%.3f, %.3f, %.3f, %.3f); NeckEnc(Yaw, Pitch) = (%.3f, %.3f); ",
-                mSensorInfo.SensorData[e_Sensor.TimeStamp], cvRawPose3D.yaw, cvRawPose3D.pitch, cvRawPose3D.rho, cvAdjustPose3D.yaw, cvAdjustPose3D.pitch, cvAdjustPose3D.rho, Boolean.toString(PersonDetectFlag),
+                (float) mSensorInfo.SensorStatus[e_Status.TimeStamp] / 1000f, cvRawPose3D.yaw, cvRawPose3D.pitch, cvRawPose3D.rho, cvAdjustPose3D.yaw, cvAdjustPose3D.pitch, cvAdjustPose3D.rho, Boolean.toString(PersonDetectFlag),
                 NeckJointSPD[0], NeckJointSPD[1], BaseTaskSPD[0], BaseTaskSPD[1], Vel[e_Task_Vel], Vel[e_Task_Omega], U_att[0], U_att[1], U_rep[0], U_rep[1], U_res[0], U_res[1],
                 absUserPose3D.x, absUserPose3D.y, absUserPose3D.z, absUserPose3D.theta, mSensorInfo.SensorData[e_Sensor.NeckYawEnc], mSensorInfo.SensorData[e_Sensor.NeckPitchEnc]
         ) + mMotionUtil.generateSensorInfoString(mSensorInfo));
@@ -227,10 +221,10 @@ public class TrackFollowUser {
         // Design rotational speed of the yaw joint.
         float diffYaw = mMotionUtil.DeadZone(cvYawAngle - mSensorInfo.SensorData[e_Sensor.NeckYawEnc], -Tolerance[e_Yaw], Tolerance[e_Yaw]);
         // float diffYaw = cvYawAngle - mSensorInfo.SensorData[e_Sensor.NeckYawEnc];
-        NeckJointSPD[e_Yaw] = mMotionUtil.Bound((float) (Gain[e_Yaw] * Math.tanh(3 * diffYaw)), -maxVel_followUser[e_Yaw], maxVel_followUser[e_Yaw]);  // "3": Tuned in MATLAB
+        NeckJointSPD[e_Yaw] = mMotionUtil.Bound((float) (Gain[e_Yaw] * Math.tanh(3 * diffYaw)), -maxYawVel, maxYawVel);  // "3": Tuned in MATLAB
 
         if (Math.abs(cvPitchAngle) > Tolerance[e_Pitch])    // Only if cvPitchAngle > 5 deg, calculate the speed. Otherwise, speed = 0.
-            NeckJointSPD[1] = mMotionUtil.Bound(Gain[e_Pitch] * cvPitchAngle, -maxVel_followUser[e_Pitch], maxVel_followUser[e_Pitch]); // TODO: What if the tilt angle at initial is less than 5 degrees?
+            NeckJointSPD[1] = mMotionUtil.Bound(Gain[e_Pitch] * cvPitchAngle, -maxPitchVel, maxPitchVel);
 
         return NeckJointSPD;
     }
@@ -239,15 +233,14 @@ public class TrackFollowUser {
     private float[] calculateBaseTaskSPD(float[] oldBaseJointSPD, int MoveType) {
 
         float[] BaseTaskSPD = calculatePotentialField(DriveDistance_rho(cvAdjustPose3D.rho), cvAdjustPose3D.yaw, mRobotStatus.convertBase_Joint2Task(oldBaseJointSPD));
-        if ((MoveType & 0x01) == 0) {        // 0x01: only linear (forward) speed allowed, e.g. B60 is triggered.
+        if ((MoveType & 0x01) == 0) {       // 0x01: only linear (forward) speed allowed, e.g. B60 is triggered.
             BaseTaskSPD[e_Task_Vel] = 0;
             gSafetyCount = 0;
         }
-        if ((MoveType & 0x02) == 0) {         // 0x02: only rotational speed allowed, e.g. L/R70; L/R45
+        if ((MoveType & 0x02) == 0) {       // 0x02: only rotational speed allowed, e.g. L/R70; L/R45
             BaseTaskSPD[e_Task_Omega] = 0;
             gSafetyCount = 0;
-        }
-                                            // 0x03: both linear and rotational speeds limited.
+        }                                   // 0x03 ( = 0x01 + 0x02): both linear and rotational speeds limited.
 
         return BaseTaskSPD;
     }
@@ -282,24 +275,23 @@ public class TrackFollowUser {
     /**
      * Calculate the potential field (U_res = U_att + U_rep): resultant = attractive + repulsive
      *
-     * @param cvRadius m
-     * @param cvYawAngle rad
+     * @param relCVRadius (m): Distance between Zenbo and user w.r.t the target pose (DIST_STOP = 0.7 m)
+     * @param cvYawAngle (rad) Rotational angle rel. with respect
      * @return
      */
     private float[] a = {-5.0f, -5.0f, -5.0f, -6.67f, -6.67f};
     private float[] b = {2.25f, 2.25f, 2.25f, 2.0f, 2.0f};
     private float[] U_att = {0, 0}, U_rep = {0, 0}, U_res = {0, 0}, Vel = {0, 0};
 
-    private float[] calculatePotentialField(float cvRadius, float cvYawAngle, float[] oldBaseTaskSPD) {
+    private float[] calculatePotentialField(float relCVRadius, float cvYawAngle, float[] oldBaseTaskSPD) {
         float maxDist_m = 1.0f;     // max dist. for normalizing the attractive potential field
         float Ka = 2.0f;            // constant gain for attractive
         float[] Kr = new float[]{0.6944f, 0.6944f, 0.6944f, 0.8999f, 0.8999f};            // constant gain for repulsive : To normalize the gain, Kr = [1/1.44, 1/1.44, 1/1.44, 1/1.1112, 1/1.1112] in MATLAB
 
         // Calculate the attractive potential field
-        float NormalFactor = mMotionUtil.Bound(cvRadius / maxDist_m, 0, 2);
+        float NormalFactor = mMotionUtil.Bound(relCVRadius / maxDist_m, 0, 2);
         U_att = new float[]{(float) (Ka * NormalFactor * Math.cos(cvYawAngle)),
                             (float) (Ka * NormalFactor * Math.sin(cvYawAngle))};
-
 
         // Calculate the repulsive potential field
         U_rep = new float[]{0, 0};    // in x- and y-axis
@@ -320,51 +312,38 @@ public class TrackFollowUser {
         U_res = new float[]{mMotionUtil.Bound(U_att[0] + U_rep[0], 0, 2),
                             mMotionUtil.Bound(U_att[1] + U_rep[1], -1, 1)}; // in x and y direction
 
-
-        // Determine the linear speed
-        float linearVel = maxVelBound(U_res, cvRadius, oldBaseTaskSPD);
-
-
-
-        // Determine the rotational speed
-        if (Math.abs(cvAdjustPose3D.yaw) <= Tolerance[3])   // 5 deg
-            Vel[e_Task_Omega] = 0;
-        else if (cvRadius <= 0)       // TODO Why "cvRadius <= 0"? Why not "cvAdjustPose3D."    > Tolerance[3]
-            Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.sinh(4 * cvYawAngle) / 5);
-        else if (AvoidFlag)   // cvRadius > 0, then obstacle-avoidance
-            Vel[e_Task_Omega] = (float) (0.5f * maxTaskSPD[e_Task_Omega] * Math.atan2(U_res[1], U_res[0]));
-        else
-            Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.atan2(U_res[1], U_res[0]));
-
+        // Determine the linear and angular velocities
+        float linearVel = maxLinearVelBound(U_res, relCVRadius, oldBaseTaskSPD);
+        float angularVel = maxAngularVelBound(relCVRadius, cvYawAngle, oldBaseTaskSPD, AvoidFlag);
 
         // Hysteresis curve for braking down quickly but speeding up slowly; limit the max. acceleration/deceleration; limit the max./min. speed
-        return new float[]{ linearVel,    // Quick deceleration, slow acceleration
-                            mMotionUtil.Bound(mMotionUtil.Bound(Vel[e_Task_Omega], oldBaseTaskSPD[e_Task_Omega] - maxTaskAcc[e_Task_Omega] * cvSampleTime, oldBaseTaskSPD[e_Task_Omega] + maxTaskAcc[e_Task_Omega] * cvSampleTime), -maxTaskSPD[e_Task_Omega], maxTaskSPD[e_Task_Omega])};         // (Amax-(-Amax)) / 0.2147 (m) =  4.6577 (rad/s^2) and 0.025 is used to limit the response of the wheels
+        return new float[]{ linearVel, angularVel};
 
     }
 
-    private float maxVelBound(float[] U_res, float cvRadius, float[] oldBaseTaskSPD) {
+    private float maxLinearVelBound(float[] U_res, float relCVRadius, float[] oldBaseTaskSPD) {
         float[] frontSonar = new float[]{mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR]};
         float[] sideSonar = new float[]{mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right]};
         float localMaxVel, localMaxAcc, localMaxDec;
 
-        if (cvRadius < 0.5f || getMinValue(frontSonar) < 0.25f || getMinValue(sideSonar) < 0.15f) { // Extreme dangerour -> Rotation only
+        // Quick deceleration, slow acceleration
+        if (relCVRadius < 0.5f || getArrayMinValue(frontSonar) < 0.25f || getArrayMinValue(sideSonar) < 0.15f) {                 // Extreme dangerour -> Rotation only
             Vel[e_Task_Vel] = 0.10f * U_res[e_Task_Vel];  // 0.5f * maxTaskSPD[e_Task_Vel] * U_res[e_Task_Vel];
             localMaxVel = 0.10f;
             localMaxAcc = maxTaskAcc[e_Task_Vel] * (cvSampleTime * 0.20f);
             localMaxDec = maxTaskAcc[e_Task_Vel] * cvSampleTime;   // max. deceleration
-        } else if (cvRadius < 1.0f || getMinValue(frontSonar) < 0.45f || getMinValue(sideSonar) < 0.3f) {          // Dangerous
+        } else if (relCVRadius < 1.0f || getArrayMinValue(frontSonar) < 0.45f || getArrayMinValue(sideSonar) < 0.3f) {           // Dangerous
             Vel[e_Task_Vel] = 0.25f * U_res[e_Task_Vel];  // 0.5f * maxTaskSPD[e_Task_Vel] * U_res[e_Task_Vel];
             localMaxVel = 0.25f;
             localMaxAcc = maxTaskAcc[e_Task_Vel] * (cvSampleTime * 0.25f);
             localMaxDec = maxTaskAcc[e_Task_Vel] * cvSampleTime;   // max. deceleration
-        } else if (cvRadius > 2.0f && getMinValue(frontSonar) > 0.9f && getMinValue(sideSonar) > 0.6f) {    // Safe, two times of the extreme dangerous case
+        } else if (relCVRadius > 2.0f && getArrayMinValue(frontSonar) > 0.9f && getArrayMinValue(sideSonar) > 0.6f) {            // Safe, two times of the extreme dangerous case
             Vel[e_Task_Vel] = maxTaskSPD[e_Task_Vel] * U_res[e_Task_Vel];
             localMaxVel = maxTaskSPD[e_Task_Vel];
             localMaxAcc = maxTaskAcc[e_Task_Vel] * (cvSampleTime * 0.50f);
             localMaxDec = maxTaskAcc[e_Task_Vel] * (cvSampleTime * 0.35f);   // localMaxDec should not be max. especially the user and obstacles are far away from Zenbo
-        } else {
-            Vel[e_Task_Vel] = maxTaskSPD[e_Task_Vel] * U_res[e_Task_Vel];
+        } else {    //
+            Vel[e_Task_Vel] = maxTaskSPD[e_Task_Vel] * U_res[e_Task_Vel];                                           // Normal state
             localMaxVel = 0.8f * maxTaskSPD[e_Task_Vel];
             localMaxAcc = maxTaskAcc[e_Task_Vel] * (cvSampleTime * 0.35f);
             localMaxDec = maxTaskAcc[e_Task_Vel] * (cvSampleTime * 0.50f);   // max. deceleration
@@ -373,8 +352,28 @@ public class TrackFollowUser {
 
 
         // First, bounded by max. Acc/Dec ; second, bounded by max. velocity.
-        return mMotionUtil.Bound(mMotionUtil.Bound(Vel[e_Task_Vel], oldBaseTaskSPD[e_Task_Vel] - localMaxDec, oldBaseTaskSPD[e_Task_Vel] + localMaxAcc), 0.000f, localMaxVel);
+        return mMotionUtil.Bound(mMotionUtil.Bound(Vel[e_Task_Vel], 0.000f, localMaxVel), oldBaseTaskSPD[e_Task_Vel] - localMaxDec, oldBaseTaskSPD[e_Task_Vel] + localMaxAcc);  // return mMotionUtil.Bound(mMotionUtil.Bound(Vel[e_Task_Vel], oldBaseTaskSPD[e_Task_Vel] - localMaxDec, oldBaseTaskSPD[e_Task_Vel] + localMaxAcc), 0.000f, localMaxVel);
     }
+
+
+    private float maxAngularVelBound(float relCVRadius, float cvYawAngle, float[] oldBaseTaskSPD, boolean AvoidFlag) {
+
+        // Determine the rotational speed
+        if (Math.abs(cvAdjustPose3D.yaw) <= Tolerance[3])   // Stop while the error is less than 5 deg
+            Vel[e_Task_Omega] = 0;
+        else if (relCVRadius <= 0)                          // "relCVRadius <= 0" is a relative distance from the target point.  In case, the robot is too close to the user,
+            Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.sinh(4 * cvYawAngle) / 5);
+        else if (AvoidFlag)                                 // relCVRadius > 0, and obstacle-avoidance algorithm is triggered.
+            Vel[e_Task_Omega] = (float) (0.6f * maxTaskSPD[e_Task_Omega] * Math.atan2(U_res[1], U_res[0]));
+        else
+            Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.atan2(U_res[1], U_res[0]));
+
+        // (Amax-(-Amax)) / 0.2147 (m) =  4.6577 (rad/s^2) and 0.025 is used to limit the response of the wheels
+        float localMaxAcc = maxTaskAcc[e_Task_Omega] * cvSampleTime;
+        return mMotionUtil.Bound(mMotionUtil.Bound(Vel[e_Task_Omega], -maxTaskSPD[e_Task_Omega], maxTaskSPD[e_Task_Omega]), oldBaseTaskSPD[e_Task_Omega] - localMaxAcc, oldBaseTaskSPD[e_Task_Omega] + localMaxAcc);    // return mMotionUtil.Bound(mMotionUtil.Bound(Vel[e_Task_Omega], oldBaseTaskSPD[e_Task_Omega] - localMaxAcc, oldBaseTaskSPD[e_Task_Omega] + localMaxAcc), -maxTaskSPD[e_Task_Omega], maxTaskSPD[e_Task_Omega]);
+    }
+
+
 
     private void recordCmdToFile() {
         /* Created by Justin for debug
@@ -384,18 +383,18 @@ public class TrackFollowUser {
 //            BufferedWriter bufw = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(mapFile.getAbsolutePath())));
             if(count_follow == 0){
                 bufw_follow = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(mapFile.getAbsolutePath())));
-                bufw_follow.write("cvYawAngle:" + cvYawAngle + ", cvPitchAngle:" + cvPitchAngle + ", cvRadius:" + cvRadius);
+                bufw_follow.write("cvYawAngle:" + cvYawAngle + ", cvPitchAngle:" + cvPitchAngle + ", relCVRadius:" + relCVRadius);
                 bufw_follow.flush();
                 bufw_follow.newLine();
 //                bufw.close();
                 count_follow = 1;
             }else{
-                bufw_follow.write("cvYawAngle:" + cvYawAngle + ", cvPitchAngle:" + cvPitchAngle + ", cvRadius:" + cvRadius);
+                bufw_follow.write("cvYawAngle:" + cvYawAngle + ", cvPitchAngle:" + cvPitchAngle + ", relCVRadius:" + relCVRadius);
                 bufw_follow.flush();
                 bufw_follow.newLine();
 //                bufw.close();
             }
-//            bufw.write("cvYawAngle:" + cvYawAngle + ", cvPitchAngle:" + cvPitchAngle + ", cvRadius:" + cvRadius);
+//            bufw.write("cvYawAngle:" + cvYawAngle + ", cvPitchAngle:" + cvPitchAngle + ", relCVRadius:" + relCVRadius);
 //            bufw.flush();
 //            bufw.append("\n");
 //            bufw.newLine();
@@ -410,7 +409,7 @@ public class TrackFollowUser {
 
 
     // Get the maximum value
-    private float getMaxValue(float[] array) {
+    private float getArrayMaxValue(float[] array) {
         float maxValue = array[0];
         for (int i = 1; i < array.length; i++)
             if (array[i] > maxValue)
@@ -419,8 +418,8 @@ public class TrackFollowUser {
         return maxValue;
     }
 
-    // Get the maximum value
-    private float getMinValue(float[] array) {
+    // Get the maximum value of an array - this function should be moved to Util.java
+    private float getArrayMinValue(float[] array) {
         float minValue = array[0];
         for (int i = 1; i < array.length; i++)
             if (array[i] < minValue)

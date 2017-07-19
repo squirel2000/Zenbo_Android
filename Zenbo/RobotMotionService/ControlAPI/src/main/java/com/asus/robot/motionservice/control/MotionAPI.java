@@ -207,8 +207,15 @@ public class MotionAPI {
                 result = mRobotSendCommand.sendCommand(mMotionUtil.cmdBytesToHex(e_CmdID.NeckVelCtrl, new short[]{0, 0, (short) (stopTime * MCU_UNIT_MSEC), (short) (stopTime * MCU_UNIT_MSEC)}));
                 VelYaw = VelPitch = 0;
                 NeckStopFlag = 1;
+                long startTimeStamp = System.currentTimeMillis();
+
                 try {   // Update the current position for the neck joints
                     Thread.sleep((short) (stopTime * MCU_UNIT_MSEC));
+                    while (((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus]) & (e_Neck.PitchBusy | e_Neck.PitchBusy)) > 0)
+                        Thread.sleep(time_Sleep / 2);
+                    NeckStopFlag = 0;   // Reset the flag as 0 for the following process.
+                    Log.i(TAG, String.format("This stop process takes %d msec.", System.currentTimeMillis() - startTimeStamp));
+
                     JointAngle = new float[]{mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckYawEnc], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckPitchEnc]};
                     mRobotStatus.setNeckJointPose(JointAngle);
                     mRobotStatus.setNeckJointSPD(new float[]{0, 0});
@@ -1976,7 +1983,7 @@ public class MotionAPI {
             Log.i(TAG, String.format("Time out(%d) with NeckStatus: %d, OCP/OLP/OTP = (%d, %d)", timeOut, mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.CurrentFlag], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.TempFlag]));
             status = e_rtn.FailTimeout;
         } else if (NeckStopFlag == 1) {
-            Log.i(TAG, String.format("Terminated by stop command: Stop(motorNo = 5, stopTime = xxx) "));
+            Log.i(TAG, String.format("Terminated by stop command: Stop(motorNo = 5 or 6, stopTime = xxx) "));
             NeckStopFlag = 0;   // Reset the flag as 0 for the following process.
         }
 

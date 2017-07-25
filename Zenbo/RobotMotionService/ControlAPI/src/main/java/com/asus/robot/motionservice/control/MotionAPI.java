@@ -1110,7 +1110,7 @@ public class MotionAPI {
             mTrackFollowUser.initFollowUser(mRobotSensorManager.mSensorInfo);
             mRobotSensorManager.DataScienceDetectionStatus = e_BumpingStatus.Nothing;
             followUserSafetyFlag = true;
-            setAvoidanceMode(e_AvoidMode.Normal);
+            setAvoidanceMode(e_AvoidMode.ByPass);
             clearProtection(true, true);    // Clear protection OCP, OLP and OTP flags of motors at both neck and base.
         } catch (RemoteException e) {
             e.printStackTrace();

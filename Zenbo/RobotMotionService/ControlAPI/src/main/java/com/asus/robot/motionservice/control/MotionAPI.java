@@ -296,8 +296,8 @@ public class MotionAPI {
      * @return >0 Pass; <0 Fail
      */
     private int checkRemoteControlSafety(int dir, float vx, float wz, float accTime, int AvoidMode) {
-        int result = mSafetyManager.checkRemoteControlSafety(mRobotSensorManager.mSensorInfo);
-
+//        int result = mSafetyManager.checkRemoteControlSafety(mRobotSensorManager.mSensorInfo);
+        int result = mSafetyManager.checkSafety(mRobotSensorManager.mSensorInfo, e_SafetyManager.REMOTE_CTRL_BASE);
         if (AvoidMode == e_AvoidMode.ByPass && result == e_rtn.Avoidance)
             result = e_rtn.Pass; // Filter Normal-avoid mode caused by Stop function called from coordinator
         if (result < e_rtn.Initial) previousResult = result; // Previous error result
@@ -1137,8 +1137,8 @@ public class MotionAPI {
             // Only execute while the SafetyFlag is true. If not, the coordinator should do something and execute initFollowUserBridge() first!
             if (followUserSafetyFlag) {
 
-                result = mSafetyManager.checkFollowUserSafety(mRobotSensorManager.mSensorInfo);
-
+//                result = mSafetyManager.checkFollowUserSafety(mRobotSensorManager.mSensorInfo);
+                result = mSafetyManager.checkSafety(mRobotSensorManager.mSensorInfo, e_SafetyManager.FOLLOW_USER);
                 if ((result <= e_rtn.OT_Neck_Yaw && result >= e_rtn.OL_Wheel_R) || (result == e_rtn.FailDropIR_Lifted)) {      // If OCP, OLP or OTP is triggered, the process should be terminated and stopped
                     followUserSafetyFlag = false;
                     setTaskSpaceVel(0, 0, 1.0f, e_AvoidMode.Normal);
@@ -1785,31 +1785,39 @@ public class MotionAPI {
      */
     private int checkBasePosCtrlStatus() {
         int status = e_rtn.Pass;
-
+        // due to AP team request, even if alarm is triggered, they hope robot still finish left task or movement.
+        // therefore, put the checkObstacleAvoidance and checkAntiDrop in the last.
         try {
             do {
                 Thread.sleep(time_Sleep);
 
-                // Check the OTP, OLP or OCP protections
-                status = mSafetyManager.checkProtection(mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.TempFlag], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.CurrentFlag], mRobotSensorManager.mSensorInfo);
-                if (status < e_rtn.Initial) break;
-
-                // Check the Bumping detection974412
-                status = mSafetyManager.checkBumping(mRobotSensorManager.mSensorInfo.BumpingStatus);
-                if (status < e_rtn.Initial) break;
+//                // Check the OTP, OLP or OCP protections
+//                status = mSafetyManager.checkProtection(mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.TempFlag], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.CurrentFlag], mRobotSensorManager.mSensorInfo);
+//                if (status < e_rtn.Initial) break;
+//
+//                // Check the Bumping detection974412
+//                status = mSafetyManager.checkBumping(mRobotSensorManager.mSensorInfo.BumpingStatus);
+//                if (status < e_rtn.Initial) break;
+                status = mSafetyManager.checkSafety(mRobotSensorManager.mSensorInfo, e_SafetyManager.BASE_POS_CTRL);
+                if(status < e_rtn.Initial) break;
             }
             while (((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Busy) > 0) && (status > e_rtn.Initial));
 
             // Check and analyze the status only after the process is finished for the cases of Avoidance or AntiDrop, because the Busy status should be clear after the predefined time interval.
-            if (status > e_rtn.Initial) {   // (status <= e_rtn.Initial) means OTP/OCP/OLP or bumping is triggered, so skip this if-else case and keep the status.
-                if ((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0)
-                    status = e_rtn.Avoidance;
-                else if ((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.AntiDrop) > 0) {
-                    status = mSafetyManager.checkDropIR(mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.BASE_POS_CTRL);
-                    if (status > e_rtn.Initial)
-                        status = e_rtn.AntiDrop;    // Now we can check "MCU message" directly, so no need to check the DropIRFlag after 100 msec. TY 2017/3/1
-                }
-            }
+//            if (status > e_rtn.Initial) {   // (status <= e_rtn.Initial) means OTP/OCP/OLP or bumping is triggered, so skip this if-else case and keep the status.
+//                if ((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0)
+//                    status = e_rtn.Avoidance;
+//                else if ((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.AntiDrop) > 0) {
+//                    status = mSafetyManager.checkDropIR(mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.BASE_POS_CTRL);
+//                    if (status > e_rtn.Initial)
+//                        status = e_rtn.AntiDrop;    // Now we can check "MCU message" directly, so no need to check the DropIRFlag after 100 msec. TY 2017/3/1
+//                }
+//            }
+
+            if(status > e_rtn.Initial)
+                status = mSafetyManager.checkObstacleAvoidance(mRobotSensorManager.mSensorInfo, e_SafetyManager.BASE_POS_CTRL);
+            if(status > e_rtn.Initial)
+                status = mSafetyManager.checkAntiDrop(mRobotSensorManager.mSensorInfo);
         } catch (InterruptedException e) {
             e.printStackTrace();
         }
@@ -1832,7 +1840,7 @@ public class MotionAPI {
                 if (mRobotSensorManager.DataScienceDetectionStatus != e_BumpingStatus.Nothing)
                     Log.i(TAG, String.format("checkLocomotionStatus DataScienceDetectionStatus: %d", mRobotSensorManager.DataScienceDetectionStatus));
                 Thread.sleep(time_Sleep);
-                status = mSafetyManager.checkRelMoveToSafety(mRobotSensorManager.mSensorInfo); // Check locomotion safety including drop, bumping and protection
+                status = mSafetyManager.checkSafety(mRobotSensorManager.mSensorInfo, e_SafetyManager.REL_MOVE_TO); // Check locomotion safety including drop, bumping and protection
                 setBaseTurningCoeffBridge(); // RobotAvoidanceManager
             } catch (InterruptedException e) {
                 e.printStackTrace();
@@ -1841,7 +1849,9 @@ public class MotionAPI {
         while (((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Busy) > 0) && (status > e_rtn.Initial));
 
         // Check and analyze the base status
-        status = mSafetyManager.checkBaseSafety(status, mRobotSensorManager.mSensorInfo);
+//        status = mSafetyManager.checkBaseSafety(status, mRobotSensorManager.mSensorInfo);
+        if(status > e_rtn.Initial)
+            status = mSafetyManager.checkObstacleAvoidanceTimeout(mRobotSensorManager.mSensorInfo);
         Log.i(TAG, String.format("checkLocoMotionStatus : BaseStatus = %d ; return = %d", mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus], status));
         return status;
     }
@@ -1855,7 +1865,7 @@ public class MotionAPI {
                 Thread.sleep(time_Sleep);
                 getRobotLocation(arrayList);
 
-                status = mSafetyManager.checkRelMoveToSafety(mRobotSensorManager.mSensorInfo); // Check locomotion safety including drop, bumping and protection
+                status = mSafetyManager.checkSafety(mRobotSensorManager.mSensorInfo, e_SafetyManager.REL_MOVE_TO); // Check locomotion safety including drop, bumping and protection
                 setBaseTurningCoeffBridge(); // RobotAvoidanceManager
             } catch (InterruptedException e) {
                 e.printStackTrace();
@@ -1864,7 +1874,9 @@ public class MotionAPI {
         while (((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Busy) > 0) && (status > e_rtn.Initial));
 
         // Check and analyze the base status
-        status = mSafetyManager.checkBaseSafety(status, mRobotSensorManager.mSensorInfo);
+//        status = mSafetyManager.checkBaseSafety(status, mRobotSensorManager.mSensorInfo);
+        if(status > e_rtn.Initial)
+            status = mSafetyManager.checkObstacleAvoidanceTimeout(mRobotSensorManager.mSensorInfo);
         Log.i(TAG, String.format("checkLocoMotionStatus : BaseStatus = %d ; return = %d", mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus], status));
         return status;
     }
@@ -1950,7 +1962,8 @@ public class MotionAPI {
                 e.printStackTrace();
             }
             if (status > e_rtn.Initial) {
-                status = mSafetyManager.checkProtection(mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.TempFlag], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.CurrentFlag], mRobotSensorManager.mSensorInfo);
+//                status = mSafetyManager.checkProtection(mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.TempFlag], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.CurrentFlag], mRobotSensorManager.mSensorInfo);
+                status = mSafetyManager.checkSafety(mRobotSensorManager.mSensorInfo, e_SafetyManager.CONTRL_NECK);
                 if (!((status <= e_rtn.OT_Neck_Yaw && status > e_rtn.OT_Wheel_L) || (status <= e_rtn.OC_Neck_Yaw && status > e_rtn.OC_Wheel_L) || (status <= e_rtn.OL_Neck_Yaw && status >= e_rtn.OL_Wheel_L))) {
                     status = e_rtn.Pass; //Just return status about neck motors
                 }
@@ -1984,7 +1997,7 @@ public class MotionAPI {
 
                 bufIndex = mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] >> 5;  // The 5th~7th bits indicate the index of the buffer in MCU
 
-                status = mSafetyManager.checkRelMoveToSafety(mRobotSensorManager.mSensorInfo); // Check locomotion safety including drop, bumping and protection
+                status = mSafetyManager.checkSafety(mRobotSensorManager.mSensorInfo, e_SafetyManager.REL_MOVE_TO); // Check locomotion safety including drop, bumping and protection
                 setBaseTurningCoeffBridge(); // RobotAvoidanceManager
                 Log.i(TAG, String.format("Loco. Status(Status, index) = (%d, %d)", mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] >> 5)); // The 5th~7th bits indicate the index of the buffer in MCU
             } catch (InterruptedException e) {
@@ -1995,7 +2008,9 @@ public class MotionAPI {
         while ((bufIndex > 5) && (status >= e_rtn.Initial) && (mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Busy) > 0);
 
         // Check and analyze the base status
-        status = mSafetyManager.checkBaseSafety(status, mRobotSensorManager.mSensorInfo);
+//        status = mSafetyManager.checkBaseSafety(status, mRobotSensorManager.mSensorInfo);
+        if(status > e_rtn.Initial)
+            status = mSafetyManager.checkObstacleAvoidanceTimeout(mRobotSensorManager.mSensorInfo);
         Log.i(TAG, String.format("checkLocoMotionBuffer : BaseStatus = %d ; return = %d", mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.BaseStatus], status));
 
         return status;
@@ -2026,7 +2041,7 @@ public class MotionAPI {
                 Log.i(TAG, String.format("checkDockingStatus(Status, State) @ MCU = %d (Hex), %d", Status, State) + mMotionUtil.generateSensorInfoStringForDocking(mRobotSensorManager.mSensorInfo));
 
                 // Check state in SafetyManager
-                result = mSafetyManager.checkDockingHomeSafety(mRobotSensorManager.mSensorInfo);
+                result = mSafetyManager.checkSafety(mRobotSensorManager.mSensorInfo, e_SafetyManager.DOCKING_HOME);
                 if ((result < e_rtn.Initial)) {      // OCP, OLP or OTP / bumping / drop
                     Log.i(TAG, String.format("checkDockingStatus(Status, State, result) = %d (Hex), %d, %d", Status, State, result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
                     State = result;

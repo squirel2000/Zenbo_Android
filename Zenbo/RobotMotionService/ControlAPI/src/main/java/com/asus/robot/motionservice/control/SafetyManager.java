@@ -21,135 +21,135 @@ public class SafetyManager {
     private SensorInfo mSensorInfo;
 
 
-    /**
-     * check for RelMoveTo
-     * Detect OCP, OLP, bumping, drop IR status
-     *
-     * @param mSensorInfo
-     * @return
-     */
-    public int checkRelMoveToSafety(SensorInfo mSensorInfo) {
-
-        // Check the OTP, OLP or OCP protections
-        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag], mSensorInfo);
-        if (result < e_rtn.Initial) return result;
-
-        // Check the Bumping detection
-        result = checkBumping(mSensorInfo.BumpingStatus);
-        if (result < e_rtn.Initial) return result;
-
-        // Check the DropIR status
-        result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.REL_MOVE_TO);
-        if (result < e_rtn.Initial) return result;
-
-        return result;  // Since the default value of the "result" is "e_rtn.Pass" in
-    }
-
-
-    /**
-     * check for Docking
-     * Detect OCP, OLP, bumping, drop IR, obstacle-avoidance status
-     *
-     * @param mSensorInfo
-     * @return
-     */
-    public int checkDockingHomeSafety(SensorInfo mSensorInfo) {
-
-        // Check the OTP, OLP or OCP protections
-        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag], mSensorInfo);
-        if (result < e_rtn.Initial) return result;
-
-        // Check the Bumping detection
-        result = checkBumping(mSensorInfo.BumpingStatus);
-        if (result < e_rtn.Initial) return result;
-
-        // Check the DropIR status
-        result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.DOCKING_HOME);
-        if (result < e_rtn.Initial) return result;
-
-        return result;  // Since the default value of the "result" is "e_rtn.Pass" in
-    }
-
-
-    /**
-     * check for RemoteCtrl
-     * Detect OCP, OLP, bumping, drop IR, obstacle-avoidance status
-     *
-     * @param mSensorInfo
-     * @return
-     */
-    public int checkRemoteControlSafety(SensorInfo mSensorInfo) {
-
-        // Check the OTP, OLP or OCP protections
-        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag], mSensorInfo);
-        if (result < e_rtn.Initial) return result;
-
-        // Check the Bumping detection
-        result = checkBumping(mSensorInfo.BumpingStatus);
-        if (result < e_rtn.Initial) return result;
-
-        // Check the DropIR status
-        result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.REMOTE_CTRL_BASE);
-        if (result < e_rtn.Initial) return result;
-
-        // Check the obstacle-avoidance status.
-        result = checkObstacleAvoidance(mSensorInfo, e_SafetyManager.REMOTE_CTRL_BASE);
-        if (result < e_rtn.Initial) return result;
-
-        return result;  // Since the default value of the "result" is "e_rtn.Pass" in
-    }
-
-
-    /**
-     * check for FollowUser
-     * Detect OCP, OLP, bumping, drop IR, obstacle-avoidance status
-     *
-     * @param mSensorInfo
-     * @return
-     */
-    public int checkFollowUserSafety(SensorInfo mSensorInfo) {
-
-        // Check the OTP, OLP or OCP protections
-        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag], mSensorInfo);
-        if (result < e_rtn.Initial) return result;
-
-        // Check the Bumping detection
-        result = checkBumping(mSensorInfo.BumpingStatus);
-        if (result < e_rtn.Initial) return result;
-
-        // Check the DropIR status
-        result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.FOLLOW_USER);
-        if (result < e_rtn.Initial) return result;
-
-        // Check the obstacle-avoidance status. Note this return value is only for warning the coordinator instead of stopping
-        result = checkObstacleAvoidance(mSensorInfo, e_SafetyManager.FOLLOW_USER);
-        if (result < e_rtn.Initial) return result;
-
-        return result;  // Since the default value of the "result" is "e_rtn.Pass" in
-    }
-
-
-    /**
-     * check for Base status
-     * Detect Avoidance,  AntiDrop and FailTimeout
-     *
-     * @param mSensorInfo
-     * @return >0 Pass; <0 Fail
-     */
-    public int checkBaseSafety(int status, SensorInfo mSensorInfo) {
-
-        if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0) {
-            status = e_rtn.Avoidance;
-        } else if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.AntiDrop) > 0) {
-            status = e_rtn.AntiDrop;
-        } else if (((mSensorInfo.SensorStatus[e_Status.PathPlanningStatus] & e_Status.TimeOut) > 0) && ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Busy) == 0)) {
-            Log.i(TAG, String.format("Time out BaseStatus: %d, OCP/OLP/OTP: (%d, %d), PathPlanningStatus: %d",
-                    mSensorInfo.SensorStatus[e_Status.BaseStatus], mSensorInfo.SensorStatus[e_Status.CurrentFlag],
-                    mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.PathPlanningStatus]));
-            status = e_rtn.FailTimeout;
-        }
-        return status;
-    }
+//    /**
+//     * check for RelMoveTo
+//     * Detect OCP, OLP, bumping, drop IR status
+//     *
+//     * @param mSensorInfo
+//     * @return
+//     */
+//    public int checkRelMoveToSafety(SensorInfo mSensorInfo) {
+//
+//        // Check the OTP, OLP or OCP protections
+//        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag], mSensorInfo);
+//        if (result < e_rtn.Initial) return result;
+//
+//        // Check the Bumping detection
+//        result = checkBumping(mSensorInfo.BumpingStatus);
+//        if (result < e_rtn.Initial) return result;
+//
+//        // Check the DropIR status
+//        result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.REL_MOVE_TO);
+//        if (result < e_rtn.Initial) return result;
+//
+//        return result;  // Since the default value of the "result" is "e_rtn.Pass" in
+//    }
+//
+//
+//    /**
+//     * check for Docking
+//     * Detect OCP, OLP, bumping, drop IR, obstacle-avoidance status
+//     *
+//     * @param mSensorInfo
+//     * @return
+//     */
+//    public int checkDockingHomeSafety(SensorInfo mSensorInfo) {
+//
+//        // Check the OTP, OLP or OCP protections
+//        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag], mSensorInfo);
+//        if (result < e_rtn.Initial) return result;
+//
+//        // Check the Bumping detection
+//        result = checkBumping(mSensorInfo.BumpingStatus);
+//        if (result < e_rtn.Initial) return result;
+//
+//        // Check the DropIR status
+//        result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.DOCKING_HOME);
+//        if (result < e_rtn.Initial) return result;
+//
+//        return result;  // Since the default value of the "result" is "e_rtn.Pass" in
+//    }
+//
+//
+//    /**
+//     * check for RemoteCtrl
+//     * Detect OCP, OLP, bumping, drop IR, obstacle-avoidance status
+//     *
+//     * @param mSensorInfo
+//     * @return
+//     */
+//    public int checkRemoteControlSafety(SensorInfo mSensorInfo) {
+//
+//        // Check the OTP, OLP or OCP protections
+//        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag], mSensorInfo);
+//        if (result < e_rtn.Initial) return result;
+//
+//        // Check the Bumping detection
+//        result = checkBumping(mSensorInfo.BumpingStatus);
+//        if (result < e_rtn.Initial) return result;
+//
+//        // Check the DropIR status
+//        result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.REMOTE_CTRL_BASE);
+//        if (result < e_rtn.Initial) return result;
+//
+//        // Check the obstacle-avoidance status.
+//        result = checkObstacleAvoidance(mSensorInfo, e_SafetyManager.REMOTE_CTRL_BASE);
+//        if (result < e_rtn.Initial) return result;
+//
+//        return result;  // Since the default value of the "result" is "e_rtn.Pass" in
+//    }
+//
+//
+//    /**
+//     * check for FollowUser
+//     * Detect OCP, OLP, bumping, drop IR, obstacle-avoidance status
+//     *
+//     * @param mSensorInfo
+//     * @return
+//     */
+//    public int checkFollowUserSafety(SensorInfo mSensorInfo) {
+//
+//        // Check the OTP, OLP or OCP protections
+//        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag], mSensorInfo);
+//        if (result < e_rtn.Initial) return result;
+//
+//        // Check the Bumping detection
+//        result = checkBumping(mSensorInfo.BumpingStatus);
+//        if (result < e_rtn.Initial) return result;
+//
+//        // Check the DropIR status
+//        result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], e_SafetyManager.FOLLOW_USER);
+//        if (result < e_rtn.Initial) return result;
+//
+//        // Check the obstacle-avoidance status. Note this return value is only for warning the coordinator instead of stopping
+//        result = checkObstacleAvoidance(mSensorInfo, e_SafetyManager.FOLLOW_USER);
+//        if (result < e_rtn.Initial) return result;
+//
+//        return result;  // Since the default value of the "result" is "e_rtn.Pass" in
+//    }
+//
+//
+//    /**
+//     * check for Base status
+//     * Detect Avoidance,  AntiDrop and FailTimeout
+//     *
+//     * @param mSensorInfo
+//     * @return >0 Pass; <0 Fail
+//     */
+//    public int checkBaseSafety(int status, SensorInfo mSensorInfo) {
+//
+//        if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0) {
+//            status = e_rtn.Avoidance;
+//        } else if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.AntiDrop) > 0) {
+//            status = e_rtn.AntiDrop;
+//        } else if (((mSensorInfo.SensorStatus[e_Status.PathPlanningStatus] & e_Status.TimeOut) > 0) && ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Busy) == 0)) {
+//            Log.i(TAG, String.format("Time out BaseStatus: %d, OCP/OLP/OTP: (%d, %d), PathPlanningStatus: %d",
+//                    mSensorInfo.SensorStatus[e_Status.BaseStatus], mSensorInfo.SensorStatus[e_Status.CurrentFlag],
+//                    mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.PathPlanningStatus]));
+//            status = e_rtn.FailTimeout;
+//        }
+//        return status;
+//    }
 
 
     /**
@@ -237,28 +237,82 @@ public class SafetyManager {
      * @return
      */
     public int checkObstacleAvoidance(SensorInfo mSensorInfo, int MotionType) {
-        float[] SonarReading = {mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right]};
-
-        switch (MotionType) {
-            case e_SafetyManager.REMOTE_CTRL_BASE:
-                if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0)
-                    return e_rtn.Avoidance;
-                break;
-            case e_SafetyManager.DOCKING_HOME:
-                if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0)
-                    return e_rtn.Avoidance;
-                break;
-            case e_SafetyManager.FOLLOW_USER:
-                float[] SonarUpperBound = TrackFollowUser.SonarUpperBound;
-                for (int i = 0; i < SonarReading.length; i++) {
-                    if (SonarReading[i] < SonarUpperBound[i])
-                        return e_rtn.WarnFollowUser_Obstacle;
-                }
-                break;
-            default:
-                break;
+        if(MotionType == e_SafetyManager.FOLLOW_USER){
+            float[] SonarReading = {mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right]};
+            float[] SonarUpperBound = TrackFollowUser.SonarUpperBound;
+            for (int i = 0; i < SonarReading.length; i++) {
+                if (SonarReading[i] < SonarUpperBound[i])
+                    return e_rtn.WarnFollowUser_Obstacle;
+            }
+        }else{
+            if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0)
+                return e_rtn.Avoidance;
         }
 
+//        float[] SonarReading = {mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR], mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right]};
+//        switch (MotionType) {
+//            case e_SafetyManager.REMOTE_CTRL_BASE:
+//                if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0)
+//                    return e_rtn.Avoidance;
+//                break;
+//            case e_SafetyManager.DOCKING_HOME:
+//                if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0)
+//                    return e_rtn.Avoidance;
+//                break;
+//            case e_SafetyManager.BASE_POS_CTRL:
+//                if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Avoidance) > 0)
+//                    return e_rtn.Avoidance;
+//                break;
+//            case e_SafetyManager.FOLLOW_USER:
+//                float[] SonarUpperBound = TrackFollowUser.SonarUpperBound;
+//                for (int i = 0; i < SonarReading.length; i++) {
+//                    if (SonarReading[i] < SonarUpperBound[i])
+//                        return e_rtn.WarnFollowUser_Obstacle;
+//                }
+//                break;
+//            default:
+//                break;
+//        }
+//
+//        return e_rtn.Pass;
         return e_rtn.Pass;
+    }
+
+    public int checkObstacleAvoidanceTimeout(SensorInfo mSensorInfo) {
+        if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.Busy) == 0)
+            if ((mSensorInfo.SensorStatus[e_Status.PathPlanningStatus] & e_Status.TimeOut) > 0)
+                return e_rtn.FailTimeout;
+
+        return e_rtn.Pass;
+    }
+
+    /**
+     * Check if Anti-Drop flag is triggered
+     * Note that the Anti-Drop flag is different from DropIR flag.
+     * Once any DropIR flag raised, Anti-Drop flag always raises until next movement
+     * @param mSensorInfo
+     * @return
+     */
+    public int checkAntiDrop(SensorInfo mSensorInfo) {
+        if ((mSensorInfo.SensorStatus[e_Status.BaseStatus] & e_Base.AntiDrop) > 0)
+            return e_rtn.AntiDrop;
+
+        return e_rtn.Pass;
+    }
+
+    public int checkSafety(SensorInfo mSensorInfo ,int MotionType){
+        // First, check OLP/OCP/OTP no matter which MotionType
+        int result = checkProtection(mSensorInfo.SensorStatus[e_Status.TempFlag], mSensorInfo.SensorStatus[e_Status.CurrentFlag], mSensorInfo);
+        if(result > e_rtn.Initial && MotionType != e_SafetyManager.CONTRL_NECK){
+            result = checkBumping(mSensorInfo.BumpingStatus);
+        }
+        if(result > e_rtn.Initial && MotionType != e_SafetyManager.CONTRL_NECK && MotionType != e_SafetyManager.BASE_POS_CTRL){
+            result = checkDropIR(mSensorInfo.SensorStatus[e_Status.DropIRFlag], MotionType);
+        }
+        if(result > e_rtn.Initial && MotionType != e_SafetyManager.CONTRL_NECK && MotionType != e_SafetyManager.BASE_POS_CTRL && MotionType != e_SafetyManager.REL_MOVE_TO){
+            result = checkObstacleAvoidance(mSensorInfo, MotionType);
+        }
+
+        return result;
     }
 }

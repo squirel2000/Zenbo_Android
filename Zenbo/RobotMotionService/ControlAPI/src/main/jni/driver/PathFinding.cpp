@@ -256,17 +256,17 @@ int MotionPathPlan::getShiftedDistance(int type, int xNext, int yNext, int xCurr
 void MotionPathPlan::avoidPassingThroughObstacle(vector < vector<int> > &Route, int index, int xShiftValue, int yShiftValue){
 	bool isNextPointSafe = false, isPreviousPointSafe = false;
 	int detectDist = 0;
-	//LOGI("index: %d", index);
+	LOGI("index: %d", index);
 	while (!(isNextPointSafe && isPreviousPointSafe)){
 		// check the current and previous point pass through the obstacle or not
 		// -1 means that opposite to shift direction
 		if (!isLinePassObstacle(Route[iX][index] + detectDist * (-1) * Sign(xShiftValue), Route[iY][index] + detectDist * (-1) * Sign(yShiftValue), Route[iX][index - 1], Route[iY][index - 1])){
 			isPreviousPointSafe = true;
-			//LOGI("previous point is safe!");
+			LOGI("previous point is safe!");
 		}
 		if (!isLinePassObstacle(Route[iX][index + 1], Route[iY][index + 1], Route[iX][index] + detectDist * (-1) * Sign(xShiftValue), Route[iY][index] + detectDist * (-1) * Sign(yShiftValue))){
 			isNextPointSafe = true;
-			//LOGI("next point is safe!");
+			LOGI("next point is safe!");
 		}
 		detectDist++;
 	}

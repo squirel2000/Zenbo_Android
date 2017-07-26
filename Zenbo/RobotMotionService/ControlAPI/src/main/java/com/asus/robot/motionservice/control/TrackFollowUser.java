@@ -154,7 +154,7 @@ public class TrackFollowUser {
                         + "SPD: %.3f, %.3f; %.3f, %.3f; %.3f, %.3f; " + "U: %.3f, %.3f; %.3f, %.3f; %.3f, %.3f; "
                         + "absUserPose3D(x, y, z, theta) = (%.3f, %.3f, %.3f, %.3f); NeckEnc(Yaw, Pitch) = (%.3f, %.3f); ",
                 (float) mSensorInfo.SensorStatus[e_Status.TimeStamp] / 1000f, cvRawPose3D.yaw, cvRawPose3D.pitch, cvRawPose3D.rho, cvAdjustPose3D.yaw, cvAdjustPose3D.pitch, cvAdjustPose3D.rho, Boolean.toString(PersonDetectFlag),
-                NeckJointSPD[0], NeckJointSPD[1], BaseTaskSPD[0], BaseTaskSPD[1], Vel[e_Task_Vel], Vel[e_Task_Omega], U_att[0], U_att[1], U_rep[0], U_rep[1], U_res[0], U_res[1],
+                NeckJointSPD[e_Yaw], NeckJointSPD[e_Pitch], BaseTaskSPD[e_Task_Vel], BaseTaskSPD[e_Task_Omega], Vel[e_Task_Vel], Vel[e_Task_Omega], U_att[0], U_att[1], U_rep[0], U_rep[1], U_res[0], U_res[1],
                 absUserPose3D.x, absUserPose3D.y, absUserPose3D.z, absUserPose3D.theta, mSensorInfo.SensorData[e_Sensor.NeckYawEnc], mSensorInfo.SensorData[e_Sensor.NeckPitchEnc]
         ) + mMotionUtil.generateSensorInfoString(mSensorInfo));
 
@@ -163,7 +163,7 @@ public class TrackFollowUser {
             mRobotStatus.setNeckJointSPD(NeckJointSPD);
             mRobotStatus.setBaseJointSPD(BaseJointSPD);
 
-            short[] targetPose = new short[]{(short) (Math.toDegrees(NeckJointSPD[e_Yaw]) * 10), (short) (Math.toDegrees(NeckJointSPD[e_Pitch]) * 10), (short) (BaseTaskSPD[0] * 1000), (short) (Math.toDegrees(BaseTaskSPD[1]) * 10)};   // w/o yaw joint
+            short[] targetPose = new short[]{(short) (Math.toDegrees(NeckJointSPD[e_Yaw]) * 10), (short) (Math.toDegrees(NeckJointSPD[e_Pitch]) * 10), (short) (BaseTaskSPD[e_Task_Vel] * 1000), (short) (Math.toDegrees(BaseTaskSPD[e_Task_Omega]) * 10)};   // w/o yaw joint
             return MotionUtil.cmdBytesToHex(e_CmdID.NeckJointCtrlTrk, targetPose);
         } else {
             return null;
@@ -223,6 +223,10 @@ public class TrackFollowUser {
         diffYaw = mMotionUtil.DeadZone(diffYaw, -Tolerance[e_Yaw], Tolerance[e_Yaw]);
         // float diffYaw = cvYawAngle - mSensorInfo.SensorData[e_Sensor.NeckYawEnc];
         NeckJointSPD[e_Yaw] = mMotionUtil.Bound((float) (0.7 * Math.tanh(10 * diffYaw)), -maxYawVel, maxYawVel); // NeckJointSPD[e_Yaw] = mMotionUtil.Bound((float) (Gain[e_Yaw] * Math.tanh(5 * diffYaw)), -maxYawVel, maxYawVel);  // "3": Tuned in MATLAB
+        if (mSensorInfo.SensorData[e_Sensor.NeckYawEnc] >= Math.toRadians(35.0))    // Slow down the rotational speed at yaw using max. accel/decel = 253 deg/s^2
+            NeckJointSPD[e_Yaw] = mMotionUtil.Bound(NeckJointSPD[e_Yaw], -RobotSpec.maxYawVel, 0);
+        else if (mSensorInfo.SensorData[e_Sensor.NeckYawEnc] <= Math.toRadians(-35.0))
+            NeckJointSPD[e_Yaw] = mMotionUtil.Bound(NeckJointSPD[e_Yaw], 0, RobotSpec.maxYawVel);
 
         if (Math.abs(cvPitchAngle) > Tolerance[e_Pitch])    // Only if cvPitchAngle > 5 deg, calculate the speed. Otherwise, speed = 0.
             NeckJointSPD[1] = mMotionUtil.Bound(Gain[e_Pitch] * cvPitchAngle, -maxPitchVel, maxPitchVel);
@@ -328,7 +332,7 @@ public class TrackFollowUser {
         float localMaxVel, localMaxAcc, localMaxDec;
 
         // Quick deceleration, slow acceleration
-        if (relCVRadius < 0.5f || getArrayMinValue(frontSonar) < 0.25f || getArrayMinValue(sideSonar) < 0.15f) {                 // Extreme dangerour -> Rotation only
+        if (relCVRadius < 0.5f || getArrayMinValue(frontSonar) < 0.25f || getArrayMinValue(sideSonar) < 0.15f) {                 // Extreme dangerous -> Rotation only
             Vel[e_Task_Vel] = 0.10f * U_res[e_Task_Vel];  // 0.5f * maxTaskSPD[e_Task_Vel] * U_res[e_Task_Vel];
             localMaxVel = 0.10f;
             localMaxAcc = maxTaskAcc[e_Task_Vel] * (cvSampleTime * 0.20f);
@@ -353,6 +357,7 @@ public class TrackFollowUser {
 
 
         // First, bounded by max. Acc/Dec ; second, bounded by max. velocity.
+        // TODO conflict with previous case 1
         float lowerBound = 0.000f;
         if (relCVRadius >= 0.50f && PersonDetectFlag)     // Force the robot move forward slowly, even if the robot is stuck in obstacles.
             lowerBound = 0.010f;
@@ -361,20 +366,13 @@ public class TrackFollowUser {
 
 
     private float maxAngularVelBound(float relCVRadius, float cvYawAngle, float[] oldBaseTaskSPD, boolean AvoidFlag) {  // cvYawAngle = cvAdjustPose3D.yaw
-        // TODO:
-        /**
-         * If cvYawAngle < 5 deg
-         * If relCVRadius <= 0, just rotate to align the cvYawAngle
-         * If AvoidFlag(<0.25?), relCVRadius > 0.5 m (User is "far away" Zenbo, if too small, e.g. 0.2, Zenbo may move away the user)     <- Take off the AvoidMode firstly.
-         */
 
         // Determine rotational speed of the base
-
         if (Math.abs(cvYawAngle) <= Tolerance[3])           // Stop while the error is less than 5 deg
             if (relCVRadius <= 0.5)
                 Vel[e_Task_Omega] = 0;
             else    // if relCVRadius > 0.5, the base will try to avoid the obstacle.
-                Vel[e_Task_Omega] = (float) (0.4f * maxTaskSPD[e_Task_Omega] * Math.atan2(U_res[1], U_res[0]));
+                Vel[e_Task_Omega] = (float) (0.6f * maxTaskSPD[e_Task_Omega] * Math.atan2(U_res[1], U_res[0]));
         else if (relCVRadius <= 0.5)                          // "relCVRadius <= 0" is a relative distance from the target point.  In case, the robot is too close to the user,
             Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.tanh(5 * cvYawAngle) / 2);     // Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.sinh(4 * cvYawAngle) / 5);
         else if (AvoidFlag)                                 // relCVRadius > 0, and obstacle-avoidance algorithm is triggered.

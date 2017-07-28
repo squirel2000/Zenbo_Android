@@ -300,10 +300,12 @@ public class MotionAPI {
         int result = mSafetyManager.checkSafety(mRobotSensorManager.mSensorInfo, e_SafetyManager.REMOTE_CTRL_BASE);
         if (AvoidMode == e_AvoidMode.ByPass && result == e_rtn.Avoidance)
             result = e_rtn.Pass; // Filter Normal-avoid mode caused by Stop function called from coordinator
-        if (result < e_rtn.Initial) previousResult = result; // Previous error result
+        if (result < e_rtn.Initial) {
+            previousResult = result; // Previous error result
 
-        Log.i(TAG, String.format("checkRemoteControlSafety(dir, vx, wz, accTime, AvoidMode) = (%d, %.3f, %.3f, %.3f, %d); (FrontObFlag, RearObFlag, previousResult, result) = (%b, %b, %d, %d)",
-                dir, vx, wz, accTime, AvoidMode, RemoteControlFrontSafety, RemoteControlRearSafety, previousResult, result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
+            Log.i(TAG, String.format("checkRemoteControlSafety(dir, vx, wz, accTime, AvoidMode) = (%d, %.3f, %.3f, %.3f, %d); (FrontObFlag, RearObFlag, previousResult, result) = (%b, %b, %d, %d)",
+                    dir, vx, wz, accTime, AvoidMode, RemoteControlFrontSafety, RemoteControlRearSafety, previousResult, result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
+        }
 
         try { // RemoteControlFrontSafety and RemoteControlRearSafety are used to hang on the error status to prevent network delay
             if (((!RemoteControlFrontSafety && vx > 0) || (!RemoteControlRearSafety && vx < 0))) {
@@ -1728,10 +1730,12 @@ public class MotionAPI {
         int result = e_rtn.Initial;
         if (cvRequest == true && cvObstacle != null) {
             result = setBaseTurningCoeff(cvObstacle[0], cvObstacle[1], cvObstacle[2], cvObstacle[3], cvObstacle[4]);
-            Log.i(TAG_CV, Arrays.toString(cvObstacle) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
-        } else {
-            Log.i(TAG_CV, mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
+//            Log.i(TAG_CV, Arrays.toString(cvObstacle) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
+            Log.i(TAG_CV, Arrays.toString(cvObstacle));
         }
+//        else {
+//            Log.i(TAG_CV, mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
+//        }
         return result;
     }
 
@@ -2036,9 +2040,9 @@ public class MotionAPI {
                 State = Status & 0x0F;      // The lower 4 bits are used to record the state machine of the docking process
                 if (Status != OldStatus) {
                     OldStatus = Status;
-//                    Log.i(TAG, String.format("checkDockingStatus(Status, State) @ MCU = %d (Hex), %d", Status, State) + mMotionUtil.generateSensorInfoStringForDocking(mRobotSensorManager.mSensorInfo));
+                    Log.i(TAG, String.format("checkDockingStatus(Status, State) @ MCU = %d (Hex), %d", Status, State) + mMotionUtil.generateSensorInfoStringForDocking(mRobotSensorManager.mSensorInfo));
                 }
-                Log.i(TAG, String.format("checkDockingStatus(Status, State) @ MCU = %d (Hex), %d", Status, State) + mMotionUtil.generateSensorInfoStringForDocking(mRobotSensorManager.mSensorInfo));
+//                Log.i(TAG, String.format("checkDockingStatus(Status, State) @ MCU = %d (Hex), %d", Status, State) + mMotionUtil.generateSensorInfoStringForDocking(mRobotSensorManager.mSensorInfo));
 
                 // Check state in SafetyManager
                 result = mSafetyManager.checkSafety(mRobotSensorManager.mSensorInfo, e_SafetyManager.DOCKING_HOME);

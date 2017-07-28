@@ -29,7 +29,7 @@ public class TrackFollowUser {
     public final static float[] SonarLowerBound = {0.25f, 0.25f, 0.25f, 0.15f, 0.15f};
     private final static float[] VectorAngle_rad = {0.34906585f, 0, -0.34906585f, 1.75f, -1.75f};   // Heading directions of sonars (20, 0, -20, 100, -100) deg = (0.3491, 0, -0.3491, 1.92, -1.92) rad
     // private final static float[] VectorAngle_rad = {0.34906585f, 0, -0.34906585f, 1.2217f,  -1.2217f};   // Heading directions of sonars (20, 0, -20, 70, -70) deg = (0.3491, 0, -0.3491, 1.2217, -1.2217) rad
-    private final static float DIST_DRIVE = 1.0f, DIST_STOP = 0.85f;    // = Dist_Threshold
+    private final static float DIST_DRIVE = 1.0f, DIST_STOP = 0.80f;    // = Dist_Threshold
     private final static int e_Yaw = 0, e_Pitch = 1, e_Wheel_L = 0, e_Wheel_R = 1, e_Task_Vel = 0, e_Task_Omega = 1;
 
     //
@@ -220,8 +220,8 @@ public class TrackFollowUser {
 
         // Design rotational speed of the yaw joint.
         float diffYaw = cvYawAngle - mSensorInfo.SensorData[e_Sensor.NeckYawEnc];   // Note that cvYawAngle is defined w.r.t the base instead of w.r.t the face.
-        if (mSensorInfo.SensorData[e_Sensor.NeckYawEnc] > Math.toRadians(35.0) || mSensorInfo.SensorData[e_Sensor.NeckYawEnc] < Math.toRadians(-35.0))
-            diffYaw = mMotionUtil.DeadZone(diffYaw, (float) -Math.toRadians(2.0), (float) Math.toRadians(2.0));
+        if (mSensorInfo.SensorData[e_Sensor.NeckYawEnc] > Math.toRadians(35.0) || mSensorInfo.SensorData[e_Sensor.NeckYawEnc] < Math.toRadians(-35.0))  // TODO check if this conflicts with the following gain decision.
+            diffYaw = mMotionUtil.DeadZone(diffYaw, (float) -Math.toRadians(2.0), (float) Math.toRadians(2.0)); // Since at this moment, the base speed is much larger than that at neck yaw
         else    // within +/-35 deg
             diffYaw = mMotionUtil.DeadZone(diffYaw, -Tolerance[e_Yaw], Tolerance[e_Yaw]);
         NeckJointSPD[e_Yaw] = mMotionUtil.Bound((float) (0.35 * Math.tanh(5 * diffYaw)), -maxYawVel, maxYawVel); // NeckJointSPD[e_Yaw] = mMotionUtil.Bound((float) (Gain[e_Yaw] * Math.tanh(5 * diffYaw)), -maxYawVel, maxYawVel);  // "3": Tuned in MATLAB
@@ -229,11 +229,11 @@ public class TrackFollowUser {
 //        if (mSensorInfo.SensorData[e_Sensor.NeckYawEnc] >= Math.toRadians(40.0))
 //            NeckJointSPD[e_Yaw] = -RobotSpec.maxYawVel;
         if (mSensorInfo.SensorData[e_Sensor.NeckYawEnc] >= Math.toRadians(35.0))    // Slow down the rotational speed at yaw using max. accel/decel = 253 deg/s^2
-            NeckJointSPD[e_Yaw] = mMotionUtil.Bound(NeckJointSPD[e_Yaw], -RobotSpec.maxYawVel, 0);
+            NeckJointSPD[e_Yaw] = (NeckJointSPD[e_Yaw] > 0) ? 0 : -RobotSpec.maxYawVel;     // NeckJointSPD[e_Yaw] = mMotionUtil.Bound(NeckJointSPD[e_Yaw], -RobotSpec.maxYawVel, 0);
 //        else if (mSensorInfo.SensorData[e_Sensor.NeckYawEnc] <= Math.toRadians(-40.0))
 //            NeckJointSPD[e_Yaw] = RobotSpec.maxYawVel;
         else if (mSensorInfo.SensorData[e_Sensor.NeckYawEnc] <= Math.toRadians(-35.0))
-            NeckJointSPD[e_Yaw] = mMotionUtil.Bound(NeckJointSPD[e_Yaw], 0, RobotSpec.maxYawVel);
+            NeckJointSPD[e_Yaw] = (NeckJointSPD[e_Yaw] < 0) ? 0 : RobotSpec.maxYawVel;   // NeckJointSPD[e_Yaw] = mMotionUtil.Bound(NeckJointSPD[e_Yaw], 0, RobotSpec.maxYawVel);
 
 //        if (mSensorInfo.SensorData[e_Sensor.NeckYawEnc] >= Math.toRadians(40.0))
 //            NeckJointSPD[e_Yaw] = -RobotSpec.maxYawVel;
@@ -391,7 +391,7 @@ public class TrackFollowUser {
             else    // if relCVRadius > 0.5, the base will try to avoid the obstacle.
                 Vel[e_Task_Omega] = (float) (0.6f * maxTaskSPD[e_Task_Omega] * Math.atan2(U_res[1], U_res[0]));
         else if (relCVRadius <= 0.5)                          // "relCVRadius <= 0" is a relative distance from the target point.  In case, the robot is too close to the user,
-            Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.tanh(3.5 * cvYawAngle) / 0.90);     // Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.sinh(4 * cvYawAngle) / 5);
+            Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.tanh(3.0 * cvYawAngle) / 0.80);     // Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.sinh(4 * cvYawAngle) / 5);
         else if (AvoidFlag)                                 // relCVRadius > 0, and obstacle-avoidance algorithm is triggered.
             Vel[e_Task_Omega] = (float) (0.6f * maxTaskSPD[e_Task_Omega] * Math.atan2(U_res[1], U_res[0]));
         else    // cvYanAngle > Tolerance[3] && relCVRadius > 0 && AvoidFlag == true

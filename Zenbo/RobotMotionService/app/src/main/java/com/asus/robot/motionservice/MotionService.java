@@ -99,7 +99,7 @@ public class MotionService extends Service implements SensorEventListener {
 
     // RobotAvoidanceManager
     private static RobotAvoidanceManager mRobotAvoidanceManager;
-    private static Timer timerRobotAvoidanceManager = new Timer(true);
+    private Timer timerRobotAvoidanceManager = new Timer(true);
     private boolean RobotAvoidanceManagerStart = false;
     private int samplingRateRobotAvoidanceManager = 100;
     private long samplingRateTimer = 50;

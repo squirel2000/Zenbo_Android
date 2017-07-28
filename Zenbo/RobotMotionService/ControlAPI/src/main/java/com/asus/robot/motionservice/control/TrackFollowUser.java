@@ -29,20 +29,19 @@ public class TrackFollowUser {
     public final static float[] SonarLowerBound = {0.25f, 0.25f, 0.25f, 0.15f, 0.15f};
     private final static float[] VectorAngle_rad = {0.34906585f, 0, -0.34906585f, 1.75f, -1.75f};   // Heading directions of sonars (20, 0, -20, 100, -100) deg = (0.3491, 0, -0.3491, 1.92, -1.92) rad
     // private final static float[] VectorAngle_rad = {0.34906585f, 0, -0.34906585f, 1.2217f,  -1.2217f};   // Heading directions of sonars (20, 0, -20, 70, -70) deg = (0.3491, 0, -0.3491, 1.2217, -1.2217) rad
-    private final static float DIST_DRIVE = 1.0f, DIST_STOP = 0.80f;    // = Dist_Threshold
+    private final static float DIST_DRIVE = 1.0f, DIST_STOP = 0.85f;    // = Dist_Threshold
     private final static int e_Yaw = 0, e_Pitch = 1, e_Wheel_L = 0, e_Wheel_R = 1, e_Task_Vel = 0, e_Task_Omega = 1;
 
     //
     private float cvSampleTime = 0.05f;     // The sampling time from cv is roughly about 0.05 ms (20Hz). Actually, the average frame rate is about 30 Hz on 2017/7/18.
     private float[] Gain = {0.9f, 1.0f, 0.3f, 0.1f};   // Yaw, Pitch, translational/rotational velocities
-    private float[] Tolerance = {(float) Math.toRadians(7.5), (float) Math.toRadians(5), 0.05f, (float) Math.toRadians(7.5)};  // cvYaw, cvPitch, cvRadius, cvYaw in (rad, rad, m, rad)
+    private float[] Tolerance = {(float) Math.toRadians(10), (float) Math.toRadians(5), 0.05f, (float) Math.toRadians(7.5)};  // cvYaw, cvPitch, cvRadius, cvYaw in (rad, rad, m, rad)
 
     // Variables
     private float maxYawVel = RobotSpec.maxYawVel;
     private float maxPitchVel = (float) Math.toRadians(45); // minPitchVel = (float) Math.toRadians(5),
     private float Vmax, Amax; // Note that the Vmax / Amax may be changed during the following process, and the parameters are independent of RobotSpec.Vmax/Amax
     private float[] maxTaskSPD, maxTaskAcc;
-
 
 
     public TrackFollowUser() {
@@ -75,7 +74,7 @@ public class TrackFollowUser {
 
 
         // Assign the velocity of the neck joints. Note that the speed is limited by minVel_trackUser and maxVel_trackUser
-        float[] NeckJointSPD = calculateNeckJointSPD(cvYawAngle, cvPitchAngle);
+        float[] NeckJointSPD = calculateNeckJointSPD(new cvPose3D(cvYawAngle, cvPitchAngle, 0), BaseTaskSPD, mRobotStatus.getNeckJointSPD());
 
         // Drive the wheel to spin around while the yaw angle exceed the threshold (degree)
         if (Math.abs(cvYawAngle) > Tolerance[3] && !ACFlag) {         // yaw angle is larger than 5 degrees
@@ -134,20 +133,20 @@ public class TrackFollowUser {
         // Adjust the input cvRawPose3D(yaw, pitch, rho)
         cvAdjustPose3D = adjustcvPose3D(cvRawPose3D, PersonDetectFlag);
 
-        // Design the velocity of the Pitch joint. Note that the speed is limited by minPitch_followUser and maxPitch_followUser
-        float[] NeckJointSPD = calculateNeckJointSPD(cvAdjustPose3D.yaw, cvAdjustPose3D.pitch);
-
         // Calculate the linear and rotational speeds of the base
         float[] BaseJointSPD = {0, 0}, BaseTaskSPD = {0, 0};
         if (ChargingFlag || MoveType == 0x00) {
             // BaseJointSPD = BaseTaskSPD = {0, 0};
         } else {    // !ChargingFlag && MoveType>0x00
+//            MoveType = 0x02;
             BaseTaskSPD = calculateBaseTaskSPD(oldBaseJointSPD, MoveType, PersonDetectFlag);
-
             // Calculate the right and left wheel speed, since the limitation is defined in joint space
             BaseJointSPD[e_Wheel_L] = BaseTaskSPD[e_Task_Vel] - BaseTaskSPD[e_Task_Omega] * RobotSpec.WHEELBASEBy2_m;      // maxVX = 500 mm/s, which should be modified
             BaseJointSPD[e_Wheel_R] = BaseTaskSPD[e_Task_Vel] + BaseTaskSPD[e_Task_Omega] * RobotSpec.WHEELBASEBy2_m;      //
         }
+
+        // Design the velocity of the Pitch joint. Note that the speed is limited by minPitch_followUser and maxPitch_followUser
+        float[] NeckJointSPD = calculateNeckJointSPD(cvRawPose3D, BaseTaskSPD, mRobotStatus.getNeckJointSPD());
 
         // Log for collection and debug
         Log.i(TAG, String.format("followUser @ TimeStamp: %.3f; %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f; %s; "
@@ -162,7 +161,6 @@ public class TrackFollowUser {
         if (!Arrays.equals(oldNeckJointSPD, NeckJointSPD) || !Arrays.equals(oldBaseJointSPD, BaseJointSPD)) {
             mRobotStatus.setNeckJointSPD(NeckJointSPD);
             mRobotStatus.setBaseJointSPD(BaseJointSPD);
-
             short[] targetPose = new short[]{(short) (Math.toDegrees(NeckJointSPD[e_Yaw]) * 10), (short) (Math.toDegrees(NeckJointSPD[e_Pitch]) * 10), (short) (BaseTaskSPD[e_Task_Vel] * 1000), (short) (Math.toDegrees(BaseTaskSPD[e_Task_Omega]) * 10)};   // w/o yaw joint
             return MotionUtil.cmdBytesToHex(e_CmdID.NeckJointCtrlTrk, targetPose);
         } else {
@@ -211,41 +209,46 @@ public class TrackFollowUser {
     /**
      * Calculate the rotational speeds for the neck joints in which the angles and speeds are limited by (-45, 45), (-15, 55)
      *
-     * @param cvYawAngle
-     * @param cvPitchAngle
+     * @param cvPose
      * @return
      */
-    private float[] calculateNeckJointSPD(float cvYawAngle, float cvPitchAngle) {
+    private final double NECK_YAW_FAST_ANG_LARGE_DEGREE = Math.toRadians(40.0);
+    private final double NECK_YAW_TOLERENCE_DEGREE_SLOW = Math.toRadians(15.0);
+    private final double NECK_YAW_TOLERENCE_DEGREE_STOP = Math.toRadians(5.0);
+    private final double NECK_PITCH_TOLERENCE_DEGREE_STOP = Math.toRadians(2);
+
+    private float[] calculateNeckJointSPD(cvPose3D cvPose, float[] baseMotion, float[] neckSpeed) {
         float[] NeckJointSPD = {0, 0};
 
+        float cur_neck_yaw___pos = mSensorInfo.SensorData[e_Sensor.NeckYawEnc];
+        float cur_neck_pitch_pos = mSensorInfo.SensorData[e_Sensor.NeckPitchEnc];
+        float cur_neck_yaw___vel = neckSpeed[0];
+        float cur_neck_pitch_vel = neckSpeed[1];
+        float cur_base_rotate_vel = baseMotion[0];
+        float cur_base_linear_vel = baseMotion[1];
         // Design rotational speed of the yaw joint.
-        float diffYaw = cvYawAngle - mSensorInfo.SensorData[e_Sensor.NeckYawEnc];   // Note that cvYawAngle is defined w.r.t the base instead of w.r.t the face.
-        if (mSensorInfo.SensorData[e_Sensor.NeckYawEnc] > Math.toRadians(35.0) || mSensorInfo.SensorData[e_Sensor.NeckYawEnc] < Math.toRadians(-35.0))  // TODO check if this conflicts with the following gain decision.
-            diffYaw = mMotionUtil.DeadZone(diffYaw, (float) -Math.toRadians(2.0), (float) Math.toRadians(2.0)); // Since at this moment, the base speed is much larger than that at neck yaw
-        else    // within +/-35 deg
-            diffYaw = mMotionUtil.DeadZone(diffYaw, -Tolerance[e_Yaw], Tolerance[e_Yaw]);
-        NeckJointSPD[e_Yaw] = mMotionUtil.Bound((float) (0.35 * Math.tanh(5 * diffYaw)), -maxYawVel, maxYawVel); // NeckJointSPD[e_Yaw] = mMotionUtil.Bound((float) (Gain[e_Yaw] * Math.tanh(5 * diffYaw)), -maxYawVel, maxYawVel);  // "3": Tuned in MATLAB
+        float diffYaw = cvPose.yaw - cur_neck_yaw___pos;   // Note that cvYawAngle is defined w.r.t the base instead of w.r.t the face.
 
-//        if (mSensorInfo.SensorData[e_Sensor.NeckYawEnc] >= Math.toRadians(40.0))
-//            NeckJointSPD[e_Yaw] = -RobotSpec.maxYawVel;
-        if (mSensorInfo.SensorData[e_Sensor.NeckYawEnc] >= Math.toRadians(35.0))    // Slow down the rotational speed at yaw using max. accel/decel = 253 deg/s^2
-            NeckJointSPD[e_Yaw] = (NeckJointSPD[e_Yaw] > 0) ? 0 : -RobotSpec.maxYawVel;     // NeckJointSPD[e_Yaw] = mMotionUtil.Bound(NeckJointSPD[e_Yaw], -RobotSpec.maxYawVel, 0);
-//        else if (mSensorInfo.SensorData[e_Sensor.NeckYawEnc] <= Math.toRadians(-40.0))
-//            NeckJointSPD[e_Yaw] = RobotSpec.maxYawVel;
-        else if (mSensorInfo.SensorData[e_Sensor.NeckYawEnc] <= Math.toRadians(-35.0))
-            NeckJointSPD[e_Yaw] = (NeckJointSPD[e_Yaw] < 0) ? 0 : RobotSpec.maxYawVel;   // NeckJointSPD[e_Yaw] = mMotionUtil.Bound(NeckJointSPD[e_Yaw], 0, RobotSpec.maxYawVel);
+        boolean is_Base_Inverse = cur_base_rotate_vel * diffYaw > 0;
+        if (cvPose.rho > LONG_RANGE_SUPRESS_ROTATE) {
+            diffYaw *= 0.2f;
+        } else if (is_Base_Inverse) {
+            diffYaw = diffYaw * 20.f;
+        } else {
+            if (Math.abs(diffYaw) < NECK_YAW_TOLERENCE_DEGREE_SLOW)
+                diffYaw = diffYaw * 0.7f;
+            else if (Math.abs(diffYaw) < NECK_YAW_TOLERENCE_DEGREE_STOP)
+                diffYaw = 0;
+        }
+        NeckJointSPD[e_Yaw] = mMotionUtil.Bound((float) (0.30 * Math.tanh(9 * diffYaw)), -maxYawVel, maxYawVel); // NeckJointSPD[e_Yaw] = mMotionUtil.Bound((float) (Gain[e_Yaw] * Math.tanh(5 * diffYaw)), -maxYawVel, maxYawVel);  // "3": Tuned in MATLAB
 
-//        if (mSensorInfo.SensorData[e_Sensor.NeckYawEnc] >= Math.toRadians(40.0))
-//            NeckJointSPD[e_Yaw] = -RobotSpec.maxYawVel;
-//        else if (mSensorInfo.SensorData[e_Sensor.NeckYawEnc] >= Math.toRadians(35.0))    // Slow down the rotational speed at yaw using max. accel/decel = 253 deg/s^2
-//            NeckJointSPD[e_Yaw] = mMotionUtil.Bound(NeckJointSPD[e_Yaw], -RobotSpec.maxYawVel, 0);
-//        else if (mSensorInfo.SensorData[e_Sensor.NeckYawEnc] <= Math.toRadians(-40.0))
-//            NeckJointSPD[e_Yaw] = RobotSpec.maxYawVel;
-//        else if (mSensorInfo.SensorData[e_Sensor.NeckYawEnc] <= Math.toRadians(-35.0))
-//            NeckJointSPD[e_Yaw] = mMotionUtil.Bound(NeckJointSPD[e_Yaw], 0, RobotSpec.maxYawVel);
-
-        if (Math.abs(cvPitchAngle) > Tolerance[e_Pitch])    // Only if cvPitchAngle > 5 deg, calculate the speed. Otherwise, speed = 0.
-            NeckJointSPD[1] = mMotionUtil.Bound(Gain[e_Pitch] * cvPitchAngle, -maxPitchVel, maxPitchVel);
+        if (Math.abs(cvPose.pitch) > NECK_PITCH_TOLERENCE_DEGREE_STOP) {    // Only if cvPitchAngle > 5 deg, calculate the speed. Otherwise, speed = 0.
+            if (cvPose.pitch > 0) // this is head up speed
+                NeckJointSPD[1] = mMotionUtil.Bound((2.f * cvPose.pitch), -maxPitchVel, maxPitchVel);
+            else
+                NeckJointSPD[1] = -maxPitchVel;
+        } else
+            NeckJointSPD[1] = 0;
 
         return NeckJointSPD;
     }
@@ -304,15 +307,30 @@ public class TrackFollowUser {
     private float[] b = {2.25f, 2.25f, 2.25f, 2.0f, 2.0f};
     private float[] U_att = {0, 0}, U_rep = {0, 0}, U_res = {0, 0}, Vel = {0, 0};
 
+    private final static double SMALL_ANG_SUPRESS_ROTATE = Math.toRadians(8.f);
+    private final static double MEDIAN_ANG_SUPRESS_ROTATE = Math.toRadians(16.f);
+    private final static double LONG_RANGE_SUPRESS_ROTATE = 1.7f;
+
     private float[] calculatePotentialField(float relCVRadius, float cvYawAngle, float[] oldBaseTaskSPD, boolean PersonDetectFlag) {  // cvYawAngle = cvAdjustPose3D.yaw
         float maxDist_m = 1.0f;     // max dist. for normalizing the attractive potential field
-        float Ka = 2.0f;            // constant gain for attractive
+        float Ka = 2.2f;            // constant gain for attractive
         float[] Kr = new float[]{0.6944f, 0.6944f, 0.6944f, 0.8999f, 0.8999f};            // constant gain for repulsive : To normalize the gain, Kr = [1/1.44, 1/1.44, 1/1.44, 1/1.1112, 1/1.1112] in MATLAB
 
         // Calculate the attractive potential field
         float NormalFactor = mMotionUtil.Bound(relCVRadius / maxDist_m, 0, 2);
+        if (Math.abs(cvYawAngle) < SMALL_ANG_SUPRESS_ROTATE)
+            cvYawAngle *= 0.3f;
+        else if (Math.abs(cvYawAngle) < MEDIAN_ANG_SUPRESS_ROTATE) {
+            cvYawAngle *= 0.6f;
+        }
+
+        //Avoid fast rotate lost tracker while person far
+        if (relCVRadius > LONG_RANGE_SUPRESS_ROTATE) {
+            cvYawAngle *= 0.2f;
+        }
+
         U_att = new float[]{(float) (Ka * NormalFactor * Math.cos(cvYawAngle)),
-                            (float) (Ka * NormalFactor * Math.sin(cvYawAngle))};
+                (float) (Ka * NormalFactor * Math.sin(cvYawAngle))};
 
         // Calculate the repulsive potential field
         U_rep = new float[]{0, 0};    // in x- and y-axis
@@ -331,14 +349,14 @@ public class TrackFollowUser {
 
         // Resultant potential force: F = -U_att - U_rep. Here both U_att and U_rep are already negative
         U_res = new float[]{mMotionUtil.Bound(U_att[0] + U_rep[0], 0, 2),
-                            mMotionUtil.Bound(U_att[1] + U_rep[1], -1, 1)}; // in x and y direction
+                mMotionUtil.Bound(U_att[1] + U_rep[1], -1, 1)}; // in x and y direction
 
         // Determine the linear and angular velocities
         float linearVel = maxLinearVelBound(U_res, relCVRadius, oldBaseTaskSPD, PersonDetectFlag);
         float angularVel = maxAngularVelBound(relCVRadius, cvYawAngle, oldBaseTaskSPD, AvoidFlag);
 
         // Hysteresis curve for braking down quickly but speeding up slowly; limit the max. acceleration/deceleration; limit the max./min. speed
-        return new float[]{ linearVel, angularVel};
+        return new float[]{linearVel, angularVel};
 
     }
 
@@ -391,7 +409,7 @@ public class TrackFollowUser {
             else    // if relCVRadius > 0.5, the base will try to avoid the obstacle.
                 Vel[e_Task_Omega] = (float) (0.6f * maxTaskSPD[e_Task_Omega] * Math.atan2(U_res[1], U_res[0]));
         else if (relCVRadius <= 0.5)                          // "relCVRadius <= 0" is a relative distance from the target point.  In case, the robot is too close to the user,
-            Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.tanh(3.0 * cvYawAngle) / 0.80);     // Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.sinh(4 * cvYawAngle) / 5);
+            Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.tanh(3.5 * cvYawAngle) / 0.90);     // Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.sinh(4 * cvYawAngle) / 5);
         else if (AvoidFlag)                                 // relCVRadius > 0, and obstacle-avoidance algorithm is triggered.
             Vel[e_Task_Omega] = (float) (0.6f * maxTaskSPD[e_Task_Omega] * Math.atan2(U_res[1], U_res[0]));
         else    // cvYanAngle > Tolerance[3] && relCVRadius > 0 && AvoidFlag == true
@@ -421,7 +439,6 @@ public class TrackFollowUser {
 //        float localMaxAcc = maxTaskAcc[e_Task_Omega] * cvSampleTime;
 //        return mMotionUtil.Bound(mMotionUtil.Bound(Vel[e_Task_Omega], -maxTaskSPD[e_Task_Omega], maxTaskSPD[e_Task_Omega]), oldBaseTaskSPD[e_Task_Omega] - localMaxAcc, oldBaseTaskSPD[e_Task_Omega] + localMaxAcc);    // return mMotionUtil.Bound(mMotionUtil.Bound(Vel[e_Task_Omega], oldBaseTaskSPD[e_Task_Omega] - localMaxAcc, oldBaseTaskSPD[e_Task_Omega] + localMaxAcc), -maxTaskSPD[e_Task_Omega], maxTaskSPD[e_Task_Omega]);
 //    }
-
 
 
     private void recordCmdToFile() {

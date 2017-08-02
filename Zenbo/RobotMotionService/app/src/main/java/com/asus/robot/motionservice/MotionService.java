@@ -99,7 +99,7 @@ public class MotionService extends Service implements SensorEventListener {
 
     // RobotAvoidanceManager
     private static RobotAvoidanceManager mRobotAvoidanceManager;
-    private Timer timerRobotAvoidanceManager = new Timer(true);
+    private static Timer timerRobotAvoidanceManager;
     private boolean RobotAvoidanceManagerStart = false;
     private int samplingRateRobotAvoidanceManager = 100;
     private long samplingRateTimer = 50;
@@ -2449,6 +2449,7 @@ public class MotionService extends Service implements SensorEventListener {
         this.sensorManagerRegister();
         // init robot avoidance manager
         initRobotAvoidanceManager();
+        timerRobotAvoidanceManager = new Timer(true);
         timerRobotAvoidanceManager.schedule(new RobotAvoidanceManagerTimerTask(), 0, samplingRateTimer);
     }
 

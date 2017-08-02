@@ -1155,9 +1155,11 @@ public class MotionAPI {
                     result = recoverFromBumping(result);
                 } else {    // In following case, the robot can move or/and rotate
                     String cmdFollowUser;
-                    if (result >= e_rtn.Initial || result == e_rtn.WarnFollowUser_Obstacle)
+                    if (result >= e_rtn.Initial || result == e_rtn.WarnFollowUser_Obstacle) {
                         cmdFollowUser = mTrackFollowUser.followUser(cvRawPose3D, PersonDetectFlag, 0x03, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x03: both linear and rotational speed allowed
-                    else if (result == e_rtn.FailDropIR_B60)      //
+                        if (cmdFollowUser != null && cmdFollowUser.substring(12).equals("00000000"))
+                            result = e_rtn.Pass;    // While the robot is close to the user, but stop in front of the user.
+                    } else if (result == e_rtn.FailDropIR_B60)      //
                         cmdFollowUser = mTrackFollowUser.followUser(cvRawPose3D, PersonDetectFlag, 0x01, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x01: only linear (forward) speed allowed
                     else                                            // ( result <= e_rtn.FailDropIR_R70 && result >= e_rtn.FailDropIR_LR70) {   // The linear speed is strictly limited while drop IR sensors are detected. (TODO: should include LR45)
                         cmdFollowUser = mTrackFollowUser.followUser(cvRawPose3D, PersonDetectFlag, 0x02, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x02: only rotational speed allowed

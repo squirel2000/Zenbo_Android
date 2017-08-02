@@ -260,8 +260,8 @@ public class TrackFollowUser {
         }
 
         diffYaw *= getLongDistRotationSupressFactor(cvPose.rho);
-        NeckJointSPD[e_Yaw] = mMotionUtil.Bound((float) (maxYawVel * 0.33f * Math.tanh(6 * diffYaw) + inv_neck_vel + overshoot_compensate_vel)
-                , -maxYawVel, maxYawVel); // NeckJointSPD[e_Yaw] = mMotionUtil.Bound((float) (Gain[e_Yaw] * Math.tanh(5 * diffYaw)), -maxYawVel, maxYawVel);  // "3": Tuned in MATLAB
+        NeckJointSPD[e_Yaw] = mMotionUtil.Bound((float) (maxYawVel * 0.33f * Math.tanh(6 * diffYaw) + inv_neck_vel + overshoot_compensate_vel),
+                -maxYawVel, maxYawVel); // NeckJointSPD[e_Yaw] = mMotionUtil.Bound((float) (Gain[e_Yaw] * Math.tanh(5 * diffYaw)), -maxYawVel, maxYawVel);  // "3": Tuned in MATLAB
 
         if (Math.abs(cvPose.pitch) > NECK_PITCH_TOLERENCE_DEGREE_STOP) {    // Only if cvPitchAngle > 5 deg, calculate the speed. Otherwise, speed = 0.
             if (cvPose.pitch > 0) { // this is head up speed
@@ -377,7 +377,7 @@ public class TrackFollowUser {
             cvYawAngle *= supressFactor;
         }
         cvYawAngle += overshoot_compensate_vel;
-        cvYawAngle*=getLongDistRotationSupressFactor(relCVRadius);
+        cvYawAngle *= getLongDistRotationSupressFactor(relCVRadius);
 
         U_att = new float[]{(float) (Ka * NormalFactor * Math.cos(cvYawAngle)),
                 (float) (Ka * NormalFactor * Math.sin(cvYawAngle))};
@@ -411,7 +411,7 @@ public class TrackFollowUser {
     }
 
     private final static float PERSON_DIST_TO_SLOW = 2.2f;
-
+    private float LastLinearVel = 0.0f;
     private float maxLinearVelBound(float[] U_res, float relCVRadius, float[] oldBaseTaskSPD, boolean PersonDetectFlag) {
         float[] frontSonar = new float[]{mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR]};
         float[] sideSonar = new float[]{mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right]};
@@ -429,8 +429,9 @@ public class TrackFollowUser {
             Vel[e_Task_Vel] -= cur_baseVel * 0.9f;
         }
         localMaxVel = maxTaskSPD[e_Task_Vel] * (float) Math.pow(supressDist, 2) * supressFrontSonar * supressSideSonar;
-        localMaxAcc = maxTaskAcc[e_Task_Vel] * (cvSampleTime * (float) Math.pow(supressDist, 3.0) * supressFrontSonar * supressSideSonar);
+        localMaxAcc = maxTaskAcc[e_Task_Vel] * (cvSampleTime * supressFrontSonar * supressSideSonar);  // localMaxAcc = maxTaskAcc[e_Task_Vel] * (cvSampleTime * (float) Math.pow(supressDist, 1.0) * supressFrontSonar * supressSideSonar);
         localMaxDec = maxTaskAcc[e_Task_Vel] * cvSampleTime;   // max. deceleration
+
         Log.i(TAG, String.format("maxVelBound(%.3f, %.3f, %.3f): %.3f, %.3f, %.3f, %.3f", Vel[e_Task_Vel], localMaxVel, localMaxAcc, relCVRadius, supressFrontSonar, supressSideSonar, cur_baseVel));
 
         // First, bounded by max. Acc/Dec ; second, bounded by max. velocity.
@@ -438,7 +439,14 @@ public class TrackFollowUser {
         float lowerBound = 0.000f;
         if (relCVRadius >= 0.50f && PersonDetectFlag)     // Force the robot move forward slowly, even if the robot is stuck in obstacles.
             lowerBound = 0.010f;
-        return mMotionUtil.Bound(mMotionUtil.Bound(Vel[e_Task_Vel], lowerBound, localMaxVel), oldBaseTaskSPD[e_Task_Vel] - localMaxDec, oldBaseTaskSPD[e_Task_Vel] + localMaxAcc);  // return mMotionUtil.Bound(mMotionUtil.Bound(Vel[e_Task_Vel], oldBaseTaskSPD[e_Task_Vel] - localMaxDec, oldBaseTaskSPD[e_Task_Vel] + localMaxAcc), 0.000f, localMaxVel);
+
+        float CurLinearVel = mMotionUtil.Bound(mMotionUtil.Bound(Vel[e_Task_Vel], lowerBound, localMaxVel), oldBaseTaskSPD[e_Task_Vel] - localMaxDec, oldBaseTaskSPD[e_Task_Vel] + localMaxAcc);  // return mMotionUtil.Bound(mMotionUtil.Bound(Vel[e_Task_Vel], oldBaseTaskSPD[e_Task_Vel] - localMaxDec, oldBaseTaskSPD[e_Task_Vel] + localMaxAcc), 0.000f, localMaxVel);
+
+        float LowPassGain = 0.7f;
+        if (CurLinearVel > LastLinearVel)
+            CurLinearVel = LowPassGain * CurLinearVel + (1 - LowPassGain) * LastLinearVel;  // Low pass filter the linear velocity
+        LastLinearVel = CurLinearVel;
+        return CurLinearVel;
     }
 
 //    private float maxLinearVelBound(float[] U_res, float relCVRadius, float[] oldBaseTaskSPD, boolean PersonDetectFlag) {

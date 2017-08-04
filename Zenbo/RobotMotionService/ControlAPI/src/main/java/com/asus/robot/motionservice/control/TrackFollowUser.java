@@ -163,6 +163,7 @@ public class TrackFollowUser {
             mRobotStatus.setNeckJointSPD(NeckJointSPD);
             mRobotStatus.setBaseJointSPD(BaseJointSPD);
             short[] targetPose = new short[]{(short) (Math.toDegrees(NeckJointSPD[e_Yaw]) * 10), (short) (Math.toDegrees(NeckJointSPD[e_Pitch]) * 10), (short) (BaseTaskSPD[e_Task_Vel] * 1000), (short) (Math.toDegrees(BaseTaskSPD[e_Task_Omega]) * 10)};   // w/o yaw joint
+            Log.i(TAG, String.format("Output: %.3f, %.3f, %.3f, %.3f", Math.toDegrees(NeckJointSPD[e_Yaw]) * 10, Math.toDegrees(NeckJointSPD[e_Pitch]) * 10, BaseTaskSPD[e_Task_Vel] * 1000, Math.toDegrees(BaseTaskSPD[e_Task_Omega]) * 10));
             return MotionUtil.cmdBytesToHex(e_CmdID.NeckJointCtrlTrk, targetPose);
         } else {
             return null;
@@ -266,27 +267,30 @@ public class TrackFollowUser {
         if (Math.abs(cvPose.pitch) > NECK_PITCH_TOLERENCE_DEGREE_STOP) {    // Only if cvPitchAngle > 5 deg, calculate the speed. Otherwise, speed = 0.
             if (cvPose.pitch > 0) { // this is head up speed
                 if (cur_neck_pitch_pos < MAX_NECK_PITCH_IN_TRACKING) {
-                    NeckJointSPD[1] = mMotionUtil.Bound((2.5f * cvPose.pitch), -maxPitchVel, maxPitchVel);
+                    NeckJointSPD[e_Pitch] = mMotionUtil.Bound((2.5f * cvPose.pitch), -maxPitchVel, maxPitchVel);
                     if (Math.abs(cvPose.pitch) < Math.abs(neckVelMeter.getPitchVelocity() * 0.65f)) {
-                        NeckJointSPD[1] -= total_yaw_speed * -0.5f;
+                        NeckJointSPD[e_Pitch] -= total_yaw_speed * -0.5f;
                     }
                 } else //stop neck if already larger than max nex pitch
-                    NeckJointSPD[1] = 0;
+                    NeckJointSPD[e_Pitch] = 0;
             } else { //pitch down as fast as possible
                 isProlongPitchDown = true;
-                NeckJointSPD[1] = (float) -maxPitchVel;
+                NeckJointSPD[e_Pitch] = (float) -maxPitchVel;
             }
         } else { //stop move head pitch if less than motor accuracy.
             if (isProlongPitchDown) {
                 isProlongPitchDown = false;
-                NeckJointSPD[1] = (float) -maxPitchVel;
+                NeckJointSPD[e_Pitch] = (float) -maxPitchVel;
             } else {
-                NeckJointSPD[1] = 0;
+                NeckJointSPD[e_Pitch] = 0;
             }
         }
         Log.d(TAG, String.format("FOLLWO-- neckCMD %4.3f / baseV %4.3f -- NDRaw %4.3f / NDAdj %4.3f -- neckVel %4.2f"
                 , Math.toDegrees(NeckJointSPD[0]), Math.toDegrees(cur_base_rotate_vel)
                 , Math.toDegrees(cvPose.yaw - cur_neck_yaw___pos), Math.toDegrees(diffYaw), Math.toDegrees(neckVelMeter.getYawVelocity())));
+
+        Log.i(TAG, String.format("NeckJointSPD: %.3f, %.3f, %s, %.3f, %.3f, %s, %.3f", Math.abs(cvPose.pitch), cur_neck_pitch_pos, Boolean.toString(isProlongPitchDown), NeckJointSPD[e_Pitch], neckVelMeter.getPitchVelocity(),
+                Boolean.toString(Math.abs(cvPose.pitch) < Math.abs(neckVelMeter.getPitchVelocity() * 0.65f)), total_yaw_speed));
 
         return NeckJointSPD;
     }

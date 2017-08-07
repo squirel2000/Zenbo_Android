@@ -240,16 +240,16 @@ public class TrackFollowUser {
 //            Log.d(TAG, String.format("FOLLWO-- baseV %4.3f / neckV %4.3f -- poseYaw %4.3f / neckDiff %4.3f"
 //                    , cur_base_rotate_vel, cur_neck_yaw___vel, Math.toDegrees(cvPose.yaw), Math.toDegrees(diffYaw)));
             //Set a precondition value if base also rotate
-            inv_neck_vel -= cur_base_rotate_vel * 0.35f;
+            inv_neck_vel -= cur_base_rotate_vel * 0.45f;
         } else {
             //Set a precondition value if base also rotate
-            inv_neck_vel -= cur_base_rotate_vel * 0.1f;
+            inv_neck_vel -= cur_base_rotate_vel * 0.15f;
         }
 
         float overshoot_compensate_vel = 0;
         float total_yaw_speed = cur_base_rotate_vel + neckVelMeter.getYawVelocity();
         if (Math.abs(diffYaw) < Math.abs(total_yaw_speed * 0.65f)) {
-            overshoot_compensate_vel = total_yaw_speed * -0.35f;
+            overshoot_compensate_vel = total_yaw_speed * -0.4f;
         }
 
 
@@ -350,14 +350,14 @@ public class TrackFollowUser {
     private float[] U_att = {0, 0}, U_rep = {0, 0}, U_res = {0, 0}, Vel = {0, 0};
 
     private final static double SMALL_ANG_SUPRESS_ROTATE = Math.toRadians(10.f);
-    private final static double MEDIAN_ANG_SUPRESS_ROTATE = Math.toRadians(20.f);
+    private final static double MEDIAN_ANG_SUPRESS_ROTATE = Math.toRadians(25.f);
     private final static double LONG_RANGE_SUPRESS_ROTATE = 1.3f;
 
     private float getLongDistRotationSupressFactor(float curPersonDist) {
         float supressFactor = 1;
         if (curPersonDist + DIST_STOP > LONG_RANGE_SUPRESS_ROTATE) {
             supressFactor = (float) (1 - Math.abs(curPersonDist - LONG_RANGE_SUPRESS_ROTATE) / LONG_RANGE_SUPRESS_ROTATE);
-            supressFactor = supressFactor > 0.25f ? supressFactor : 0.25f;
+            supressFactor = supressFactor > 0.35f ? supressFactor : 0.35f;
         }
         return supressFactor;
     }
@@ -370,7 +370,7 @@ public class TrackFollowUser {
         //Avoid fast overshoot
         float overshoot_compensate_vel = 0;
         float cur_base_rotate_vel = (float) getBaseRotationRadians();
-        if (Math.abs(cvYawAngle) < Math.abs(cur_base_rotate_vel * 0.7f)) {
+        if (Math.abs(cvYawAngle) < Math.abs(cur_base_rotate_vel * 0.62f)) {
             overshoot_compensate_vel = cur_base_rotate_vel * -0.4f;
         }
         // Calculate the attractive potential field
@@ -424,10 +424,10 @@ public class TrackFollowUser {
 
         float supressDist = (relCVRadius + DIST_STOP) / PERSON_DIST_TO_SLOW;
         supressDist = mMotionUtil.Bound(supressDist, 0.2f, 1.0f);
-        float supressFrontSonar = (float) Math.pow(getArrayMinValue(frontSonar), 1.3);
-        supressFrontSonar = mMotionUtil.Bound(supressFrontSonar, 0.2f, 1.0f);
-        float supressSideSonar = (float) Math.pow(getArrayMinValue(sideSonar), 0.5);
-        supressSideSonar = mMotionUtil.Bound(supressSideSonar, 0.2f, 1.0f);
+        float supressFrontSonar = (float) Math.pow(getArrayMinValue(frontSonar), 1.34);
+        supressFrontSonar = mMotionUtil.Bound(supressFrontSonar, 0.3f, 1.0f);
+        float supressSideSonar = (float) Math.pow(getArrayMinValue(sideSonar), 0.2);
+        supressSideSonar = mMotionUtil.Bound(supressSideSonar, 0.3f, 1.0f);
         Vel[e_Task_Vel] = U_res[e_Task_Vel] * (float) Math.pow(supressDist, 0.8) * supressFrontSonar * supressSideSonar;  // 0.5f * maxTaskSPD[e_Task_Vel] * U_res[e_Task_Vel];
         if (relCVRadius < cur_baseVel * 1.2f) {
             Vel[e_Task_Vel] -= cur_baseVel * 0.9f;

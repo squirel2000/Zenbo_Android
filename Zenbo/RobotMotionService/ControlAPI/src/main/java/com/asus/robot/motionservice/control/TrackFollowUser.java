@@ -215,7 +215,7 @@ public class TrackFollowUser {
      * @return
      */
     private final double NECK_YAW_TOLERENCE_DEGREE_SLOW = Math.toRadians(20.0);
-    private final double NECK_YAW_TOLERENCE_DEGREE_STOP = Math.toRadians(5.0);
+    private final double NECK_YAW_TOLERENCE_DEGREE_STOP = Math.toRadians(3.0);
     private final double NECK_PITCH_TOLERENCE_DEGREE_STOP = Math.toRadians(2);
     private final double MAX_NECK_PITCH_IN_TRACKING = Math.toRadians(40);
     private boolean isProlongPitchDown = false;
@@ -235,15 +235,15 @@ public class TrackFollowUser {
 
         float cur_base_rotate_vel = (float) getBaseRotationRadians();
 
-        boolean is_Base_Inverse = (cur_base_rotate_vel * (diffYaw - cvPose.yaw * 0.48f) < 0);
+        boolean is_Base_Inverse = (cur_base_rotate_vel * (diffYaw - cvPose.yaw * 0.6f) < 0);
         if (is_Base_Inverse) {
 //            Log.d(TAG, String.format("FOLLWO-- baseV %4.3f / neckV %4.3f -- poseYaw %4.3f / neckDiff %4.3f"
 //                    , cur_base_rotate_vel, cur_neck_yaw___vel, Math.toDegrees(cvPose.yaw), Math.toDegrees(diffYaw)));
             //Set a precondition value if base also rotate
-            inv_neck_vel -= cur_base_rotate_vel * 0.45f;
+            inv_neck_vel -= cur_base_rotate_vel * 0.8f;
         } else {
             //Set a precondition value if base also rotate
-            inv_neck_vel -= cur_base_rotate_vel * 0.15f;
+            inv_neck_vel -= cur_base_rotate_vel * 0.1f;
         }
 
         float overshoot_compensate_vel = 0;
@@ -261,7 +261,7 @@ public class TrackFollowUser {
         }
 
         diffYaw *= getLongDistRotationSupressFactor(cvPose.rho);
-        NeckJointSPD[e_Yaw] = mMotionUtil.Bound((float) (maxYawVel * 0.33f * Math.tanh(6 * diffYaw) + inv_neck_vel + overshoot_compensate_vel),
+        NeckJointSPD[e_Yaw] = mMotionUtil.Bound((float) (maxYawVel * 0.36f * Math.tanh(6 * diffYaw) + inv_neck_vel + overshoot_compensate_vel),
                 -maxYawVel, maxYawVel); // NeckJointSPD[e_Yaw] = mMotionUtil.Bound((float) (Gain[e_Yaw] * Math.tanh(5 * diffYaw)), -maxYawVel, maxYawVel);  // "3": Tuned in MATLAB
 
         if (Math.abs(cvPose.pitch) > NECK_PITCH_TOLERENCE_DEGREE_STOP) {    // Only if cvPitchAngle > 5 deg, calculate the speed. Otherwise, speed = 0.
@@ -350,7 +350,7 @@ public class TrackFollowUser {
     private float[] U_att = {0, 0}, U_rep = {0, 0}, U_res = {0, 0}, Vel = {0, 0};
 
     private final static double SMALL_ANG_SUPRESS_ROTATE = Math.toRadians(10.f);
-    private final static double MEDIAN_ANG_SUPRESS_ROTATE = Math.toRadians(25.f);
+    private final static double MEDIAN_ANG_SUPRESS_ROTATE = Math.toRadians(20.f);
     private final static double LONG_RANGE_SUPRESS_ROTATE = 1.3f;
 
     private float getLongDistRotationSupressFactor(float curPersonDist) {
@@ -370,8 +370,8 @@ public class TrackFollowUser {
         //Avoid fast overshoot
         float overshoot_compensate_vel = 0;
         float cur_base_rotate_vel = (float) getBaseRotationRadians();
-        if (Math.abs(cvYawAngle) < Math.abs(cur_base_rotate_vel * 0.62f)) {
-            overshoot_compensate_vel = cur_base_rotate_vel * -0.4f;
+        if (Math.abs(cvYawAngle) < Math.abs(cur_base_rotate_vel * 0.55f)) {
+            overshoot_compensate_vel = cur_base_rotate_vel * -0.5f;
         }
         // Calculate the attractive potential field
         float NormalFactor = mMotionUtil.Bound(relCVRadius / maxDist_m, 0, 2);
@@ -423,10 +423,10 @@ public class TrackFollowUser {
         float cur_baseVel = (float) getBaseLinearVelocity();
 
         float supressDist = (relCVRadius + DIST_STOP) / PERSON_DIST_TO_SLOW;
-        supressDist = mMotionUtil.Bound(supressDist, 0.2f, 1.0f);
-        float supressFrontSonar = (float) Math.pow(getArrayMinValue(frontSonar), 1.34);
+        supressDist = mMotionUtil.Bound(supressDist, 0.4f, 1.0f);
+        float supressFrontSonar = (float) Math.pow(getArrayMinValue(frontSonar), 1.2);
         supressFrontSonar = mMotionUtil.Bound(supressFrontSonar, 0.3f, 1.0f);
-        float supressSideSonar = (float) Math.pow(getArrayMinValue(sideSonar), 0.2);
+        float supressSideSonar = (float) Math.pow(getArrayMinValue(sideSonar), 0.4);
         supressSideSonar = mMotionUtil.Bound(supressSideSonar, 0.3f, 1.0f);
         Vel[e_Task_Vel] = U_res[e_Task_Vel] * (float) Math.pow(supressDist, 0.8) * supressFrontSonar * supressSideSonar;  // 0.5f * maxTaskSPD[e_Task_Vel] * U_res[e_Task_Vel];
         if (relCVRadius < cur_baseVel * 1.2f) {
@@ -496,13 +496,13 @@ public class TrackFollowUser {
 
         // float test = mSensorInfo.SensorData[e_Sensor.NeckYawEnc];
         // Determine rotational speed of the base
-        if (Math.abs(cvYawAngle) <= (float) Math.toRadians(5))           // Stop while the error is less than 5 deg   Tolerance[3]    % if (Math.abs(test) <= (float) Math.toRadians(5))           // Stop while the error is less than 5 deg   Tolerance[3]
-            if (relCVRadius <= 0.5)
-                Vel[e_Task_Omega] = 0;
-            else    // if relCVRadius > 0.5, the base will try to avoid the obstacle.
+        if (Math.abs(cvYawAngle) <= NECK_YAW_TOLERENCE_DEGREE_STOP) {          // Stop while the error is less than 5 deg   Tolerance[3]    % if (Math.abs(test) <= (float) Math.toRadians(5))           // Stop while the error is less than 5 deg   Tolerance[3]
+            // if (relCVRadius <= 0.5)
+            //     Vel[e_Task_Omega] = 0;
+            // else    // if relCVRadius > 0.5, the base will try to avoid the obstacle.
                 Vel[e_Task_Omega] = (float) (0.6f * maxTaskSPD[e_Task_Omega] * Math.atan2(U_res[1], U_res[0]));
-        else if (relCVRadius <= 0.5)                          // "relCVRadius <= 0" is a relative distance from the target point.  In case, the robot is too close to the user,
-            Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.tanh(3.5 * cvYawAngle) / 0.90);     // Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.sinh(4 * cvYawAngle) / 5);
+        } else if (relCVRadius <= 0.5)                          // "relCVRadius <= 0" is a relative distance from the target point.  In case, the robot is too close to the user,
+            Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.tanh(3.8 * cvYawAngle) / 0.90);     // Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.sinh(4 * cvYawAngle) / 5);
         else if (AvoidFlag)                                 // relCVRadius > 0, and obstacle-avoidance algorithm is triggered.
             Vel[e_Task_Omega] = (float) (0.6f * maxTaskSPD[e_Task_Omega] * Math.atan2(U_res[1], U_res[0]));
         else    // cvYanAngle > Tolerance[3] && relCVRadius > 0 && AvoidFlag == true

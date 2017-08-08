@@ -516,12 +516,12 @@ public class TrackFollowUser {
 
     private float maxAngularVelBound(float relCVRadius, float cvYawAngle, float[] oldBaseTaskSPD, boolean AvoidFlag) {  // cvYawAngle = cvAdjustPose3D.yaw
 
-        // float test = mSensorInfo.SensorData[e_Sensor.NeckYawEnc];
+        float NeckPitchEnc_Radians = mSensorInfo.SensorData[e_Sensor.NeckPitchEnc];
         // Determine rotational speed of the base
         if (Math.abs(cvYawAngle) <= NECK_YAW_TOLERENCE_DEGREE_STOP) {          // Stop while the error is less than 5 deg   Tolerance[3]    % if (Math.abs(test) <= (float) Math.toRadians(5))           // Stop while the error is less than 5 deg   Tolerance[3]
-            // if (relCVRadius <= 0.5)
-            //     Vel[e_Task_Omega] = 0;
-            // else    // if relCVRadius > 0.5, the base will try to avoid the obstacle.
+            if ((relCVRadius <= 0.25 && NeckPitchEnc_Radians > Math.toRadians(15)) || (relCVRadius <= 0.5 && NeckPitchEnc_Radians <= Math.toRadians(15)))
+                Vel[e_Task_Omega] = 0;  // Prevent from activating obstacle-avoidance if Zenbo is close to the user. In case, the user stands, and the tilt angle > 15 deg; (Not reliable for a child, but only an adult needs the fast response.
+            else    // if relCVRadius > 0.5, the base will try to avoid the obstacle.
                 Vel[e_Task_Omega] = (float) (0.6f * maxTaskSPD[e_Task_Omega] * Math.atan2(U_res[1], U_res[0]));
         } else if (relCVRadius <= 0.5)                          // "relCVRadius <= 0" is a relative distance from the target point.  In case, the robot is too close to the user,
             Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.tanh(3.8 * cvYawAngle) / 0.90);     // Vel[e_Task_Omega] = (float) (maxTaskSPD[e_Task_Omega] * Math.sinh(4 * cvYawAngle) / 5);

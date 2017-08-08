@@ -115,9 +115,6 @@ public class RobotSensorManager extends Thread implements SensorEventListener {
             SensorData[e_Sensor.Sonar_Rear] = event.values[2];
             SensorData[e_Sensor.Sonar_Left] = event.values[1];
             SensorData[e_Sensor.Sonar_Right] = event.values[0];
-        } else if (event.sensor.getType() == e_SensorManager.TYPE_WHEEL_ENCODER) {
-            SensorData[e_Sensor.LeftWheelEnc] = event.values[0];
-            SensorData[e_Sensor.RightWheelEnc] = event.values[1];
         } else if (event.sensor.getType() == e_SensorManager.TYPE_WHEEL_ENCODER) {  // Wheel position in degree
             SensorData[e_Sensor.LeftWheelEnc] = event.values[0];
             SensorData[e_Sensor.RightWheelEnc] = event.values[1];

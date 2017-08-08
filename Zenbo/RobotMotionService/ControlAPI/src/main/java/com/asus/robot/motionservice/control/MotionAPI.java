@@ -1604,8 +1604,10 @@ public class MotionAPI {
     public int setParameters(int CmdID, float[] CmdData) throws RemoteException {
         switch (CmdID) {
             case e_SetPara.followUser:
-                // mTrackFollowUser.setGain(CmdData[0], mMotionUtil.Bound(CmdData[1], CmdData[0], 100.0f), new float[]{CmdData[2], CmdData[3], CmdData[4], CmdData[5]});
-                mTrackFollowUser.setVmaxAmax(CmdData[6], CmdData[7]);   // Change the max. Vel. and Accel. settings in Android
+                // mTrackFollowUser.setPitch(CmdData[0], mMotionUtil.Bound(CmdData[1], CmdData[0], 100.0f), new float[]{CmdData[2], CmdData[3], CmdData[4], CmdData[5]});
+                mTrackFollowUser.setPitch((float) Math.toRadians(5), (float) Math.toRadians(140), 2.0f, (float) Math.toRadians(30), 0.8f);  // Convenience for Shen to tune the profile of pitch joint.
+                // mTrackFollowUser.setPitch(CmdData[0], CmdData[1], CmdData[2], CmdData[3], CmdData[4]);  // Convenience for Shen to tune the profile of pitch joint.
+                mTrackFollowUser.setVmaxAmax(CmdData[6], CmdData[7]);               // Change the max. Vel. and Accel. settings in Android
                 setBaseVelocityBridge(new float[]{CmdData[6], CmdData[6]});         // Write the command to MCU
                 Log.i(TAG, String.format("TrackFollowUser: setGain: Pitch[1~2]: %.3f, %.3f, Gain[2~5]: %.3f, %.3f, %.3f, %.3f; maxVelAccel[6~7]: %.3f, %.3f", CmdData[0], CmdData[1], CmdData[2], CmdData[3], CmdData[4], CmdData[5], CmdData[6], CmdData[7]));
                 break;

@@ -100,7 +100,7 @@ public class MotionAPI {
     MotionUtil mMotionUtil = new MotionUtil();
     TrackFollowUser mTrackFollowUser = new TrackFollowUser();
 
-    private int stopFlag = 0, CanStopFlag = 0;
+    private int NeckStopFlag = 0, CanStopFlag = 0;
     private boolean baseStopFlag = false; //Stop flag for base control vel
 
     private boolean CanStopWait = false;
@@ -206,9 +206,17 @@ public class MotionAPI {
             case e_MotorNo.AllNeck:
                 result = mRobotSendCommand.sendCommand(mMotionUtil.cmdBytesToHex(e_CmdID.NeckVelCtrl, new short[]{0, 0, (short) (stopTime * MCU_UNIT_MSEC), (short) (stopTime * MCU_UNIT_MSEC)}));
                 VelYaw = VelPitch = 0;
-                stopFlag = 1;
+                NeckStopFlag = 1;
+                long startTimeStamp = System.currentTimeMillis();
+
                 try {   // Update the current position for the neck joints
                     Thread.sleep((short) (stopTime * MCU_UNIT_MSEC));
+                    while (((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus]) & (e_Neck.YawBusy | e_Neck.PitchBusy)) > 0 &&
+                            (System.currentTimeMillis() - startTimeStamp) < (3000 + stopTime * MCU_UNIT_MSEC)) // In case, OCP/OLP/OTP issue makes the busy flag not cleaned, so timeout mechanism with 3000 msec is added.
+                        Thread.sleep(time_Sleep / 2);
+                    NeckStopFlag = 0;   // Reset the flag as 0 for the following process.
+                    Log.i(TAG, String.format("This stop process takes %d msec.", System.currentTimeMillis() - startTimeStamp));
+
                     JointAngle = new float[]{mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckYawEnc], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckPitchEnc]};
                     mRobotStatus.setNeckJointPose(JointAngle);
                     mRobotStatus.setNeckJointSPD(new float[]{0, 0});
@@ -922,7 +930,7 @@ public class MotionAPI {
                     }
                 }
             } else if (Num == 2) {
-                stopFlag = 0;
+                NeckStopFlag = 0;
                 for (index = 0; index < Volume; index++) {
                     yawAngle = (short) ActionArray[index][yawNum];
                     pitchAngle = (short) ActionArray[index][pitchNum];
@@ -930,7 +938,7 @@ public class MotionAPI {
                     if (index == 0) {
                         result = mRobotSendCommand.sendCommand(NeckTaskSize(Volume));
                     }
-                    if (result > e_rtn.Initial && stopFlag == 0) {
+                    if (result > e_rtn.Initial && NeckStopFlag == 0) {
                         targetPose = new short[]{(short) (yawAngle * 10), (short) (pitchAngle * 10), time, time, (short) (index + 1)};
                         result = mRobotSendCommand.sendCommand(NeckJointSmooth(targetPose));
                         Log.i(TAG, String.format("yawAngle = %d ,pitchAngle = %d, time = %d", ActionArray[index][yawNum], ActionArray[index][pitchNum], ActionArray[index][timeNum]));
@@ -1104,7 +1112,7 @@ public class MotionAPI {
             mTrackFollowUser.initFollowUser(mRobotSensorManager.mSensorInfo);
             mRobotSensorManager.DataScienceDetectionStatus = e_BumpingStatus.Nothing;
             followUserSafetyFlag = true;
-            setAvoidanceMode(e_AvoidMode.Normal);
+            setAvoidanceMode(e_AvoidMode.ByPass);
             clearProtection(true, true);    // Clear protection OCP, OLP and OTP flags of motors at both neck and base.
         } catch (RemoteException e) {
             e.printStackTrace();
@@ -1126,7 +1134,7 @@ public class MotionAPI {
      */
 
     public int followUserBridge(float cvYawAngle, float cvPitchAngle, float cvRadius, boolean PersonDetectFlag, boolean ACFlag) throws RemoteException {
-        Log.i(TAG, String.format("followUserBridge(%.3f, %.3f, %.3f)", cvYawAngle, cvPitchAngle, cvRadius));
+        // Log.i(TAG, String.format("followUserBridge(%.3f, %.3f, %.3f)", cvYawAngle, cvPitchAngle, cvRadius));     // Take off this log on 2017/7/13 for cleaning the log.
         cvRawPose3D.setcvPose3D(cvYawAngle, cvPitchAngle, cvRadius);
         return followUser(cvRawPose3D, PersonDetectFlag, ACFlag);
     }
@@ -1149,9 +1157,11 @@ public class MotionAPI {
                     result = recoverFromBumping(result);
                 } else {    // In following case, the robot can move or/and rotate
                     String cmdFollowUser;
-                    if (result >= e_rtn.Initial || result == e_rtn.WarnFollowUser_Obstacle)
+                    if (result >= e_rtn.Initial || result == e_rtn.WarnFollowUser_Obstacle) {
                         cmdFollowUser = mTrackFollowUser.followUser(cvRawPose3D, PersonDetectFlag, 0x03, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x03: both linear and rotational speed allowed
-                    else if (result == e_rtn.FailDropIR_B60)      //
+                        if (cmdFollowUser != null && cmdFollowUser.substring(12).equals("00000000"))
+                            result = e_rtn.Pass;    // While the robot is close to the user, but stop in front of the user.
+                    } else if (result == e_rtn.FailDropIR_B60)      //
                         cmdFollowUser = mTrackFollowUser.followUser(cvRawPose3D, PersonDetectFlag, 0x01, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x01: only linear (forward) speed allowed
                     else                                            // ( result <= e_rtn.FailDropIR_R70 && result >= e_rtn.FailDropIR_LR70) {   // The linear speed is strictly limited while drop IR sensors are detected. (TODO: should include LR45)
                         cmdFollowUser = mTrackFollowUser.followUser(cvRawPose3D, PersonDetectFlag, 0x02, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x02: only rotational speed allowed
@@ -1600,8 +1610,11 @@ public class MotionAPI {
     public int setParameters(int CmdID, float[] CmdData) throws RemoteException {
         switch (CmdID) {
             case e_SetPara.followUser:
-                mTrackFollowUser.setGain(CmdData[0], mMotionUtil.Bound(CmdData[1], CmdData[0], 100.0f), new float[]{CmdData[2], CmdData[3], CmdData[4], CmdData[5]});
-                mTrackFollowUser.setVmaxAmax(CmdData[6], CmdData[7]);
+                // setPitch(float _PitchTolerance, float _maxPitchVel, float _gain, float _scale, float _pow)
+                mTrackFollowUser.setPitch(CmdData[0], CmdData[1], CmdData[2], CmdData[3], CmdData[4]);  // mTrackFollowUser.setPitch((float) Math.toRadians(4), (float) Math.toRadians(140), 2.0f, (float) Math.toRadians(30), 0.8f);  // Convenience for Shen to tune the profile of pitch joint.
+                mTrackFollowUser.setVmaxAmax(CmdData[6], CmdData[7]);               // Change the max. Vel. and Accel. settings in Android
+                setBaseVelocityBridge(new float[]{CmdData[6], CmdData[6]});         // Write the command to MCU
+                Log.i(TAG, String.format("TrackFollowUser: setGain: Pitch[1~2]: %.3f, %.3f, Gain[2~5]: %.3f, %.3f, %.3f, %.3f; maxVelAccel[6~7]: %.3f, %.3f", CmdData[0], CmdData[1], CmdData[2], CmdData[3], CmdData[4], CmdData[5], CmdData[6], CmdData[7]));
                 break;
             default:
                 break;
@@ -1613,7 +1626,10 @@ public class MotionAPI {
         return mRobotSendCommand.sendCommand(setMCUPara(CmdID, MotorNo, Type, CmdData));
     }
 
+    RobotSpec mRobotSpec = new RobotSpec();
     public int setMotorVelocityBridge(short MotorNo, float[] CmdData) throws RemoteException {
+        mRobotSpec.setVmax(CmdData[0]);
+        Log.i(TAG, String.format("setMotorVelocityBridge: ", Arrays.toString(CmdData)));
         int CmdID = e_CmdID.ControllerLimit;
         short Type = e_MCUPara.Velocity;
         return mRobotSendCommand.sendCommand(setMCUPara(CmdID, MotorNo, Type, CmdData));
@@ -1978,11 +1994,14 @@ public class MotionAPI {
             }
             count++;
         }
-        while (((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.YawBusy) | (mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.PitchBusy)) > 0 && count < timeOut && status >= 0);
+        while (((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.YawBusy) | (mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.PitchBusy)) > 0 && count < timeOut && status >= 0 && NeckStopFlag==0);   // NeckStopFlag added while StopNeck is triggered on 2017/7/13
 
         if (status > e_rtn.Initial && count >= timeOut) {
             Log.i(TAG, String.format("Time out(%d) with NeckStatus: %d, OCP/OLP/OTP = (%d, %d)", timeOut, mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.CurrentFlag], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.TempFlag]));
             status = e_rtn.FailTimeout;
+        } else if (NeckStopFlag == 1) {
+            Log.i(TAG, String.format("Terminated by stop command: Stop(motorNo = 5 or 6, stopTime = xxx) "));
+            NeckStopFlag = 0;   // Reset the flag as 0 for the following process.
         }
 
         return status;

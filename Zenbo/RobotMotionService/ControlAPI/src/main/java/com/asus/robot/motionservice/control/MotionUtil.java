@@ -118,7 +118,7 @@ public class MotionUtil {
      * @param Max
      * @return y
      */
-    public float Backlash(float x, float Min, float Max) {
+    public float DeadZone(float x, float Min, float Max) {
         if (x > Max)
             return x - Max;
         else if (x < Min)

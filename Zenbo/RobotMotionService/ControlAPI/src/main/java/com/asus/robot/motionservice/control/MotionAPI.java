@@ -2194,7 +2194,6 @@ public class MotionAPI {
         short Volume = 1, Index = 0, count = 0, timeout_AntiDrop = 48;   // 3.1415/RotateSpeed = 4.2 sec = 42*100. However, due to the acceleration, the time interval is extended to 4.8 sec
         float[] targetPose = new float[]{-BackwardDist, 0, 0};
 
-        setBaseVelocityBridge(new float[]{0.2f, 0.2f});  //set velocity for both Wheel_L and Wheel_R (Limit the backward speed as 0.2 m/s)
         if (status == e_rtn.FailDropIR_L70 || status == e_rtn.FailDropIR_LR70 || status == e_rtn.FailDropIR_L45 || status == e_rtn.FailDropIR_LR45) {
             turnDir = -1;   // CW
         }   // else ( status== e_rtn.FailDropIR_R70 ) turnDir = 1;
@@ -2236,7 +2235,6 @@ public class MotionAPI {
         }
         Log.i(TAG, String.format("Recover from FailDropIR: %d", status) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
 
-        setBaseVelocityBridge(new float[]{0.5f, 0.5f}); //set velocity for both Wheel_L and Wheel_R
         return status;
     }
 
@@ -2246,8 +2244,7 @@ public class MotionAPI {
         Log.i(TAG, String.format("I hit something!"));
         short Volume = 1, Index = 0;
         float[] targetPose = new float[]{-BackwardDist, 0, 0};
-        setTaskSpaceVel(0, 0, 0.1f, e_AvoidMode.Normal);
-        setBaseVelocityBridge(new float[]{0.2f, 0.2f});  //set velocity for both Wheel_L and Wheel_R (Limit the backward speed as 0.2 m/s)
+        setTaskSpaceVel(0, 0, 0.1f, e_AvoidMode.Normal);    // Terminate the current process firstly.
         try {
             Thread.sleep(2000);
             if (mRobotSendCommand.sendCommand(MoveToSize(Volume)) > e_rtn.Initial) {                  // Move backward about -0.095 m
@@ -2265,7 +2262,6 @@ public class MotionAPI {
         } catch (InterruptedException e) {
             e.printStackTrace();
         }
-        setBaseVelocityBridge(new float[]{0.5f, 0.5f});  //set velocity for both Wheel_L and Wheel_R
         mRobotSensorManager.DataScienceDetectionStatus = e_BumpingStatus.Nothing;
         return status;
     }

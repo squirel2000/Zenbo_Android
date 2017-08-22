@@ -1147,11 +1147,10 @@ public class MotionAPI {
             // Only execute while the SafetyFlag is true. If not, the coordinator should do something and execute initFollowUserBridge() first!
             if (followUserSafetyFlag) {
 
-//                result = mSafetyManager.checkFollowUserSafety(mRobotSensorManager.mSensorInfo);
                 result = mSafetyManager.checkSafety(mRobotSensorManager.mSensorInfo, e_SafetyManager.FOLLOW_USER);
                 if ((result <= e_rtn.OT_Neck_Yaw && result >= e_rtn.OL_Wheel_R) || (result == e_rtn.FailDropIR_Lifted)) {      // If OCP, OLP or OTP is triggered, the process should be terminated and stopped
                     followUserSafetyFlag = false;
-                    setTaskSpaceVel(0, 0, 1.0f, e_AvoidMode.Normal);
+                    setTaskSpaceVel(0, 0, 0.1f, e_AvoidMode.Normal);
                 } else if (result == e_rtn.Trapping || result == e_rtn.Bumping) {      // Try to recover from the bumping state
                     followUserSafetyFlag = false;       // Block the incoming command firstly for finishing the recovery process (if the callback function is not ready.)
                     result = recoverFromBumping(result);
@@ -1644,6 +1643,11 @@ public class MotionAPI {
         int CmdID = e_CmdID.ControllerLimit;
         short Type = e_MCUPara.Acceleration;
         return mRobotSendCommand.sendCommand(setMCUPara(CmdID, MotorNo, Type, CmdData));
+    }
+
+    private void setBaseAccelerationBridge(float[] CmdData) throws RemoteException { //set Acceleration for both Wheel_L and Wheel_R
+        setMotorAccelerationBridge(e_MotorNo.Wheel_L, CmdData);
+        setMotorAccelerationBridge(e_MotorNo.Wheel_R, CmdData);
     }
 
     public int setOdometryBridge(float[] CmdData) throws RemoteException {
@@ -2244,9 +2248,14 @@ public class MotionAPI {
         Log.i(TAG, String.format("I hit something!"));
         short Volume = 1, Index = 0;
         float[] targetPose = new float[]{-BackwardDist, 0, 0};
-        setTaskSpaceVel(0, 0, 0.1f, e_AvoidMode.Normal);    // Terminate the current process firstly.
+        float LinearVel = (mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.RefSpeed_LeftWheel] + mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.RefSpeed_RightWheel]) / 2;
+        float followUser_Stop_Amax = Math.max(LinearVel * LinearVel / (2 * 0.18f), 0.7f);  // From experiments, max. accel = 0.7f, i.e. the braking dist. = 0.18 m at 0.5 m/sec, will not cause nodding behavior;  // Change the max. deceleration for quickly stopping the robot while bumping event is triggered. Requested by Clyde on 2017/8/18
+
+        setBaseAccelerationBridge(new float[]{followUser_Stop_Amax, followUser_Stop_Amax});
+        setTaskSpaceVel(0, 0, 0.1f, e_AvoidMode.Normal);    // Terminate the current process first, and then move backward about -0.095 m
         try {
             Thread.sleep(2000);
+            setBaseAccelerationBridge(new float[]{RobotSpec.Amax, RobotSpec.Amax});     // Recover to the default max. acceleration = 0.5 m/s^2
             if (mRobotSendCommand.sendCommand(MoveToSize(Volume)) > e_rtn.Initial) {                  // Move backward about -0.095 m
                 if (mRobotSendCommand.sendCommand(relMoveTo(Volume, Index, targetPose, e_AvoidMode.ByPass)) < e_rtn.Initial)   // Disable the obstacle avoidance for preventing from interfering the backward movement.
                     status = e_rtn.FailSendCmdData;

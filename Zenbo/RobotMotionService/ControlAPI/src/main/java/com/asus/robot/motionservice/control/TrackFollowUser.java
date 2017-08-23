@@ -86,7 +86,7 @@ public class TrackFollowUser {
         float[] BaseTaskSPD = {0, 0};   // For the user-tracking case, the robot will only spin around (vr = -vl), so only vl is declared.
         neckVelMeter.updateVelocity();
         // Assign the velocity of the neck joints. Note that the speed is limited by minVel_trackUser and maxVel_trackUser
-        float[] NeckJointSPD = calculateNeckJointSPD(new cvPose3D(cvYawAngle, cvPitchAngle, 0), BaseTaskSPD, mRobotStatus.getNeckJointSPD());
+        float[] NeckJointSPD = calculateNeckJointSPD(new cvPose3D(cvYawAngle, cvPitchAngle, 0));
 
         // Drive the wheel to spin around while the yaw angle exceed the threshold (degree)
         if (Math.abs(cvYawAngle) > Tolerance[3] && !ACFlag) {         // yaw angle is larger than 5 degrees
@@ -113,18 +113,21 @@ public class TrackFollowUser {
     int gSafetyCount = 0;   // Based on this count, dynamically change the max. velocity and acceleration.
     UserPose3D absUserPose3D = new UserPose3D();
     cvPose3D cvAdjustPose3D = new cvPose3D();
-
+    private float LastPitchVel = 0;         // For low-pass filtering the output velocity
+    private float LastLinearVel = 0.0f;     // Record the last speed for the following low-pass filter application
     /**
      * Initialize the follow user function
      * absUserPose3D: the location of the user in the inertial (absolute) coordinate
      */
     public void initFollowUser(SensorInfo mSensorInfo) {
         stateFollow = gSafetyCount = 0;
+        LastPitchVel = LastLinearVel = 0;
         this.mSensorInfo = mSensorInfo;
         setVmaxAmax(RobotSpec.Vmax, RobotSpec.Amax);
         Log.i(TAG, String.format("initFollowUser(x, y, z) = (%.3f, %.3f, %.3f)", mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], mSensorInfo.SensorData[e_Sensor.Odometry_Theta]));
         absUserPose3D.setUserPose3D(mSensorInfo.SensorData[e_Sensor.Odometry_X], mSensorInfo.SensorData[e_Sensor.Odometry_Y], 0.0f, mSensorInfo.SensorData[e_Sensor.Odometry_Theta]);
     }
+
 
     /**
      * Follow user based on the sonar-based APF algorithm
@@ -140,6 +143,7 @@ public class TrackFollowUser {
         this.mSensorInfo = mSensorInfo;
         float[] oldBaseJointSPD = mRobotStatus.getBaseJointSPD();
         float[] oldNeckJointSPD = mRobotStatus.getNeckJointSPD();
+
         neckVelMeter.updateVelocity();
         // Adjust the input cvRawPose3D(yaw, pitch, rho)
         cvAdjustPose3D = adjustcvPose3D(cvRawPose3D, PersonDetectFlag);
@@ -157,7 +161,7 @@ public class TrackFollowUser {
         }
 
         // Design the velocity of the Pitch joint. Note that the speed is limited by minPitch_followUser and maxPitch_followUser
-        float[] NeckJointSPD = calculateNeckJointSPD(cvRawPose3D, BaseTaskSPD, mRobotStatus.getNeckJointSPD());
+        float[] NeckJointSPD = calculateNeckJointSPD(cvRawPose3D);
 
         // Log for collection and debug
         Log.i(TAG, String.format("followUser @ TimeStamp: %.3f; %.3f, %.3f, %.3f; " + "%.3f, %.3f, %.3f; %s; "
@@ -225,8 +229,7 @@ public class TrackFollowUser {
      */
     private final double NECK_YAW_TOLERENCE_DEGREE_SLOW = Math.toRadians(20.0);
     private final double NECK_YAW_TOLERENCE_DEGREE_STOP = Math.toRadians(3.0);
-    private float LastPitchVel = 0;     // For low-pass filtering the output velocity
-    private float[] calculateNeckJointSPD(cvPose3D cvPose, float[] baseMotion, float[] neckSpeed) {
+    private float[] calculateNeckJointSPD(cvPose3D cvPose) {
         float[] NeckJointSPD = {0, 0};
 
         // Design rotational speed of the yaw joint.
@@ -391,7 +394,6 @@ public class TrackFollowUser {
     }
 
     private final static float PERSON_DIST_TO_SLOW = 2.2f;
-    private float LastLinearVel = 0.0f;     // Record the last speed for the following low-pass filter application
     private float maxLinearVelBound(float[] U_res, float relCVRadius, float[] oldBaseTaskSPD, boolean PersonDetectFlag) {
         float[] frontSonar = new float[]{mSensorInfo.SensorData[e_Sensor.Sonar_FL], mSensorInfo.SensorData[e_Sensor.Sonar_FC], mSensorInfo.SensorData[e_Sensor.Sonar_FR]};
         float[] sideSonar = new float[]{mSensorInfo.SensorData[e_Sensor.Sonar_Left], mSensorInfo.SensorData[e_Sensor.Sonar_Right]};

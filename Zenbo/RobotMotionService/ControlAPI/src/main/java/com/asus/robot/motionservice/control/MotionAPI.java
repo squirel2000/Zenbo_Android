@@ -442,32 +442,38 @@ public class MotionAPI {
         if (vx != 0 || wz != 0) baseStopFlag = false;
         setTaskSpaceVel_result = setTaskSpaceVel(vx, wz, accTime, AvoidMode);
 
-        do {
-            if (baseStopFlag == true) {
-                Log.i(TAG, String.format("ctrlBaseVel baseStopFlag = true"));
-                RemoteControlFrontSafety = true;
-                RemoteControlRearSafety = true;
-                break;
-            }
-
-            try {
-                Thread.sleep(5);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-
-            cycle_count ++;
-            if (cycle_count >= 20) {
-                result = checkRemoteControlSafety(e_RemoteControl.CtrlBaseVel, vx, wz, accTime, AvoidMode);
-                Log.i(TAG, String.format("ctrlBaseVel = (%.3f, %.3f), baseStopFlag = %b, result = %d", vx, wz, baseStopFlag, result));
-                cycle_count = 0;
-                if (result < e_rtn.Initial){
-                    setTaskSpaceVel_result = setTaskSpaceVel(0, 0, accTime, AvoidMode);
+        if (AvoidMode == e_AvoidMode.ByPass) {
+            do {
+                if (baseStopFlag == true) {
+                    Log.i(TAG, String.format("ctrlBaseVel baseStopFlag = true"));
+                    RemoteControlFrontSafety = true;
+                    RemoteControlRearSafety = true;
                     break;
                 }
+
+                try {
+                    Thread.sleep(5);
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
+
+                cycle_count ++;
+                if (cycle_count >= 20) {
+                    result = checkRemoteControlSafety(e_RemoteControl.CtrlBaseVel, vx, wz, accTime, AvoidMode);
+                    Log.i(TAG, String.format("ctrlBaseVel_without_avoidance = (%.3f, %.3f), baseStopFlag = %b, result = %d", vx, wz, baseStopFlag, result));
+                    cycle_count = 0;
+                    if (result < e_rtn.Initial){
+                        setTaskSpaceVel_result = setTaskSpaceVel(0, 0, accTime, AvoidMode);
+                        break;
+                    }
+                }
             }
+            while (vx != 0 || wz != 0);
+        } else { // AvoidMode = e_AvoidMode.Normal
+            result = checkRemoteControlSafety(e_RemoteControl.CtrlBaseVel, vx, wz, accTime, AvoidMode);
+            Log.i(TAG, String.format("ctrlBaseVel_with_avoidance = (%.3f, %.3f), baseStopFlag = %b, result = %d", vx, wz, baseStopFlag, result));
+            if (result < e_rtn.Initial) setTaskSpaceVel_result = setTaskSpaceVel(0, 0, accTime, AvoidMode);
         }
-        while (vx != 0 || wz != 0);
 
         if (setTaskSpaceVel_result < e_rtn.Initial) result = setTaskSpaceVel_result;
         Log.i(TAG, String.format("ctrlBaseVel final result = %d", result));

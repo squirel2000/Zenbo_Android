@@ -300,11 +300,6 @@ public class Advance_Frag extends Fragment {
                         }
                         if (mSensorStatus[e_Status.DockingStatus] == 173) {
                             mControlInterface.ctrlNeckJoint(0, 2, 40, 2);
-
-                            while(!ACFlag) {
-                                msgs = String.format("Power pin error");
-                                getActivity().runOnUiThread(updateThread);
-                            }
                         }
 
                         Thread.sleep(3000);

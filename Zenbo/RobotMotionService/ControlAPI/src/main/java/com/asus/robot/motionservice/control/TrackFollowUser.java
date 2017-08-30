@@ -418,7 +418,10 @@ public class TrackFollowUser {
 
         // First, bounded by max. Acc/Dec ; second, bounded by max. velocity.
         float lowerBound = 0.000f;
-        if (relCVRadius >= 0.50f && PersonDetectFlag)     // Force the robot move forward slowly to prevent the robot from being stuck in obstacles.
+        if (mSensorInfo.SensorData[e_Sensor.Sonar_FC] < 0.25f || mSensorInfo.SensorData[e_Sensor.DropIR_Dist_L45] < 0.18f || mSensorInfo.SensorData[e_Sensor.DropIR_Dist_R45] < 0.18f)
+            lowerBound = 0.0f;  // To prevent from Zenbo bumping obstacles 2017/08/30 by Ting-Ying
+        else
+            if (relCVRadius >= 0.50f && PersonDetectFlag)     // Force the robot move forward slowly to prevent the robot from being stuck in obstacles.
             lowerBound = 0.010f;
 
         float CurLinearVel = mMotionUtil.Bound(mMotionUtil.Bound(Vel[e_Task_Vel], lowerBound, localMaxVel), oldBaseTaskSPD[e_Task_Vel] - localMaxDec, oldBaseTaskSPD[e_Task_Vel] + localMaxAcc);  // return mMotionUtil.Bound(mMotionUtil.Bound(Vel[e_Task_Vel], oldBaseTaskSPD[e_Task_Vel] - localMaxDec, oldBaseTaskSPD[e_Task_Vel] + localMaxAcc), 0.000f, localMaxVel);

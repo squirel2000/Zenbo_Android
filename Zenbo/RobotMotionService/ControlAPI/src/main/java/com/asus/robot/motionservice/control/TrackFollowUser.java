@@ -407,9 +407,11 @@ public class TrackFollowUser {
         float supressSideSonar = (float) Math.pow(getArrayMinValue(sideSonar), 0.4);
         supressSideSonar = mMotionUtil.Bound(supressSideSonar, 0.3f, 1.0f);
         Vel[e_Task_Vel] = U_res[e_Task_Vel] * (float) Math.pow(supressDist, 0.8) * supressFrontSonar * supressSideSonar;  // 0.5f * maxTaskSPD[e_Task_Vel] * U_res[e_Task_Vel];
-        if (relCVRadius < cur_baseVel * 1.2f) {
+        if (mSensorInfo.SensorData[e_Sensor.Sonar_FC] < 0.25f || mSensorInfo.SensorData[e_Sensor.DropIR_Dist_L45] < 0.18f || mSensorInfo.SensorData[e_Sensor.DropIR_Dist_R45] < 0.18f)
+            Vel[e_Task_Vel] = 0.0f; // To prevent from Zenbo bumping obstacles if too close to obstacles 2017/08/31 by Ting-Ying
+        else if(relCVRadius < cur_baseVel * 1.2f)
             Vel[e_Task_Vel] -= cur_baseVel * 0.9f;
-        }
+
         localMaxVel = maxTaskSPD[e_Task_Vel] * (float) Math.pow(supressDist, 2) * supressFrontSonar * supressSideSonar;
         localMaxAcc = maxTaskAcc[e_Task_Vel] * (cvSampleTime * supressFrontSonar * supressSideSonar);  // localMaxAcc = maxTaskAcc[e_Task_Vel] * (cvSampleTime * (float) Math.pow(supressDist, 1.0) * supressFrontSonar * supressSideSonar);
         localMaxDec = maxTaskAcc[e_Task_Vel] * cvSampleTime;   // max. deceleration
@@ -418,7 +420,10 @@ public class TrackFollowUser {
 
         // First, bounded by max. Acc/Dec ; second, bounded by max. velocity.
         float lowerBound = 0.000f;
-        if (relCVRadius >= 0.50f && PersonDetectFlag)     // Force the robot move forward slowly to prevent the robot from being stuck in obstacles.
+        if (mSensorInfo.SensorData[e_Sensor.Sonar_FC] < 0.25f || mSensorInfo.SensorData[e_Sensor.DropIR_Dist_L45] < 0.18f || mSensorInfo.SensorData[e_Sensor.DropIR_Dist_R45] < 0.18f)
+            lowerBound = 0.0f;  // To prevent from Zenbo bumping obstacles 2017/08/31 by Ting-Ying
+        else
+            if (relCVRadius >= 0.50f && PersonDetectFlag)     // Force the robot move forward slowly to prevent the robot from being stuck in obstacles.
             lowerBound = 0.010f;
 
         float CurLinearVel = mMotionUtil.Bound(mMotionUtil.Bound(Vel[e_Task_Vel], lowerBound, localMaxVel), oldBaseTaskSPD[e_Task_Vel] - localMaxDec, oldBaseTaskSPD[e_Task_Vel] + localMaxAcc);  // return mMotionUtil.Bound(mMotionUtil.Bound(Vel[e_Task_Vel], oldBaseTaskSPD[e_Task_Vel] - localMaxDec, oldBaseTaskSPD[e_Task_Vel] + localMaxAcc), 0.000f, localMaxVel);

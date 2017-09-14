@@ -45,6 +45,7 @@ import com.asus.robot.motionservice.control.MotionAPI;
 import com.asus.robotvisionmanager.RobotAvoidanceCallback;
 import com.asus.robotvisionmanager.RobotAvoidanceManager;
 import com.asus.robotvisionmanager.response.RobotAvoidanceError;
+import com.asus.robot.motionservice.control.Constant.e_Docking;
 
 import java.util.ArrayList;
 import java.util.Timer;
@@ -1152,8 +1153,22 @@ public class MotionService extends Service implements SensorEventListener {
 
                 Log.i(TAG, String.format("Start -- performChargingDockOperation(int Mode) Mode: %d ACFlag: %b", Mode, ACFlag));
 
+                if (KidnappingFlag == true)
+                {
+                   Log.i(TAG, String.format("Return e_rtn.FailDropIR_Lifted -- performChargingDockOperation(int Mode) KidnappingFlag: %b", KidnappingFlag));
+                   return e_rtn.FailDropIR_Lifted;
+
+                }
+
                 int returnValue = mMotionAPI.goBackAwayStationBridge(Mode);
                 Log.i(TAG, String.format("End -- performChargingDockOperation(int Mode) Mode: %d returnValue: %d ACFlag: %b", Mode, returnValue, ACFlag));
+
+                if (KidnappingFlag == true)
+                {
+                   Log.i(TAG, String.format("Replace returnValue with e_rtn.FailDropIR_Lifted -- performChargingDockOperation(int Mode) KidnappingFlag: %b", KidnappingFlag));
+                   returnValue = e_rtn.FailDropIR_Lifted;
+
+                }                   
 
                 return returnValue;
 
@@ -1434,14 +1449,14 @@ public class MotionService extends Service implements SensorEventListener {
 
                 if (KidnappingFlag == true)
                 {
-                    Log.i(TAG, String.format("Return e_rtn.FailDropIR_Lifted -- relMoveToWithoutAvoidance(float relX, float relY, float relTheta) KidnappingFlag: %b", KidnappingFlag));
-                    return e_rtn.FailDropIR_Lifted;
+                   Log.i(TAG, String.format("Return e_rtn.FailDropIR_Lifted -- relMoveToWithoutAvoidance(float relX, float relY, float relTheta) KidnappingFlag: %b", KidnappingFlag));
+                   return e_rtn.FailDropIR_Lifted;
 
                 }
 
                 if (ACFlag == true) {
-                    Log.i(TAG, String.format("Return e_rtn.FailBatteryPluggedAC -- relMoveToWithoutAvoidance(float relX, float relY, float relTheta) ACFlag: %b", ACFlag));
-                    return e_rtn.FailBatteryPluggedAC;
+                         Log.i(TAG, String.format("Return e_rtn.FailBatteryPluggedAC -- relMoveToWithoutAvoidance(float relX, float relY, float relTheta) ACFlag: %b", ACFlag));
+                         return e_rtn.FailBatteryPluggedAC;
                 }
 
                 // block the command that under the tolerance of MCU
@@ -2505,8 +2520,18 @@ public class MotionService extends Service implements SensorEventListener {
                                     }
                              else
                                     {
-                                         mMotionAPI.StopBridge(e_MotorNo.AllNeck ,(float) 0.2);
-                                         mMotionAPI.StopBridge(e_MotorNo.AllWheel , (float) 0.2);
+
+                                      if ( mMotionAPI.docking_StatusBusy == true ) {
+
+                                           mMotionAPI.goBackAwayStationBridge(e_Docking.Mode_Stop);
+                                           mMotionAPI.UpdateKidnapping(KidnappingFlag);
+
+                                      } else { 
+
+                                           mMotionAPI.StopBridge(e_MotorNo.AllNeck ,(float) 0.2);
+                                           mMotionAPI.StopBridge(e_MotorNo.AllWheel , (float) 0.2);    
+                                      }                                                                      
+                                          
                                     }
 
             		  } catch (RemoteException e) {

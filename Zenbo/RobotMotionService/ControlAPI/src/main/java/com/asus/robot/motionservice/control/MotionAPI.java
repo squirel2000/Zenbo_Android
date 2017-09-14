@@ -1,61 +1,38 @@
 package com.asus.robot.motionservice.control;
 
-import android.content.Intent;
 import android.content.Context;
-import android.hardware.Sensor;
-import android.hardware.SensorEvent;
-import android.hardware.SensorEventListener;
-import android.hardware.SensorManager;
+import android.content.Intent;
 import android.net.Uri;
-import android.os.Environment;
 import android.os.RemoteException;
 import android.util.Log;
-import android.Manifest;
-import android.view.ViewDebug;
 
-import com.asus.android.robot.RobotControlManager;
 import com.asus.robot.motionservice.control.Class.Path2D;
 import com.asus.robot.motionservice.control.Class.Pose2D;
 import com.asus.robot.motionservice.control.Class.RobotSpec;
 import com.asus.robot.motionservice.control.Class.RobotStatus;
-import com.asus.robot.motionservice.control.Class.SensorInfo;
 import com.asus.robot.motionservice.control.Class.SessionID;
 import com.asus.robot.motionservice.control.Class.SubmapID;
 import com.asus.robot.motionservice.control.Class.cvPose3D;
 import com.asus.robot.motionservice.control.Constant.e_AvoidMode;
 import com.asus.robot.motionservice.control.Constant.e_Base;
+import com.asus.robot.motionservice.control.Constant.e_BumpingStatus;
 import com.asus.robot.motionservice.control.Constant.e_CmdID;
 import com.asus.robot.motionservice.control.Constant.e_Docking;
 import com.asus.robot.motionservice.control.Constant.e_Encoder;
-import com.asus.robot.motionservice.control.Constant.e_MCUIndex;
+import com.asus.robot.motionservice.control.Constant.e_MCUPara;
 import com.asus.robot.motionservice.control.Constant.e_MotorNo;
 import com.asus.robot.motionservice.control.Constant.e_Neck;
 import com.asus.robot.motionservice.control.Constant.e_RemoteControl;
 import com.asus.robot.motionservice.control.Constant.e_SafetyManager;
 import com.asus.robot.motionservice.control.Constant.e_Sensor;
-import com.asus.robot.motionservice.control.Constant.e_SensorManager;
 import com.asus.robot.motionservice.control.Constant.e_SetPara;
-import com.asus.robot.motionservice.control.Constant.e_Sonar;
 import com.asus.robot.motionservice.control.Constant.e_SpecificAction;
 import com.asus.robot.motionservice.control.Constant.e_Status;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
-import com.asus.robot.motionservice.control.Constant.e_MCUPara;
-import com.asus.robot.motionservice.control.Constant.e_DropIR;
-import com.asus.robot.motionservice.control.Constant.e_BumpingStatus;
 
-import java.io.BufferedWriter;
-import java.io.File;
-import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Timer;
-import java.util.TimerTask;
-import java.util.concurrent.ThreadFactory;
 import java.util.List;
-import java.util.concurrent.locks.ReadWriteLock;
 
 /**
  * Created by Ting-Ying on 1/27/16.
@@ -140,7 +117,8 @@ public class MotionAPI {
     private final static int timeout_NeckCtrl = 400;
     private final static int RESPONDING_TIME = 3000; // OLP detect time
     private final static int MCU_UNIT_M = 1000, MCU_UNIT_DEG = 10, MCU_UNIT_MSEC = 1000;
-    private static boolean docking_StatusBusy = true;
+    public static boolean docking_StatusBusy = false;
+    private static boolean KidnappingFlag = false;
     private static int LogCount;
     // Specific Action
     private float TempoGain = 1;
@@ -1463,9 +1441,11 @@ public class MotionAPI {
         Log.i(TAG, String.format("goBackAwayStationBridge(%d) ", Mode) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
         switch (Mode) {
             case e_Docking.Mode_Back:
+                KidnappingFlag = false;
                 result = goBackToDockingStation();
                 break;
             case e_Docking.Mode_Away:
+                KidnappingFlag = false;
                 result = goAwayDockingStation(e_AvoidMode.Normal);
                 break;
             case e_Docking.Mode_Stop:
@@ -1507,9 +1487,14 @@ public class MotionAPI {
                     Log.i(TAG, String.format("goBackToDocking: moveForwardSearchAgain with count = %d, result = %d", count, result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
                     dist = 1.0f;                                        // Assume the receiving range can be extended to 1.0 meter
                     result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);        // Move forward and search again
+                    if (KidnappingFlag) {
+                        result = e_rtn.FailDropIR_Lifted;
+                        break;
+                    }
                     if (!docking_StatusBusy) {    // If the docking stop is pressed, the status will become false.
                         Log.i(TAG, "checkDockingStatus: docking_StatusBusy is false! (Someone terminated the docking process!)");
-                        result = e_rtn.FailDocking_Terminate;  // This error code should be modified.
+                        if (!KidnappingFlag) result = e_rtn.FailDocking_Terminate;  // This error code should be modified.
+                        else result = e_rtn.FailDropIR_Lifted;
                         break;
                     } else if (result < e_rtn.Initial) {
                         Log.i(TAG, String.format("goBackToDocking: Terminate the docking process with result %d", result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
@@ -1523,6 +1508,10 @@ public class MotionAPI {
                     Log.i(TAG, String.format("goBackToDocking: Start moveForwardALittleBit with Sonar_Rear = %.3f(m) and move forward dist. = %.3f(m), count = %d",
                             mSonar_Rear, dist, count) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
                     result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);                   // Move forward a little bit
+                    if (KidnappingFlag) {
+                        result = e_rtn.FailDropIR_Lifted;
+                        break;
+                    }
                     if (result < e_rtn.Initial) {
                         Log.i(TAG, String.format("goBackToDocking: Terminate the docking process with result %d", result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
                         break;
@@ -1569,6 +1558,8 @@ public class MotionAPI {
             result = basePosCtrlBridge(0.3f, 0, 0, 4, e_AvoidMode.ByPass);
         } else    // If Mode = Normal and the obstacle is detected, then stop the forward movement.
             result = e_rtn.Avoidance;
+
+        if (KidnappingFlag) result = e_rtn.FailDropIR_Lifted;
 
         return result;
     }
@@ -2085,7 +2076,8 @@ public class MotionAPI {
                     break;
                 } else if (!docking_StatusBusy) {    // If the docking stop is pressed, the status will become false.
                     Log.i(TAG, "checkDockingStatus: docking_StatusBusy is false! (Someone terminated the docking process!)");
-                    State = e_rtn.FailDocking_Terminate;  // This error code should be modified.
+                    if (!KidnappingFlag) State = e_rtn.FailDocking_Terminate;  // This error code should be modified.
+                    else State = e_rtn.FailDropIR_Lifted;
                     break;
                 } else if (SampleCount > timeout_goBackDocking) {
                     State = e_rtn.FailDocking_Timeout;
@@ -2122,6 +2114,10 @@ public class MotionAPI {
 
         Log.i(TAG, String.format("checkDockingStatus(Status, State) @Android = %d (Hex), %d; DockIR_L/C/R(%.0f, %.0f, %.0f)", Status, State, mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.DockIR_Left], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.DockIR_Center], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.DockIR_Right]) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
         return State;
+    }
+
+    public void UpdateKidnapping(boolean kidnappingFlag) {
+        KidnappingFlag = kidnappingFlag;
     }
 
     private float PosConstraint(float PosY, float PosZ) { // input unit is mm now, just for test

@@ -118,7 +118,7 @@ public class MotionAPI {
     private final static int RESPONDING_TIME = 3000; // OLP detect time
     private final static int MCU_UNIT_M = 1000, MCU_UNIT_DEG = 10, MCU_UNIT_MSEC = 1000;
     public static boolean docking_StatusBusy = false;
-    private static boolean KidnappingFlag = false;
+    private boolean isRobotLifted = false;
     private static int LogCount;
     // Specific Action
     private float TempoGain = 1;
@@ -1441,11 +1441,11 @@ public class MotionAPI {
         Log.i(TAG, String.format("goBackAwayStationBridge(%d) ", Mode) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
         switch (Mode) {
             case e_Docking.Mode_Back:
-                KidnappingFlag = false;
+                isRobotLifted = false;
                 result = goBackToDockingStation();
                 break;
             case e_Docking.Mode_Away:
-                KidnappingFlag = false;
+                isRobotLifted = false;
                 result = goAwayDockingStation(e_AvoidMode.Normal);
                 break;
             case e_Docking.Mode_Stop:
@@ -1487,7 +1487,7 @@ public class MotionAPI {
                     Log.i(TAG, String.format("goBackToDocking: moveForwardSearchAgain with count = %d, result = %d", count, result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
                     dist = 1.0f;                                        // Assume the receiving range can be extended to 1.0 meter
                     result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);        // Move forward and search again
-                    if (KidnappingFlag) {
+                    if (isRobotLifted) {
                         result = e_rtn.FailDropIR_Lifted;
                         break;
                     }
@@ -1507,7 +1507,7 @@ public class MotionAPI {
                     Log.i(TAG, String.format("goBackToDocking: Start moveForwardALittleBit with Sonar_Rear = %.3f(m) and move forward dist. = %.3f(m), count = %d",
                             mSonar_Rear, dist, count) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
                     result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);                   // Move forward a little bit
-                    if (KidnappingFlag) {
+                    if (isRobotLifted) {
                         result = e_rtn.FailDropIR_Lifted;
                         break;
                     }
@@ -1558,7 +1558,7 @@ public class MotionAPI {
         } else    // If Mode = Normal and the obstacle is detected, then stop the forward movement.
             result = e_rtn.Avoidance;
 
-        if (KidnappingFlag) result = e_rtn.FailDropIR_Lifted;
+        if (isRobotLifted) result = e_rtn.FailDropIR_Lifted;
 
         return result;
     }
@@ -2075,7 +2075,7 @@ public class MotionAPI {
                     break;
                 } else if (!docking_StatusBusy) {    // If the docking stop is pressed, the status will become false.
                     Log.i(TAG, "checkDockingStatus: docking_StatusBusy is false! (Someone terminated the docking process!)");
-                    if (!KidnappingFlag) State = e_rtn.FailDocking_Terminate;  // This error code should be modified.
+                    if (!isRobotLifted) State = e_rtn.FailDocking_Terminate;  // This error code should be modified.
                     else State = e_rtn.FailDropIR_Lifted;
                     break;
                 } else if (SampleCount > timeout_goBackDocking) {
@@ -2116,7 +2116,7 @@ public class MotionAPI {
     }
 
     public void UpdateKidnapping(boolean kidnappingFlag) {
-        KidnappingFlag = kidnappingFlag;
+        isRobotLifted = kidnappingFlag;
     }
 
     private float PosConstraint(float PosY, float PosZ) { // input unit is mm now, just for test

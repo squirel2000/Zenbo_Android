@@ -2383,6 +2383,16 @@ public class MotionService extends Service implements SensorEventListener {
                 }
             }
 
+            /**
+             * Set the docking retry times
+             * @param retryTimes
+             * @throws RemoteException
+             */
+            @Override
+            public void setDockingRetryTime(int retryTimes) throws RemoteException {
+                mMotionAPI.setDockingRetryTimeBridge(retryTimes);
+            }
+
         };
     }
 

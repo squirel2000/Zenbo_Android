@@ -148,6 +148,9 @@ public class MotionAPI {
     public boolean cvRequest = false;
     private float[] cvObstacle = {1.0f, 1.0f, 1.0f, 0.0f, 0.0f};
 
+    // Docking retry times
+    private int dockingRetryTimes = 1;
+
     /**
      * Basic functions, including remoteCtrlNeck and remoteCtrlBase
      */
@@ -1477,7 +1480,7 @@ public class MotionAPI {
         int result = e_rtn.Initial;
 
         do {    // Near-field searching algorithm in MCU
-            if (count >= 1) {   //
+            if (count >= dockingRetryTimes) {   //default = 1;
                 result = e_rtn.FailDocking_3Times;
                 Log.i(TAG, String.format("goBackToDocking: Fail docking time result = %d", result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
                 break;
@@ -1561,6 +1564,11 @@ public class MotionAPI {
         if (isRobotLifted) result = e_rtn.FailDropIR_Lifted;
 
         return result;
+    }
+
+    public void setDockingRetryTimeBridge(int retryTimes) {
+        dockingRetryTimes = retryTimes;
+        Log.i(TAG, String.format("dockingRetryTimes = %d", dockingRetryTimes));
     }
 
     /**

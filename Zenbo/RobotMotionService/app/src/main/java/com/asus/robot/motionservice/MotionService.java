@@ -2263,7 +2263,7 @@ public class MotionService extends Service implements SensorEventListener {
                 Log.i(TAG, String.format("setBaseVelocity(%3.3f)", velocityMax));
                 float [] CmdData = new float [2];
                 CmdData[0] = velocityMax;   // Upper
-                CmdData[1] = velocityMax;   // Lower
+                CmdData[1] = -velocityMax;   // Lower /* second data is the minimum velocity. it should be negative or smaller maximum velocity */
                 mMotionAPI.setMotorVelocityBridge(e_MotorNo.Wheel_L, CmdData);
                 return mMotionAPI.setMotorVelocityBridge(e_MotorNo.Wheel_R, CmdData);
             }

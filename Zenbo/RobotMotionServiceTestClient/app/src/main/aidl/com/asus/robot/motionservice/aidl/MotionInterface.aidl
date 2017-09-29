@@ -49,7 +49,6 @@ interface MotionInterface {
      int remoteCtrlNeck(in int dir);
      int setBaseVelocity (in float velocityMax);
      int setMotorParameter(in int CmdID, in int MotorNo, in int Type, in float[] CmdData);
-     int resetIMU();
 
      /**
      * This function is created for inputing multi-segments at once. Note that in this case the obstacle-avoidance algorithm is disable.

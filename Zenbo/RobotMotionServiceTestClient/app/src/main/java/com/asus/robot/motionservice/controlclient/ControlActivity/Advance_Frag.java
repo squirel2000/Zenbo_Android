@@ -226,7 +226,6 @@ public class Advance_Frag extends Fragment {
                 Log.i(TAG, String.format("test_cycles = %d", test_cycles));
                 try {
                     mControlInterface.setDockingRetryTime(retry_times);
-                    mControlInterface.resetIMU();
                 } catch (RemoteException e) {
                     e.printStackTrace();
                 }

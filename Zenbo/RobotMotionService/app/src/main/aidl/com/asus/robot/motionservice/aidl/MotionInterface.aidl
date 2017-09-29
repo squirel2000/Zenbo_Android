@@ -58,7 +58,6 @@ interface MotionInterface {
      int MultiSegments(in float[] TargetPose1DArray);
      int setMotorVelocityBridge(in int MotorNo, in float[] CmdData);
      int setMotorAccelerationBridge(in int MotorNo, in float[] CmdData);
-     int resetIMU();
 
      /**
       * Speed Level functions

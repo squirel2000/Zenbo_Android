@@ -27,6 +27,7 @@ public class e_CmdID {
     public final static short SetOdometry = 0x1A;
 
     public final static short RequestPeripheralInfo = 0x20;
+    public final static short IMUreset = 0x22;
     public final static short Vendor = 0x25;
 
     public final static short RequestBatteryInfo = 0x33;

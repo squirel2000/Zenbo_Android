@@ -1566,9 +1566,14 @@ public class MotionAPI {
         return result;
     }
 
-    public void setDockingRetryTimeBridge(int retryTimes) {
+    public int setDockingRetryTimeBridge(int retryTimes) throws RemoteException {
+        return setDockingRetryTime(retryTimes);
+    }
+
+    public int setDockingRetryTime(int retryTimes) throws RemoteException {
         dockingRetryTimes = retryTimes;
         Log.i(TAG, String.format("dockingRetryTimes = %d", dockingRetryTimes));
+        return e_rtn.Pass;
     }
 
     /**
@@ -1772,6 +1777,17 @@ public class MotionAPI {
         short[] targetPose = new short[]{(short) (cvSF * MCU_UNIT_M), (short) (cvSFL * MCU_UNIT_M), (short) (cvSFR * MCU_UNIT_M), (short) (cvSL * MCU_UNIT_M), (short) (cvSR * MCU_UNIT_M)};
 
         return mRobotSendCommand.sendCommand(mMotionUtil.cmdBytesToHex(CmdID, targetPose));
+    }
+
+
+    public int resetIMUBridge() throws RemoteException {
+        return resetIMU();
+    }
+
+    public int resetIMU() throws RemoteException {
+        byte[] CmdData = new byte[]{0x01};
+
+        return directSendBridge(e_CmdID.IMUreset, CmdData.length, CmdData);
     }
 
     /**
@@ -2097,6 +2113,7 @@ public class MotionAPI {
                         // In case, the robot moves backward over the contact pin. TY 2017/03/02
                         if ((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.DockingStatus] & e_Docking.ContactDockingStation) == 0) {
                             try {
+                                 resetIMUBridge();
                                 basePosCtrlBridge(0.3f, 0, 0, 4, e_AvoidMode.ByPass);
                             } catch (RemoteException e) {
                                 e.printStackTrace();
@@ -2119,6 +2136,11 @@ public class MotionAPI {
             State = e_rtn.RemoteException;
         }
 
+        try {
+            resetIMUBridge();
+        } catch (RemoteException e) {
+            e.printStackTrace();
+        }
         Log.i(TAG, String.format("checkDockingStatus(Status, State) @Android = %d (Hex), %d; DockIR_L/C/R(%.0f, %.0f, %.0f)", Status, State, mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.DockIR_Left], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.DockIR_Center], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.DockIR_Right]) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
         return State;
     }

@@ -72,4 +72,5 @@ interface MotionControl {
     boolean checkPathExistence(in int SessionA, in int SubmapA, in float ixA, in float iyA, in float ithetaA, in int SessionB, in int SubmapB, in float ixB, in float iyB, in float ithetaB);
     int reloadSubmap();
     void setDockingRetryTime(in int retryTimes);
+    int resetIMU();
  }

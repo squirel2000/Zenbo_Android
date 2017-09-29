@@ -949,6 +949,18 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             @Override
+            public int resetIMU() throws RemoteException {
+
+                Log.i(TAG, String.format("Start -- resetIMU()"));
+
+                int returnValue = mMotionAPI.resetIMUBridge();
+                Log.i(TAG, String.format("End -- resetIMU() returnValue: %d", returnValue));
+
+                return returnValue;
+
+            }
+
+            @Override
             public int ctrlNeckJointSpeedLevel(float yawAngleRadians, float pitchAngleRadians, int speedLevel) throws RemoteException  {
 
                 Log.i(TAG, String.format("Start -- ctrlNeckJointSpeedLevel(float yawAngleRadians, float pitchAngleRadians, int speedLevel) yawAngleRadians: %3.5f pitchAngleRadians: %3.5f speedLevel: %d ACFlag: %b", yawAngleRadians, pitchAngleRadians, speedLevel, ACFlag));
@@ -2327,6 +2339,17 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public int setBaseTurningCoeff(float cvSF, float cvSFL, float cvSFR, float cvSL, float cvSR) throws RemoteException {
                 return mMotionAPI.setBaseTurningCoeffBridge(cvSF, cvSFL, cvSFR, cvSL, cvSR);
+            }
+
+            @Override
+            public int resetIMU() throws RemoteException {
+
+                Log.i(TAG, String.format("Start -- resetIMU()"));
+
+                int returnValue = mMotionAPI.resetIMUBridge();
+                Log.i(TAG, String.format("End -- resetIMU() returnValue: %d", returnValue));
+
+                return returnValue;
             }
 
             @Override

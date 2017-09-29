@@ -2,13 +2,12 @@ package com.asus.robot.motionservice.controlclient.ControlActivity;
 
 
 import android.content.BroadcastReceiver;
-import android.os.BatteryManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.graphics.BitmapRegionDecoder;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
+import android.os.BatteryManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.RemoteException;
@@ -211,56 +210,30 @@ public class Advance_Frag extends Fragment {
         final int angle_max = Integer.parseInt(mEdtDocking_angleMax.getText().toString());
         final int angle_step = Integer.parseInt(mEdtDocking_angleStep.getText().toString());
         final int test_round = Integer.parseInt(mEdtDocking_cycles.getText().toString());
+        final int retry_times = Integer.parseInt(mEdtDocking_retry.getText().toString());
 
         new Thread(new Runnable() {
             @Override
             public void run() {
-                int test_cycles = 0;
-                boolean inputCorrect = false;
                 float pos_radius = 0, pos_theta = 0;
-                if(angle_step != 0 && radius_step != 0) {
-                    if (radius_max >= radius_min && angle_max >= angle_min && test_round > 0 && radius_step >= 0 && angle_step >= 0 && (angle_max - angle_min) % angle_step == 0 && (radius_max - radius_min) % radius_step == 0) {
-                        inputCorrect = true;
-                        test_cycles = ((angle_max - angle_min) / angle_step + 1) * ((radius_max - radius_min) / radius_step + 1);
-                    }
-                    else {
-                        msgs = String.format("Docking stress test input command error");
-                        getActivity().runOnUiThread(updateThread);
-                    }
-                } else if(angle_step == 0 && radius_step != 0) {
-                    if (radius_max >= radius_min && angle_max == angle_min && test_round > 0 && radius_step >= 0 && angle_step >= 0 && (radius_max - radius_min) % radius_step == 0) {
-                        inputCorrect = true;
-                        test_cycles = (radius_max - radius_min) / radius_step + 1;
-                    }
-                    else {
-                        msgs = String.format("Docking stress test input command error");
-                        getActivity().runOnUiThread(updateThread);
-                    }
-                } else if(angle_step != 0 && radius_step == 0) {
-                    if (radius_max == radius_min && angle_max >= angle_min && test_round > 0 && radius_step >= 0 && angle_step >= 0 && (angle_max - angle_min) % angle_step == 0) {
-                        inputCorrect = true;
-                        test_cycles = (angle_max - angle_min) / angle_step + 1;
-                    }
-                    else {
-                        msgs = String.format("Docking stress test input command error");
-                        getActivity().runOnUiThread(updateThread);
-                    }
-                } else if(angle_step == 0 && radius_step == 0) {
-                    if (radius_max == radius_min && angle_max == angle_min && test_round > 0 && radius_step >= 0 && angle_step >= 0) {
-                        inputCorrect = true;
-                        test_cycles = 1;
-                    }
-                    else {
-                        msgs = String.format("Docking stress test input command error");
-                        getActivity().runOnUiThread(updateThread);
-                    }
-                }
                 boolean isClosedDockingStation;
                 goBackDockingCount = 0;
                 contactPinFailed_count = 0; overContactPin_count = 0; moveForwardSearchAgain_count = 0;
                 previousResult = 0;
+
+                Log.i(TAG, String.format("retry_times = %d", retry_times));
+                int test_cycles = checkStressTestInput(radius_min, radius_max, radius_step, angle_min, angle_max, angle_step, test_round);
+                Log.i(TAG, String.format("test_cycles = %d", test_cycles));
                 try {
-                    while (goBackDockingCount < (test_cycles*test_round) && moveForwardSearchAgain_count <= 0 && inputCorrect == true) {
+                    mControlInterface.setDockingRetryTime(retry_times);
+                    mControlInterface.resetIMU();
+                } catch (RemoteException e) {
+                    e.printStackTrace();
+                }
+
+                try {
+                    while (goBackDockingCount < (test_cycles*test_round) && moveForwardSearchAgain_count <= 0) {
+                        mControlInterface.resetOdometry(0.0f, 0.0f, 0.0f);
                         mControlInterface.ctrlNeckJoint(0, 2, 0, 2);
                         mControlInterface.relMoveTo(0.3f, 0, 0, 4, e_AvoidMode.ByPass);
                         Thread.sleep(1000);
@@ -314,6 +287,45 @@ public class Advance_Frag extends Fragment {
         }).start();
     }
 
+    private int checkStressTestInput(int radius_min, int radius_max, int radius_step, int angle_min, int angle_max, int angle_step, int test_round) {
+        int test_cycles = 0;
+
+        if(angle_step != 0 && radius_step != 0) {
+            if (radius_max >= radius_min && angle_max >= angle_min && test_round > 0 && radius_step >= 0 && angle_step >= 0 && (angle_max - angle_min) % angle_step == 0 && (radius_max - radius_min) % radius_step == 0) {
+                test_cycles = ((angle_max - angle_min) / angle_step + 1) * ((radius_max - radius_min) / radius_step + 1);
+            }
+            else {
+                msgs = String.format("Docking stress test input command error");
+                getActivity().runOnUiThread(updateThread);
+            }
+        } else if(angle_step == 0 && radius_step != 0) {
+            if (radius_max >= radius_min && angle_max == angle_min && test_round > 0 && radius_step >= 0 && angle_step >= 0 && (radius_max - radius_min) % radius_step == 0) {
+                test_cycles = (radius_max - radius_min) / radius_step + 1;
+            }
+            else {
+                msgs = String.format("Docking stress test input command error");
+                getActivity().runOnUiThread(updateThread);
+            }
+        } else if(angle_step != 0 && radius_step == 0) {
+            if (radius_max == radius_min && angle_max >= angle_min && test_round > 0 && radius_step >= 0 && angle_step >= 0 && (angle_max - angle_min) % angle_step == 0) {
+                test_cycles = (angle_max - angle_min) / angle_step + 1;
+            }
+            else {
+                msgs = String.format("Docking stress test input command error");
+                getActivity().runOnUiThread(updateThread);
+            }
+        } else if(angle_step == 0 && radius_step == 0) {
+            if (radius_max == radius_min && angle_max == angle_min && test_round > 0 && radius_step >= 0 && angle_step >= 0) {
+                test_cycles = 1;
+            }
+            else {
+                msgs = String.format("Docking stress test input command error");
+                getActivity().runOnUiThread(updateThread);
+            }
+        }
+
+        return test_cycles;
+    }
 
     public View.OnClickListener btnGoBackDockingStationOnClick = new View.OnClickListener() {
 
@@ -439,7 +451,7 @@ public class Advance_Frag extends Fragment {
     private CheckBox mCBGoToB;
     private TextView mTxtStatusUpdate, mTxtSensorInfo;
     private Button mBtnSpecificAction, mBtnCanStop, mBtnTempo;
-    private EditText mEdtSpecificAction, mEdtDocking_ixB, mEdtDocking_iyB, mEdtDocking_ithetaB, mEdtTempo, mEdtChargingStatus, mEdtDocking_radiusMin, mEdtDocking_radiusMax, mEdtDocking_radiusStep, mEdtDocking_angleMin, mEdtDocking_angleMax, mEdtDocking_angleStep, mEdtDocking_cycles;
+    private EditText mEdtSpecificAction, mEdtDocking_ixB, mEdtDocking_iyB, mEdtDocking_ithetaB, mEdtTempo, mEdtChargingStatus, mEdtDocking_radiusMin, mEdtDocking_radiusMax, mEdtDocking_radiusStep, mEdtDocking_angleMin, mEdtDocking_angleMax, mEdtDocking_angleStep, mEdtDocking_cycles, mEdtDocking_retry;
     public ImageButton mBtnGoBackDockingStation, mBtnGoBackDockingStationCycle, mBtnGoAwayDockingStation, mBtnStopDocking, mBtnInitFollowUser;
     private ProgressBar mProgressBar_DockIR_R_R, mProgressBar_DockIR_R_C, mProgressBar_DockIR_R_L, mProgressBar_DockIR_C_R, mProgressBar_DockIR_C_C, mProgressBar_DockIR_C_L, mProgressBar_DockIR_L_R, mProgressBar_DockIR_L_C, mProgressBar_DockIR_L_L;
     private void findViews() {
@@ -472,6 +484,7 @@ public class Advance_Frag extends Fragment {
         mEdtDocking_angleMax = (EditText) mAdvanceView.findViewById(R.id.edtDocking_angleMax);
         mEdtDocking_angleStep = (EditText) mAdvanceView.findViewById(R.id.edtDocking_angleStep);
         mEdtDocking_cycles = (EditText) mAdvanceView.findViewById(R.id.edtDocking_Cycles);
+        mEdtDocking_retry = (EditText) mAdvanceView.findViewById(R.id.edtDocking_Retry);
 
         // FollowUser
         mBtnInitFollowUser = (ImageButton) mAdvanceView.findViewById(R.id.btnInitFollowUser);

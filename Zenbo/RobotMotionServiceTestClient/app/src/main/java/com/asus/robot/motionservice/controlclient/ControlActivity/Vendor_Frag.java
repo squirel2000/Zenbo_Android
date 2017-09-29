@@ -252,7 +252,7 @@ public class Vendor_Frag extends Fragment  implements View.OnClickListener {
                         { 0, 0, mSensorData[e_Sensor.Odometry_Theta], 0},
                         { mSensorData[e_Sensor.Odometry_X], mSensorData[e_Sensor.Odometry_Y], 0, 0}};
 
-                mControlInterface.absMoveTo(PoseArray[index][0], PoseArray[index][1], PoseArray[index][2], PoseArray[index][3], 1); // AvoidMode is nonsense for relMoveTo.
+                mControlInterface.absMoveTo(PoseArray[index][0], PoseArray[index][1], PoseArray[index][2], PoseArray[index][3], 0); // AvoidMode is nonsense for relMoveTo.
             }
         } catch (RemoteException e) {
             e.printStackTrace();

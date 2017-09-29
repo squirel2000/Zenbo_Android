@@ -949,6 +949,18 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             @Override
+            public int resetIMU() throws RemoteException {
+
+                Log.i(TAG, String.format("Start -- resetIMU()"));
+
+                int returnValue = mMotionAPI.resetIMUBridge();
+                Log.i(TAG, String.format("End -- resetIMU() returnValue: %d", returnValue));
+
+                return returnValue;
+
+            }
+
+            @Override
             public int ctrlNeckJointSpeedLevel(float yawAngleRadians, float pitchAngleRadians, int speedLevel) throws RemoteException  {
 
                 Log.i(TAG, String.format("Start -- ctrlNeckJointSpeedLevel(float yawAngleRadians, float pitchAngleRadians, int speedLevel) yawAngleRadians: %3.5f pitchAngleRadians: %3.5f speedLevel: %d ACFlag: %b", yawAngleRadians, pitchAngleRadians, speedLevel, ACFlag));
@@ -2263,7 +2275,7 @@ public class MotionService extends Service implements SensorEventListener {
                 Log.i(TAG, String.format("setBaseVelocity(%3.3f)", velocityMax));
                 float [] CmdData = new float [2];
                 CmdData[0] = velocityMax;   // Upper
-                CmdData[1] = velocityMax;   // Lower
+                CmdData[1] = -velocityMax;   // Lower /* second data is the minimum velocity. it should be negative or smaller maximum velocity */
                 mMotionAPI.setMotorVelocityBridge(e_MotorNo.Wheel_L, CmdData);
                 return mMotionAPI.setMotorVelocityBridge(e_MotorNo.Wheel_R, CmdData);
             }
@@ -2330,6 +2342,17 @@ public class MotionService extends Service implements SensorEventListener {
             }
 
             @Override
+            public int resetIMU() throws RemoteException {
+
+                Log.i(TAG, String.format("Start -- resetIMU()"));
+
+                int returnValue = mMotionAPI.resetIMUBridge();
+                Log.i(TAG, String.format("End -- resetIMU() returnValue: %d", returnValue));
+
+                return returnValue;
+            }
+
+            @Override
             public boolean enableDataScienceService(boolean EnableSwitch) throws RemoteException {
                 DataScienceOn = EnableSwitch;
                 return DataScienceOn;
@@ -2381,6 +2404,16 @@ public class MotionService extends Service implements SensorEventListener {
                 }else {
                 return mMotionAPI.adjustTempoBridge(tempo);
                 }
+            }
+
+            /**
+             * Set the docking retry times
+             * @param retryTimes
+             * @throws RemoteException
+             */
+            @Override
+            public void setDockingRetryTime(int retryTimes) throws RemoteException {
+                mMotionAPI.setDockingRetryTimeBridge(retryTimes);
             }
 
         };

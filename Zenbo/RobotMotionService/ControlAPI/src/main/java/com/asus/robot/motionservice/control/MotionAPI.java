@@ -10,6 +10,7 @@ import com.asus.robot.motionservice.control.Class.Path2D;
 import com.asus.robot.motionservice.control.Class.Pose2D;
 import com.asus.robot.motionservice.control.Class.RobotSpec;
 import com.asus.robot.motionservice.control.Class.RobotStatus;
+import com.asus.robot.motionservice.control.Class.SensorInfo;
 import com.asus.robot.motionservice.control.Class.SessionID;
 import com.asus.robot.motionservice.control.Class.SubmapID;
 import com.asus.robot.motionservice.control.Class.cvPose3D;
@@ -1199,7 +1200,8 @@ public class MotionAPI {
         boolean Acce_Yaw = false, Acce_Pitch = false, Acce_Base = false;
         boolean Log_EVB = true;
         int result = e_rtn.Initial;
-
+        // Added by Justin for robot navigation bar(work around)
+        JointAngle = new float[]{mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckYawEnc], mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.NeckPitchEnc]};
         int[] ActionArray_N = mSpecificAction.loadSpecificFile(ItemNo, "Neck");
         int[] ActionArray_B = mSpecificAction.loadSpecificFile(ItemNo, "Base");
         if (ActionArray_N.length == 0 && ActionArray_B.length == 0) {

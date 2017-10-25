@@ -181,12 +181,12 @@ public class AstarPathPlanning {
                 col = parseSubmapID(UriList.get(i));
                 indexTable[row][col] = i;
             }
-            Log.i(TAG,String.format("Add a new map with SessionID: %d, SubmapID: %d", sessionID, submapID));
+            Log.i(TAG, String.format("Add a new map with SessionID: %d, SubmapID: %d", sessionID, submapID));
         } else {
             int iUpdate = indexTable[sessionID][submapID];
             MapList.remove(iUpdate);
             MapList.add(iUpdate, BitmapToArray(mBitmap));
-            Log.i(TAG,String.format("Update map with SessionID: %d, SubmapID: %d", sessionID, submapID));
+            Log.i(TAG, String.format("Update map with SessionID: %d, SubmapID: %d", sessionID, submapID));
         }
 
         return e_rtn.Pass;
@@ -252,6 +252,10 @@ public class AstarPathPlanning {
         Log.i(TAG, String.format("calculatePathFromAToB"));
 //        Bitmap mBitmapA = UriToBitmap(UriList.get(MapIDToListIndex(SessionA, SubmapA)));
 //        Bitmap mBitmapB = UriToBitmap(UriList.get(MapIDToListIndex(SessionB, SubmapB)));
+        if (indexTable.length <= SessionA.ID || indexTable.length <= SessionB.ID
+                || indexTable[SessionA.ID].length <= SubmapA.ID || indexTable[SessionB.ID].length <= SubmapB.ID
+                || indexTable[SessionA.ID][SubmapA.ID] == -1 || indexTable[SessionB.ID][SubmapB.ID] == -1)
+            return e_rtn.NoSLAMMap;
 
         Bitmap mBitmapA = UriToBitmap(UriList.get(indexTable[SessionA.ID][SubmapA.ID]));
         Bitmap mBitmapB = UriToBitmap(UriList.get(indexTable[SessionB.ID][SubmapB.ID]));
@@ -349,6 +353,8 @@ public class AstarPathPlanning {
             Log.i(TAG, String.format("mArrSection(%d): StartPose(%d, %d, %d) and TargetPose(%d, %d, %d)", i, Start[0], Start[1], Start[2], Target[0], Target[1], Target[2]));
             // Check if the TargetPose of the door in this section is correct or not based on the direction of the planned path in this section.
 //            int result = NativeGetCorrectedDoorOrientation(Start, Target, MapList.get(MapIDToListIndex(mArrSection.get(i).session, mArrSection.get(i).submap)));  // 1, 0, -1; if result equals zero that means no route in path-planning
+            if (indexTable[mArrSection.get(i).session.ID].length <= mArrSection.get(i).submap.ID || indexTable[mArrSection.get(i).session.ID][mArrSection.get(i).submap.ID] == -1)
+                return e_rtn.NoSLAMMap;
             int result = NativeGetCorrectedDoorOrientation(Start, Target, MapList.get(indexTable[mArrSection.get(i).session.ID][mArrSection.get(i).submap.ID]));  // 1, 0, -1; if result equals zero that means no route in path-planning
             Log.i(TAG, String.format("getCorrectedDoorOrientation result: %d", result));
 
@@ -611,23 +617,20 @@ public class AstarPathPlanning {
 
     private Bitmap UriToBitmap(Uri uri) {
         Log.i(TAG, String.format("UriToBitmap start!"));
-        ParcelFileDescriptor mFileDescriptor = null;
         try {
+            ParcelFileDescriptor mFileDescriptor = null;
             mFileDescriptor = context.getContentResolver().openFileDescriptor(uri, "r");
-        } catch (FileNotFoundException e) {
-            e.printStackTrace();
-        }
-        FileDescriptor fd = mFileDescriptor.getFileDescriptor();
-        FileInputStream mFileInputStream = new FileInputStream(fd);
-        Bitmap mBitmap = BitmapFactory.decodeStream(mFileInputStream);
-        try {
+            FileDescriptor fd = mFileDescriptor.getFileDescriptor();
+            FileInputStream mFileInputStream = new FileInputStream(fd);
+            Bitmap mBitmap = BitmapFactory.decodeStream(mFileInputStream);
             mFileInputStream.close();
+            Log.i(TAG, String.format("UriToBitmap end!"));
+            return mBitmap;
         } catch (IOException e) {
             e.printStackTrace();
+            Log.i(TAG, String.format("UriToBitmap fail!"));
+            return null;
         }
-        Log.i(TAG, String.format("UriToBitmap end!"));
-
-        return mBitmap;
     }
 
     /**

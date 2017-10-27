@@ -31,7 +31,8 @@ public class e_Docking {
     public final static short approachStation = 12;
     public final static short Finish = 13;                                // = 12,
     public final static short Error_Timeout = 14;                        // = 13,
-    public final static short Abort = 15;                                // = 14
+//    public final static short Abort = 15;                                // = 14
+    public final static short moveBackwardSearchAgain = 15;
 
 }
 

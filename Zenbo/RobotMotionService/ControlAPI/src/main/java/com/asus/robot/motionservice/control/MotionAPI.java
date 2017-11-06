@@ -2003,27 +2003,31 @@ public class MotionAPI {
     }
 
     public int checkNeckStatus(int status, int executedTime) {
-        int count = 0;
-        int timeOut = executedTime + RESPONDING_TIME;
+        int TimeStamp = time_Sleep / 2;
+        int count = 0, CounterOfLowerBound = (int) Math.floor(executedTime / TimeStamp * 0.9f);   // Check the status after 90% of the max. of yawTime or pitchTime
+        int CounterOfTimeout = (int) Math.ceil((executedTime + RESPONDING_TIME) / TimeStamp);
         do {
             try {
-                Thread.sleep(time_Sleep / 2);
+                Thread.sleep(TimeStamp);
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
             if (status > e_rtn.Initial) {
 //                status = mSafetyManager.checkProtection(mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.TempFlag], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.CurrentFlag], mRobotSensorManager.mSensorInfo);
                 status = mSafetyManager.checkSafety(mRobotSensorManager.mSensorInfo, e_SafetyManager.CONTRL_NECK);
-                if (!((status <= e_rtn.OT_Neck_Yaw && status > e_rtn.OT_Wheel_L) || (status <= e_rtn.OC_Neck_Yaw && status > e_rtn.OC_Wheel_L) || (status <= e_rtn.OL_Neck_Yaw && status >= e_rtn.OL_Wheel_L))) {
+                if (count >= CounterOfLowerBound &&
+                        ((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.YawBusy) | (mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.PitchBusy)) == 0) {
+                    break;    // Finish the neck motion and status
+                } else if (!((status <= e_rtn.OT_Neck_Yaw && status > e_rtn.OT_Wheel_L) || (status <= e_rtn.OC_Neck_Yaw && status > e_rtn.OC_Wheel_L) || (status <= e_rtn.OL_Neck_Yaw && status >= e_rtn.OL_Wheel_L))) {
                     status = e_rtn.Pass; //Just return status about neck motors
                 }
             }
             count++;
         }
-        while (((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.YawBusy) | (mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus] & e_Neck.PitchBusy)) > 0 && count < timeOut && status >= 0 && NeckStopFlag==0);   // NeckStopFlag added while StopNeck is triggered on 2017/7/13
+        while (count < CounterOfTimeout && status >= 0 && NeckStopFlag == 0);   // NeckStopFlag added while StopNeck is triggered on 2017/7/13
 
-        if (status > e_rtn.Initial && count >= timeOut) {
-            Log.i(TAG, String.format("Time out(%d) with NeckStatus: %d, OCP/OLP/OTP = (%d, %d)", timeOut, mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.CurrentFlag], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.TempFlag]));
+        if (status > e_rtn.Initial && count >= CounterOfTimeout) {
+            Log.i(TAG, String.format("Time out(%d, %d) with NeckStatus: %d, OCP/OLP/OTP = (%d, %d)", count, CounterOfTimeout, mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.NeckStatus], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.CurrentFlag], mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.TempFlag]));
             status = e_rtn.FailTimeout;
         } else if (NeckStopFlag == 1) {
             Log.i(TAG, String.format("Terminated by stop command: Stop(motorNo = 5 or 6, stopTime = xxx) "));

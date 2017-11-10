@@ -10,7 +10,6 @@ import com.asus.robot.motionservice.control.Class.Path2D;
 import com.asus.robot.motionservice.control.Class.Pose2D;
 import com.asus.robot.motionservice.control.Class.RobotSpec;
 import com.asus.robot.motionservice.control.Class.RobotStatus;
-import com.asus.robot.motionservice.control.Class.SensorInfo;
 import com.asus.robot.motionservice.control.Class.SessionID;
 import com.asus.robot.motionservice.control.Class.SubmapID;
 import com.asus.robot.motionservice.control.Class.cvPose3D;
@@ -172,6 +171,9 @@ public class MotionAPI {
         int result = e_rtn.Initial;
         Log.i(TAG, String.format("Stop(motorNo, stopTime) = (%d, %.3f)", motorNo, stopTime));
         clearProtection(true, true);
+
+        if (docking_StatusBusy) docking_StatusBusy = false;
+
         switch (motorNo) {
             case e_MotorNo.ReleaseNeck:
                 result = mRobotSendCommand.sendCommand(mMotionUtil.cmdBytesToHex(e_CmdID.Vendor, new short[]{9 << 8 | 2}));    // Release neck joints : 0x25, 2, 9 (Byte)
@@ -1488,6 +1490,7 @@ public class MotionAPI {
                 break;
             } else if (mRobotSendCommand.sendCommand(mMotionUtil.cmdBytesToHex(e_CmdID.goToAwayDockingStation, new short[]{backforth, dir})) > e_rtn.Initial) {
                 result = checkDockingStatus();
+                Log.i(TAG, String.format("goBackToDocking: result = %d", result));
                 if (result == e_Docking.moveForwardSearchAgain) {    // moveForwardSearchAgain = 2
                     Log.i(TAG, String.format("goBackToDocking: moveForwardSearchAgain with count = %d, result = %d", count, result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
                     dist = 1.0f;                                        // Assume the receiving range can be extended to 1.0 meter
@@ -1506,6 +1509,23 @@ public class MotionAPI {
                     }
                     dir = -1;
                     count++;
+                } else if (result == e_Docking.moveBackwardSearchAgain) {    // moveBackSearchAgain = 2 ///********************
+                    Log.i(TAG, String.format("goBackToDocking: moveBackSearchAgain with count = %d, result = %d", count, result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
+                    dist = -1.0f;                                        // Assume the receiving range can be extended to 1.0 meter
+                    result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);        // Move backward and search again
+                    if (isRobotLifted) {
+                        result = e_rtn.FailDropIR_Lifted;
+                        break;
+                    }
+                    if (!docking_StatusBusy) {    // If the docking stop is pressed, the status will become false.
+                        Log.i(TAG, "checkDockingStatus: docking_StatusBusy is false! (Someone terminated the docking process!)");
+                        result = e_rtn.FailDocking_Terminate;  // This error code should be modified.
+                        break;
+                    } else if (result < e_rtn.Initial) {
+                        Log.i(TAG, String.format("goBackToDocking: Terminate the docking process with result %d", result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
+                        break;
+                    }
+                    dir = -1;
                 } else if (result == e_Docking.moveForwardALittleBit) {     // moveforwardALittleBit = 9 and Abort = 15 ,  || result==e_Docking.Abort
                     mSonar_Rear = mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Sonar_Rear];
                     dist = mMotionUtil.Bound(GoOutDist - mSonar_Rear, 0.05f, GoOutDist);    // Prevent from the robot moving backward, in case the sonar reading from Android is smaller than that from MCU.
@@ -2113,7 +2133,7 @@ public class MotionAPI {
                     break;
                 } else if ((Status & e_Docking.Busy) == 0) {
                     // In this case, the robot is stopped successfully/failed.
-                    if (State == e_Docking.moveForwardSearchAgain || State == e_Docking.moveForwardALittleBit) {
+                    if (State == e_Docking.moveForwardSearchAgain || State == e_Docking.moveForwardALittleBit || State == e_Docking.moveBackwardSearchAgain) {
                         break;
                     } else if (State == e_Docking.Finish) {
                         // In case, the robot moves backward over the contact pin. TY 2017/03/02
@@ -2131,9 +2151,9 @@ public class MotionAPI {
                     } else if (State == e_Docking.Error_Timeout) {
                         State = e_rtn.FailDocking_Error;
                         break;
-                    } else if (State == e_Docking.Abort) {
-                        State = e_rtn.FailDocking_Abort;
-                        break;
+//                    } else if (State == e_Docking.Abort) {
+//                        State = e_rtn.FailDocking_Abort;
+//                        break;
                     }   // What's the "else" case?
                 }
             }

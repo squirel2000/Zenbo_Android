@@ -1490,7 +1490,6 @@ public class MotionAPI {
                 break;
             } else if (mRobotSendCommand.sendCommand(mMotionUtil.cmdBytesToHex(e_CmdID.goToAwayDockingStation, new short[]{backforth, dir})) > e_rtn.Initial) {
                 result = checkDockingStatus();
-                Log.i(TAG, String.format("goBackToDocking: result = %d", result));
                 if (result == e_Docking.moveForwardSearchAgain) {    // moveForwardSearchAgain = 2
                     Log.i(TAG, String.format("goBackToDocking: moveForwardSearchAgain with count = %d, result = %d", count, result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
                     dist = 1.0f;                                        // Assume the receiving range can be extended to 1.0 meter

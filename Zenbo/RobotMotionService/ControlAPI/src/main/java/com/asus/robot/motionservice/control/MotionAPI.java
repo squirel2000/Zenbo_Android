@@ -171,6 +171,9 @@ public class MotionAPI {
         int result = e_rtn.Initial;
         Log.i(TAG, String.format("Stop(motorNo, stopTime) = (%d, %.3f)", motorNo, stopTime));
         clearProtection(true, true);
+
+        if (docking_StatusBusy) docking_StatusBusy = false;
+
         switch (motorNo) {
             case e_MotorNo.ReleaseNeck:
                 result = mRobotSendCommand.sendCommand(mMotionUtil.cmdBytesToHex(e_CmdID.Vendor, new short[]{9 << 8 | 2}));    // Release neck joints : 0x25, 2, 9 (Byte)

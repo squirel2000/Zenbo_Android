@@ -172,19 +172,19 @@ public class MotionAPI {
         Log.i(TAG, String.format("Stop(motorNo, stopTime) = (%d, %.3f)", motorNo, stopTime));
         clearProtection(true, true);
 
-        if (docking_StatusBusy) docking_StatusBusy = false;
-
         switch (motorNo) {
             case e_MotorNo.ReleaseNeck:
                 result = mRobotSendCommand.sendCommand(mMotionUtil.cmdBytesToHex(e_CmdID.Vendor, new short[]{9 << 8 | 2}));    // Release neck joints : 0x25, 2, 9 (Byte)
                 mRobotStatus.setNeckJointSPD(new float[]{0, 0});
                 break;
             case e_MotorNo.ReleaseBase:
+                if (docking_StatusBusy) docking_StatusBusy = false;
                 vx = wz = 0;
                 result = mRobotSendCommand.sendCommand(mMotionUtil.cmdBytesToHex(e_CmdID.Vendor, new short[]{9 << 8 | 1}));    // Release base joints : 0x25, 1, 9
                 mRobotStatus.setBaseJointSPD(new float[]{0, 0});
                 break;
             case e_MotorNo.All:     // For simplicity, switch the order of AllNeck and AllWheel, and take off the "break;". By doing this way, AllNeck case will be executed.
+                if (docking_StatusBusy) docking_StatusBusy = false;
                 vx = wz = 0;        // The case of e_MotorNo.AllWheel
                 result = setTaskSpaceVel(0, 0, stopTime, e_AvoidMode.Normal);        // mRobotStatus.setBaseJointSPD(new float[] {0, 0});
             case e_MotorNo.AllNeck:
@@ -209,6 +209,7 @@ public class MotionAPI {
                 }
                 break;
             case e_MotorNo.AllWheel:
+                if (docking_StatusBusy) docking_StatusBusy = false;
                 vx = wz = 0;
                 RemoteControlFrontSafety = true;
                 RemoteControlRearSafety = true;

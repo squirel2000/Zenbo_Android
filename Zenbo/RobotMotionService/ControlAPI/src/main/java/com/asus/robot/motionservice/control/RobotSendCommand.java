@@ -1,15 +1,9 @@
 package com.asus.robot.motionservice.control;
 
-import android.content.Context;
-import android.hardware.Sensor;
-import android.hardware.SensorEvent;
-import android.hardware.SensorEventListener;
-import android.hardware.SensorManager;
 import android.os.RemoteException;
 import android.util.Log;
 
 import com.asus.android.robot.RobotControlManager;
-import com.asus.robot.motionservice.control.Class.RobotSpec;
 import com.asus.robot.motionservice.control.Constant.e_rtn;
 
 import java.nio.ByteBuffer;
@@ -90,6 +84,7 @@ public class RobotSendCommand {
                 sendCommandRobotControlManager.writeCommand(mMotionUtil.hexStringToByteArray(sendCommandPacket));
                 Log.d(TAG, "--sendCommand()--> Success: " + sendCommandPacket);
                 result = e_rtn.Pass;
+                break;
             } catch (Exception e) {
                 count++;
                 Log.d(TAG, String.format("--sendCommand()--> failed: " + sendCommandPacket + ", retry = %d", count));
@@ -101,7 +96,7 @@ public class RobotSendCommand {
                     e1.printStackTrace();
                 }
             }
-        } while (count > 0 && count < 3); //Fail and retry 3 times
+        } while (count < 3); //Fail and retry 3 times
         Log.d(TAG, String.format("--sendCommand()--> " + sendCommandPacket + ", result = %d", result));
         return result;
     }

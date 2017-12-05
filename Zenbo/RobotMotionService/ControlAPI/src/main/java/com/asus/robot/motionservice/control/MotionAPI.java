@@ -118,6 +118,7 @@ public class MotionAPI {
     private final static int RESPONDING_TIME = 3000; // OLP detect time
     private final static int MCU_UNIT_M = 1000, MCU_UNIT_DEG = 10, MCU_UNIT_MSEC = 1000;
     public static boolean docking_StatusBusy = false;
+    private boolean isDockingMoveForwardError = false;
     private boolean isRobotLifted = false;
     private static int LogCount;
     // Specific Action
@@ -184,7 +185,9 @@ public class MotionAPI {
                 mRobotStatus.setBaseJointSPD(new float[]{0, 0});
                 break;
             case e_MotorNo.All:     // For simplicity, switch the order of AllNeck and AllWheel, and take off the "break;". By doing this way, AllNeck case will be executed.
-                if (docking_StatusBusy) docking_StatusBusy = false;
+                if (docking_StatusBusy == true && isDockingMoveForwardError == false) {
+                    docking_StatusBusy = false;
+                }
                 vx = wz = 0;        // The case of e_MotorNo.AllWheel
                 result = setTaskSpaceVel(0, 0, stopTime, e_AvoidMode.Normal);        // mRobotStatus.setBaseJointSPD(new float[] {0, 0});
             case e_MotorNo.AllNeck:
@@ -209,7 +212,7 @@ public class MotionAPI {
                 }
                 break;
             case e_MotorNo.AllWheel:
-                if (docking_StatusBusy) docking_StatusBusy = false;
+                if (docking_StatusBusy == true) docking_StatusBusy = false;
                 vx = wz = 0;
                 RemoteControlFrontSafety = true;
                 RemoteControlRearSafety = true;
@@ -538,6 +541,9 @@ public class MotionAPI {
 
                 result = checkLocomotionStatus();
                 if ((result <= e_rtn.OT_Neck_Yaw && result >= e_rtn.OL_All) || (result == e_rtn.FailDropIR_Lifted)) {      // If OCP, OLP or OTP is triggered, the process should be terminated and stopped
+                    if (docking_StatusBusy) {
+                        isDockingMoveForwardError = true;
+                    }
                     Stop(e_MotorNo.All, 0.5f);
                 } else if ((result <= e_rtn.FailDropIR_R70 && result >= e_rtn.FailDropIR_LR70) || result == e_rtn.FailDropIR_LR45) {
                     result = recoverFromAntiDrop(result);
@@ -685,7 +691,7 @@ public class MotionAPI {
         Log.i(TAG, String.format("initSubmapBridge: receive map info from sampling takes %d(ms)", count * 10));
 
         if (count >= timeout_map) return e_rtn.NoSLAMMap;
-        
+
         return mAstarPathPlanning.initMap();
     }
 
@@ -2086,6 +2092,7 @@ public class MotionAPI {
         int result = e_rtn.Initial, SampleCount = 0;
         int timeout_goBackDocking = (int) (180.0f * 1000.0f / time_Sleep);   // timeout = 180 sec
         docking_StatusBusy = true;
+        isDockingMoveForwardError = false;
 
         try {   // Check the process every 100 msec
             while (true) {
@@ -2122,7 +2129,7 @@ public class MotionAPI {
                         // In case, the robot moves backward over the contact pin. TY 2017/03/02
                         if ((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.DockingStatus] & e_Docking.ContactDockingStation) == 0) {
                             try {
-                                 resetIMUBridge();
+                                resetIMUBridge();
                                 basePosCtrlBridge(0.3f, 0, 0, 4, e_AvoidMode.ByPass);
                             } catch (RemoteException e) {
                                 e.printStackTrace();

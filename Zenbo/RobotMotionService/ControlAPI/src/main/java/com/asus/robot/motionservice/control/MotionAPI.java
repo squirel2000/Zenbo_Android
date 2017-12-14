@@ -113,7 +113,7 @@ public class MotionAPI {
     private static short gAvoidanceMode = e_AvoidMode.Normal;    // Only for relMoveTo, goFromAToB
     private final static float gridWidth = 0.05f;                // The width of each grid in the SLAM map (50 mm)
     private final static int time_Sleep = 100;                // Thread.sleep(time_sleep) = 100 msec
-    private final static int timeout_map = 40;    // receive map uri from sampling service 40 * 10 = 400(ms)
+    private final static int timeout_map = 100;    // receive map uri from sampling service 40 * 10 = 400(ms)
     private final static int timeout_NeckCtrl = 400;
     private final static int RESPONDING_TIME = 3000; // OLP detect time
     private final static int MCU_UNIT_M = 1000, MCU_UNIT_DEG = 10, MCU_UNIT_MSEC = 1000;
@@ -679,7 +679,7 @@ public class MotionAPI {
     }
 
     public int initSubmapBridge() {
-        int count = 1;
+        int count = 0;
         while (mAstarPathPlanning.isUriListEmpty() && count <= timeout_map) {
             try {
                 Thread.sleep(10);
@@ -688,7 +688,7 @@ public class MotionAPI {
             }
             count++;
         }
-        Log.i(TAG, String.format("initSubmapBridge: receive map info from sampling takes %d(ms)", count * 10));
+        Log.i(TAG, String.format("Timeout(over %d ms) for receiving map info from sampling ", count * 10));
 
         if (count >= timeout_map) return e_rtn.NoSLAMMap;
 

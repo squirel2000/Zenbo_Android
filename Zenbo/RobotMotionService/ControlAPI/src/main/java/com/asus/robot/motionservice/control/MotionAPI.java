@@ -2163,6 +2163,7 @@ public class MotionAPI {
 
     public void UpdateKidnapping(boolean kidnappingFlag) {
         isRobotLifted = kidnappingFlag;
+        Log.i(TAG, String.format("isRobotLifted = %b", isRobotLifted));
     }
 
     private float PosConstraint(float PosY, float PosZ) { // input unit is mm now, just for test

@@ -2495,8 +2495,8 @@ public class MotionService extends Service implements SensorEventListener {
 
                         if (mMotionAPI.docking_StatusBusy == true) {
 
-                            mMotionAPI.goBackAwayStationBridge(e_Docking.Mode_Stop);
                             mMotionAPI.UpdateKidnapping(KidnappingFlag);
+                            mMotionAPI.goBackAwayStationBridge(e_Docking.Mode_Stop);
 
                         } else {
 

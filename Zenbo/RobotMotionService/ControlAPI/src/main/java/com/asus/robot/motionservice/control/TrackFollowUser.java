@@ -400,6 +400,12 @@ public class TrackFollowUser {
         float localMaxVel, localMaxAcc, localMaxDec;
         float cur_baseVel = (float) getBaseLinearVelocity();
 
+        boolean flag_TooCloseObstacle = false;
+        if (mSensorInfo.SensorData[e_Sensor.Sonar_FC] < 0.25f ||
+                (mSensorInfo.SensorData[e_Sensor.DropIR_Dist_L45] < 0.18f && mSensorInfo.SensorData[e_Sensor.DropIR_Rate_L45] > 5.0f) ||
+                (mSensorInfo.SensorData[e_Sensor.DropIR_Dist_R45] < 0.18f && mSensorInfo.SensorData[e_Sensor.DropIR_Rate_R45] > 5.0f))
+            flag_TooCloseObstacle = true;
+
         float supressDist = (relCVRadius + DIST_STOP) / PERSON_DIST_TO_SLOW;
         supressDist = mMotionUtil.Bound(supressDist, 0.4f, 1.0f);
         float supressFrontSonar = (float) Math.pow(getArrayMinValue(frontSonar), 1.2);
@@ -407,7 +413,7 @@ public class TrackFollowUser {
         float supressSideSonar = (float) Math.pow(getArrayMinValue(sideSonar), 0.4);
         supressSideSonar = mMotionUtil.Bound(supressSideSonar, 0.3f, 1.0f);
         Vel[e_Task_Vel] = U_res[e_Task_Vel] * (float) Math.pow(supressDist, 0.8) * supressFrontSonar * supressSideSonar;  // 0.5f * maxTaskSPD[e_Task_Vel] * U_res[e_Task_Vel];
-        if (mSensorInfo.SensorData[e_Sensor.Sonar_FC] < 0.25f || mSensorInfo.SensorData[e_Sensor.DropIR_Dist_L45] < 0.18f || mSensorInfo.SensorData[e_Sensor.DropIR_Dist_R45] < 0.18f)
+        if (flag_TooCloseObstacle)
             Vel[e_Task_Vel] = 0.0f; // To prevent from Zenbo bumping obstacles if too close to obstacles 2017/08/31 by Ting-Ying
         else if(relCVRadius < cur_baseVel * 1.2f)
             Vel[e_Task_Vel] -= cur_baseVel * 0.9f;
@@ -420,7 +426,7 @@ public class TrackFollowUser {
 
         // First, bounded by max. Acc/Dec ; second, bounded by max. velocity.
         float lowerBound = 0.000f;
-        if (mSensorInfo.SensorData[e_Sensor.Sonar_FC] < 0.25f || mSensorInfo.SensorData[e_Sensor.DropIR_Dist_L45] < 0.18f || mSensorInfo.SensorData[e_Sensor.DropIR_Dist_R45] < 0.18f)
+        if (flag_TooCloseObstacle)
             lowerBound = 0.0f;  // To prevent from Zenbo bumping obstacles 2017/08/31 by Ting-Ying
         else
             if (relCVRadius >= 0.50f && PersonDetectFlag)     // Force the robot move forward slowly to prevent the robot from being stuck in obstacles.

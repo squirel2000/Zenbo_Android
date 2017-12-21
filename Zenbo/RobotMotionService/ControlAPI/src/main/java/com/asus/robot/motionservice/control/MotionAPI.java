@@ -750,7 +750,7 @@ public class MotionAPI {
     private int goFromAToBSubmap(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB, boolean execute) throws RemoteException {
         LogOdometryOn = true;
         // RobotAvoidanceManager, enable vision-based obstacle detection
-        cvRequest = true;
+        if (gAvoidanceMode > e_AvoidMode.ByPass) cvRequest = true;
         int result = checkPathExistence(iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB);
 
         if (result > e_rtn.Initial) {

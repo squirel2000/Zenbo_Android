@@ -1525,7 +1525,11 @@ public class MotionAPI {
                         result = e_rtn.FailDropIR_Lifted;
                         break;
                     }
-                    if (result < e_rtn.Initial) {
+                    if (!docking_StatusBusy) {    // If the docking stop is pressed, the status will become false.
+                        Log.i(TAG, "checkDockingStatus: docking_StatusBusy is false! (Someone terminated the docking process!)");
+                        result = e_rtn.FailDocking_Terminate;  // This error code should be modified.
+                        break;
+                    } else if (result < e_rtn.Initial) {
                         Log.i(TAG, String.format("goBackToDocking: Terminate the docking process with result %d", result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
                         break;
                     }

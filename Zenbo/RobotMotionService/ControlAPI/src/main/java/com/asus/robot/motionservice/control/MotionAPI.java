@@ -172,6 +172,7 @@ public class MotionAPI {
         int result = e_rtn.Initial;
         Log.i(TAG, String.format("Stop(motorNo, stopTime) = (%d, %.3f)", motorNo, stopTime));
         clearProtection(true, true);
+        enableAntiDroppingForMotion((byte) 5, true); // enable all drop sensors in motion layer
 
         switch (motorNo) {
             case e_MotorNo.ReleaseNeck:
@@ -1448,6 +1449,8 @@ public class MotionAPI {
         int result = e_rtn.Initial;
         docking_StatusBusy = true;
 
+        // enable all drop sensors in motion layer
+        enableAntiDroppingForMotion((byte) 5, true);
         // clear over current, temperature, and load flag
         clearProtection(false, true);
         // Switch to a slow speed 0.2 m/sec in the near-field region : (maxVel, maxAcc)
@@ -1477,7 +1480,7 @@ public class MotionAPI {
                 break;
         }
         setBaseVelocityBridge(new float[]{0.5f, 0.5f}); //set velocity for both Wheel_L and Wheel_R
-
+        enableAntiDroppingForMotion((byte) 5, true); // enable all drop sensors in motion layer
         docking_StatusBusy = false;
         Log.i(TAG, String.format("goBackAwayStationBridge(%d) finished with result = %d", Mode, result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
         return result;
@@ -1525,7 +1528,11 @@ public class MotionAPI {
                         result = e_rtn.FailDropIR_Lifted;
                         break;
                     }
-                    if (result < e_rtn.Initial) {
+                    if (!docking_StatusBusy) {    // If the docking stop is pressed, the status will become false.
+                        Log.i(TAG, "checkDockingStatus: docking_StatusBusy is false! (Someone terminated the docking process!)");
+                        result = e_rtn.FailDocking_Terminate;  // This error code should be modified.
+                        break;
+                    } else if (result < e_rtn.Initial) {
                         Log.i(TAG, String.format("goBackToDocking: Terminate the docking process with result %d", result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
                         break;
                     }
@@ -2223,6 +2230,30 @@ public class MotionAPI {
             iCmdData = new byte[]{00, 03, 00, 01, 01, DropIRNo, 00, 00};    // 00: Enable the Anti-Dropping mechanism
         } else {
             iCmdData = new byte[]{00, 03, 00, 01, 01, DropIRNo, 01, 00};    // 01: Disable the Drop IR functions
+        }
+
+        try {
+            directSendBridge(e_CmdID.Vendor, iCmdData.length, iCmdData);
+            Thread.sleep(100);
+        } catch (RemoteException e) {
+            e.printStackTrace();
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+        if (mode) { // Enable the anti-dropping mechanism
+            Log.i(TAG, String.format("Enable Drop IR(%d) %d, %d, %d, %d, %d, %d, %d", e_CmdID.Vendor, iCmdData[0], iCmdData[1], iCmdData[2], iCmdData[3], iCmdData[4], iCmdData[5], iCmdData[6]));
+        } else {
+            Log.i(TAG, String.format("Disable Drop IR(%d) %d, %d, %d, %d, %d, %d, %d", e_CmdID.Vendor, iCmdData[0], iCmdData[1], iCmdData[2], iCmdData[3], iCmdData[4], iCmdData[5], iCmdData[6]));
+        }
+    }
+
+    public void enableAntiDroppingForMotion(byte DropIRNo, boolean mode) {
+        byte[] iCmdData;
+
+        if (mode) {
+            iCmdData = new byte[]{00, 03, 00, 01, 03, DropIRNo, 00, 00};    // 00: Enable the Anti-Dropping mechanism
+        } else {
+            iCmdData = new byte[]{00, 03, 00, 01, 03, DropIRNo, 01, 00};    // 01: Disable the Drop IR functions
         }
 
         try {

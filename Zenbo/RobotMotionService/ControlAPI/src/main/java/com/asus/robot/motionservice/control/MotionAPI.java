@@ -52,9 +52,13 @@ public class MotionAPI {
 
     // for sendBroadcast(intent);
     private Context context;
+    private int HardwareID = -1;
 
     public Context getContext() {
         return this.context;
+    }
+    public void setHardwareID(int HardwareID) {
+        this.HardwareID = HardwareID;
     }
 
     public void setContext(Context context) {
@@ -76,6 +80,7 @@ public class MotionAPI {
     RobotStatus mRobotStatus = new RobotStatus();
     MotionUtil mMotionUtil = new MotionUtil();
     TrackFollowUser mTrackFollowUser = new TrackFollowUser();
+    TrackFollowUser15 mTrackFollowUser15 = new TrackFollowUser15();
 
     private int NeckStopFlag = 0, CanStopFlag = 0;
     private boolean baseStopFlag = false; //Stop flag for base control vel
@@ -1107,7 +1112,11 @@ public class MotionAPI {
 
         try {
             Stop(e_MotorNo.All, 0.1f);
-            mTrackFollowUser.initFollowUser(mRobotSensorManager.mSensorInfo);
+            if (HardwareID <= 4)
+                mTrackFollowUser.initFollowUser(mRobotSensorManager.mSensorInfo);
+            else // HardwareID >= 5
+                mTrackFollowUser15.initFollowUser(mRobotSensorManager.mSensorInfo);
+
             mRobotSensorManager.DataScienceDetectionStatus = e_BumpingStatus.Nothing;
             followUserSafetyFlag = true;
             setAvoidanceMode(e_AvoidMode.ByPass);
@@ -1155,13 +1164,24 @@ public class MotionAPI {
                 } else {    // In following case, the robot can move or/and rotate
                     String cmdFollowUser;
                     if (result >= e_rtn.Initial || result == e_rtn.WarnFollowUser_Obstacle) {
-                        cmdFollowUser = mTrackFollowUser.followUser(cvRawPose3D, PersonDetectFlag, 0x03, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x03: both linear and rotational speed allowed
+                        if (HardwareID <= 4)
+                            cmdFollowUser = mTrackFollowUser.followUser(cvRawPose3D, PersonDetectFlag, 0x03, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x03: both linear and rotational speed allowed
+                        else
+                            cmdFollowUser = mTrackFollowUser15.followUser(cvRawPose3D, PersonDetectFlag, 0x03, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x03: both linear and rotational speed allowed
+
                         if (cmdFollowUser != null && cmdFollowUser.substring(12).equals("00000000"))
                             result = e_rtn.Pass;    // While the robot is close to the user, but stop in front of the user.
-                    } else if (result == e_rtn.FailDropIR_B60)      //
-                        cmdFollowUser = mTrackFollowUser.followUser(cvRawPose3D, PersonDetectFlag, 0x01, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x01: only linear (forward) speed allowed
-                    else                                            // ( result <= e_rtn.FailDropIR_R70 && result >= e_rtn.FailDropIR_LR70) {   // The linear speed is strictly limited while drop IR sensors are detected. (TODO: should include LR45)
-                        cmdFollowUser = mTrackFollowUser.followUser(cvRawPose3D, PersonDetectFlag, 0x02, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x02: only rotational speed allowed
+                    } else if (result == e_rtn.FailDropIR_B60) {
+                        if (HardwareID <= 4)
+                            cmdFollowUser = mTrackFollowUser.followUser(cvRawPose3D, PersonDetectFlag, 0x01, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x01: only linear (forward) speed allowed
+                        else
+                            cmdFollowUser = mTrackFollowUser15.followUser(cvRawPose3D, PersonDetectFlag, 0x01, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x01: only linear (forward) speed allowed
+                    } else {                                           // ( result <= e_rtn.FailDropIR_R70 && result >= e_rtn.FailDropIR_LR70) {   // The linear speed is strictly limited while drop IR sensors are detected. (TODO: should include LR45)
+                        if (HardwareID <= 4)
+                            cmdFollowUser = mTrackFollowUser.followUser(cvRawPose3D, PersonDetectFlag, 0x02, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x02: only rotational speed allowed
+                        else
+                            cmdFollowUser = mTrackFollowUser15.followUser(cvRawPose3D, PersonDetectFlag, 0x02, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x02: only rotational speed allowed
+                    }
 
                     // Only send the command which is different from previous one.  If the command is the same with the previous one (==null), then just skip it
                     if (cmdFollowUser != null) {
@@ -1637,10 +1657,18 @@ public class MotionAPI {
         switch (CmdID) {
             case e_SetPara.followUser:
                 // setPitch(float _PitchTolerance, float _maxPitchVel, float _gain, float _scale, float _pow)
-                mTrackFollowUser.setPitch(CmdData[0], CmdData[1], CmdData[2], CmdData[3], CmdData[4]);  // mTrackFollowUser.setPitch((float) Math.toRadians(4), (float) Math.toRadians(140), 2.0f, (float) Math.toRadians(30), 0.8f);  // Convenience for Shen to tune the profile of pitch joint.
-                mTrackFollowUser.setVmaxAmax(CmdData[6], CmdData[7]);               // Change the max. Vel. and Accel. settings in Android
+                if (HardwareID <= 4) {
+                    mTrackFollowUser.setPitch(CmdData[0], CmdData[1], CmdData[2], CmdData[3], CmdData[4]);  // mTrackFollowUser.setPitch((float) Math.toRadians(4), (float) Math.toRadians(140), 2.0f, (float) Math.toRadians(30), 0.8f);  // Convenience for Shen to tune the profile of pitch joint.
+                    mTrackFollowUser.setVmaxAmax(CmdData[6], CmdData[7]);               // Change the max. Vel. and Accel. settings in Android
+                } else {
+                    mTrackFollowUser15.setPitch(CmdData[0], CmdData[1], CmdData[2], CmdData[3], CmdData[4]);  // mTrackFollowUser.setPitch((float) Math.toRadians(4), (float) Math.toRadians(140), 2.0f, (float) Math.toRadians(30), 0.8f);  // Convenience for Shen to tune the profile of pitch joint.
+                    mTrackFollowUser15.setVmaxAmax(CmdData[6], CmdData[7]);               // Change the max. Vel. and Accel. settings in Android
+                }
                 setBaseVelocityBridge(new float[]{CmdData[6], CmdData[6]});         // Write the command to MCU
                 Log.i(TAG, String.format("TrackFollowUser: setGain: Pitch[1~2]: %.3f, %.3f, Gain[2~5]: %.3f, %.3f, %.3f, %.3f; maxVelAccel[6~7]: %.3f, %.3f", CmdData[0], CmdData[1], CmdData[2], CmdData[3], CmdData[4], CmdData[5], CmdData[6], CmdData[7]));
+                break;
+            case e_SetPara.followUserGain:
+                mTrackFollowUser15.setFollowUserControlGain(CmdData);
                 break;
             default:
                 break;

@@ -113,11 +113,12 @@ public class MotionAPI {
     private static short gAvoidanceMode = e_AvoidMode.Normal;    // Only for relMoveTo, goFromAToB
     private final static float gridWidth = 0.05f;                // The width of each grid in the SLAM map (50 mm)
     private final static int time_Sleep = 100;                // Thread.sleep(time_sleep) = 100 msec
-    private final static int timeout_map = 40;    // receive map uri from sampling service 40 * 10 = 400(ms)
+    private final static int timeout_map = 100;    // receive map uri from sampling service 40 * 10 = 400(ms)
     private final static int timeout_NeckCtrl = 400;
     private final static int RESPONDING_TIME = 3000; // OLP detect time
     private final static int MCU_UNIT_M = 1000, MCU_UNIT_DEG = 10, MCU_UNIT_MSEC = 1000;
     public static boolean docking_StatusBusy = false;
+    private boolean isDockingMoveForwardError = false;
     private boolean isRobotLifted = false;
     private static int LogCount;
     // Specific Action
@@ -171,8 +172,7 @@ public class MotionAPI {
         int result = e_rtn.Initial;
         Log.i(TAG, String.format("Stop(motorNo, stopTime) = (%d, %.3f)", motorNo, stopTime));
         clearProtection(true, true);
-
-        if (docking_StatusBusy) docking_StatusBusy = false;
+        enableAntiDroppingForMotion((byte) 5, true); // enable all drop sensors in motion layer
 
         switch (motorNo) {
             case e_MotorNo.ReleaseNeck:
@@ -180,11 +180,15 @@ public class MotionAPI {
                 mRobotStatus.setNeckJointSPD(new float[]{0, 0});
                 break;
             case e_MotorNo.ReleaseBase:
+                if (docking_StatusBusy) docking_StatusBusy = false;
                 vx = wz = 0;
                 result = mRobotSendCommand.sendCommand(mMotionUtil.cmdBytesToHex(e_CmdID.Vendor, new short[]{9 << 8 | 1}));    // Release base joints : 0x25, 1, 9
                 mRobotStatus.setBaseJointSPD(new float[]{0, 0});
                 break;
             case e_MotorNo.All:     // For simplicity, switch the order of AllNeck and AllWheel, and take off the "break;". By doing this way, AllNeck case will be executed.
+                if (docking_StatusBusy == true && isDockingMoveForwardError == false) {
+                    docking_StatusBusy = false;
+                }
                 vx = wz = 0;        // The case of e_MotorNo.AllWheel
                 result = setTaskSpaceVel(0, 0, stopTime, e_AvoidMode.Normal);        // mRobotStatus.setBaseJointSPD(new float[] {0, 0});
             case e_MotorNo.AllNeck:
@@ -209,6 +213,7 @@ public class MotionAPI {
                 }
                 break;
             case e_MotorNo.AllWheel:
+                if (docking_StatusBusy == true) docking_StatusBusy = false;
                 vx = wz = 0;
                 RemoteControlFrontSafety = true;
                 RemoteControlRearSafety = true;
@@ -537,6 +542,9 @@ public class MotionAPI {
 
                 result = checkLocomotionStatus();
                 if ((result <= e_rtn.OT_Neck_Yaw && result >= e_rtn.OL_All) || (result == e_rtn.FailDropIR_Lifted)) {      // If OCP, OLP or OTP is triggered, the process should be terminated and stopped
+                    if (docking_StatusBusy) {
+                        isDockingMoveForwardError = true;
+                    }
                     Stop(e_MotorNo.All, 0.5f);
                 } else if ((result <= e_rtn.FailDropIR_R70 && result >= e_rtn.FailDropIR_LR70) || result == e_rtn.FailDropIR_LR45) {
                     result = recoverFromAntiDrop(result);
@@ -672,7 +680,7 @@ public class MotionAPI {
     }
 
     public int initSubmapBridge() {
-        int count = 1;
+        int count = 0;
         while (mAstarPathPlanning.isUriListEmpty() && count <= timeout_map) {
             try {
                 Thread.sleep(10);
@@ -681,10 +689,10 @@ public class MotionAPI {
             }
             count++;
         }
-        Log.i(TAG, String.format("initSubmapBridge: receive map info from sampling takes %d(ms)", count * 10));
+        Log.i(TAG, String.format("Timeout(over %d ms) for receiving map info from sampling ", count * 10));
 
         if (count >= timeout_map) return e_rtn.NoSLAMMap;
-        
+
         return mAstarPathPlanning.initMap();
     }
 
@@ -743,7 +751,7 @@ public class MotionAPI {
     private int goFromAToBSubmap(int iSessionA, int iSubmapA, float ixA, float iyA, float ithetaA, int iSessionB, int iSubmapB, float ixB, float iyB, float ithetaB, boolean execute) throws RemoteException {
         LogOdometryOn = true;
         // RobotAvoidanceManager, enable vision-based obstacle detection
-        cvRequest = true;
+        if (gAvoidanceMode > e_AvoidMode.ByPass) cvRequest = true;
         int result = checkPathExistence(iSessionA, iSubmapA, ixA, iyA, ithetaA, iSessionB, iSubmapB, ixB, iyB, ithetaB);
 
         if (result > e_rtn.Initial) {
@@ -1441,6 +1449,8 @@ public class MotionAPI {
         int result = e_rtn.Initial;
         docking_StatusBusy = true;
 
+        // enable all drop sensors in motion layer
+        enableAntiDroppingForMotion((byte) 5, true);
         // clear over current, temperature, and load flag
         clearProtection(false, true);
         // Switch to a slow speed 0.2 m/sec in the near-field region : (maxVel, maxAcc)
@@ -1470,7 +1480,7 @@ public class MotionAPI {
                 break;
         }
         setBaseVelocityBridge(new float[]{0.5f, 0.5f}); //set velocity for both Wheel_L and Wheel_R
-
+        enableAntiDroppingForMotion((byte) 5, true); // enable all drop sensors in motion layer
         docking_StatusBusy = false;
         Log.i(TAG, String.format("goBackAwayStationBridge(%d) finished with result = %d", Mode, result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
         return result;
@@ -1508,23 +1518,6 @@ public class MotionAPI {
                     }
                     dir = -1;
                     count++;
-                } else if (result == e_Docking.moveBackwardSearchAgain) {    // moveBackSearchAgain = 2 ///********************
-                    Log.i(TAG, String.format("goBackToDocking: moveBackSearchAgain with count = %d, result = %d", count, result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
-                    dist = -1.0f;                                        // Assume the receiving range can be extended to 1.0 meter
-                    result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);        // Move backward and search again
-                    if (isRobotLifted) {
-                        result = e_rtn.FailDropIR_Lifted;
-                        break;
-                    }
-                    if (!docking_StatusBusy) {    // If the docking stop is pressed, the status will become false.
-                        Log.i(TAG, "checkDockingStatus: docking_StatusBusy is false! (Someone terminated the docking process!)");
-                        result = e_rtn.FailDocking_Terminate;  // This error code should be modified.
-                        break;
-                    } else if (result < e_rtn.Initial) {
-                        Log.i(TAG, String.format("goBackToDocking: Terminate the docking process with result %d", result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
-                        break;
-                    }
-                    dir = -1;
                 } else if (result == e_Docking.moveForwardALittleBit) {     // moveforwardALittleBit = 9 and Abort = 15 ,  || result==e_Docking.Abort
                     mSonar_Rear = mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Sonar_Rear];
                     dist = mMotionUtil.Bound(GoOutDist - mSonar_Rear, 0.05f, GoOutDist);    // Prevent from the robot moving backward, in case the sonar reading from Android is smaller than that from MCU.
@@ -1535,7 +1528,11 @@ public class MotionAPI {
                         result = e_rtn.FailDropIR_Lifted;
                         break;
                     }
-                    if (result < e_rtn.Initial) {
+                    if (!docking_StatusBusy) {    // If the docking stop is pressed, the status will become false.
+                        Log.i(TAG, "checkDockingStatus: docking_StatusBusy is false! (Someone terminated the docking process!)");
+                        result = e_rtn.FailDocking_Terminate;  // This error code should be modified.
+                        break;
+                    } else if (result < e_rtn.Initial) {
                         Log.i(TAG, String.format("goBackToDocking: Terminate the docking process with result %d", result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
                         break;
                     }
@@ -2102,6 +2099,7 @@ public class MotionAPI {
         int result = e_rtn.Initial, SampleCount = 0;
         int timeout_goBackDocking = (int) (180.0f * 1000.0f / time_Sleep);   // timeout = 180 sec
         docking_StatusBusy = true;
+        isDockingMoveForwardError = false;
 
         try {   // Check the process every 100 msec
             while (true) {
@@ -2132,13 +2130,13 @@ public class MotionAPI {
                     break;
                 } else if ((Status & e_Docking.Busy) == 0) {
                     // In this case, the robot is stopped successfully/failed.
-                    if (State == e_Docking.moveForwardSearchAgain || State == e_Docking.moveForwardALittleBit || State == e_Docking.moveBackwardSearchAgain) {
+                    if (State == e_Docking.moveForwardSearchAgain || State == e_Docking.moveForwardALittleBit) {
                         break;
                     } else if (State == e_Docking.Finish) {
                         // In case, the robot moves backward over the contact pin. TY 2017/03/02
                         if ((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.DockingStatus] & e_Docking.ContactDockingStation) == 0) {
                             try {
-                                 resetIMUBridge();
+                                resetIMUBridge();
                                 basePosCtrlBridge(0.3f, 0, 0, 4, e_AvoidMode.ByPass);
                             } catch (RemoteException e) {
                                 e.printStackTrace();
@@ -2150,9 +2148,9 @@ public class MotionAPI {
                     } else if (State == e_Docking.Error_Timeout) {
                         State = e_rtn.FailDocking_Error;
                         break;
-//                    } else if (State == e_Docking.Abort) {
-//                        State = e_rtn.FailDocking_Abort;
-//                        break;
+                    } else if (State == e_Docking.Abort) {
+                        State = e_rtn.FailDocking_Abort;
+                        break;
                     }   // What's the "else" case?
                 }
             }
@@ -2172,6 +2170,7 @@ public class MotionAPI {
 
     public void UpdateKidnapping(boolean kidnappingFlag) {
         isRobotLifted = kidnappingFlag;
+        Log.i(TAG, String.format("isRobotLifted = %b", isRobotLifted));
     }
 
     private float PosConstraint(float PosY, float PosZ) { // input unit is mm now, just for test
@@ -2231,6 +2230,30 @@ public class MotionAPI {
             iCmdData = new byte[]{00, 03, 00, 01, 01, DropIRNo, 00, 00};    // 00: Enable the Anti-Dropping mechanism
         } else {
             iCmdData = new byte[]{00, 03, 00, 01, 01, DropIRNo, 01, 00};    // 01: Disable the Drop IR functions
+        }
+
+        try {
+            directSendBridge(e_CmdID.Vendor, iCmdData.length, iCmdData);
+            Thread.sleep(100);
+        } catch (RemoteException e) {
+            e.printStackTrace();
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+        if (mode) { // Enable the anti-dropping mechanism
+            Log.i(TAG, String.format("Enable Drop IR(%d) %d, %d, %d, %d, %d, %d, %d", e_CmdID.Vendor, iCmdData[0], iCmdData[1], iCmdData[2], iCmdData[3], iCmdData[4], iCmdData[5], iCmdData[6]));
+        } else {
+            Log.i(TAG, String.format("Disable Drop IR(%d) %d, %d, %d, %d, %d, %d, %d", e_CmdID.Vendor, iCmdData[0], iCmdData[1], iCmdData[2], iCmdData[3], iCmdData[4], iCmdData[5], iCmdData[6]));
+        }
+    }
+
+    public void enableAntiDroppingForMotion(byte DropIRNo, boolean mode) {
+        byte[] iCmdData;
+
+        if (mode) {
+            iCmdData = new byte[]{00, 03, 00, 01, 03, DropIRNo, 00, 00};    // 00: Enable the Anti-Dropping mechanism
+        } else {
+            iCmdData = new byte[]{00, 03, 00, 01, 03, DropIRNo, 01, 00};    // 01: Disable the Drop IR functions
         }
 
         try {

@@ -100,6 +100,8 @@ jintArray Java_com_asus_robot_motionservice_control_AstarPathPlanning_NativeGoFr
         return gridPath;
     } else{
         LOGI("An empty route generated!");
+        env->ReleaseIntArrayElements(init, initPose, JNI_ABORT);
+        env->ReleaseIntArrayElements(target, targetPose, JNI_ABORT);
         mMotionPathPlan.release();
         delete[] map;
 

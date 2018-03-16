@@ -968,7 +968,7 @@ public class MotionService extends Service implements SensorEventListener {
                     default:
                         return e_rtn.FailOutOfBounds;
                 }
-                Log.i(TAG, String.format("Invoking -- mMotionAPI.ctrlNeckJointBridge(yawAngleRadians, yawTime, pitchAngleRadians, pitchTime) yawAngleRadians: %3.5f yawTime: %3.5f pitchAngleRadians: %3.5f pitchTime: 3.5f ACFlag: %b", yawAngleRadians, yawTime, pitchAngleRadians, pitchTime, ACFlag));
+                Log.i(TAG, String.format("Invoking -- mMotionAPI.ctrlNeckJointBridge(yawAngleRadians, yawTime, pitchAngleRadians, pitchTime) yawAngleRadians: %3.5f yawTime: %3.5f pitchAngleRadians: %3.5f pitchTime: %3.5f ACFlag: %b", yawAngleRadians, yawTime, pitchAngleRadians, pitchTime, ACFlag));
                 int returnValue = mMotionAPI.ctrlNeckJointBridge(yawAngleRadians, yawTime, pitchAngleRadians, pitchTime);
                 Log.i(TAG, String.format("End -- ctrlNeckJointSpeedLevel(float yawAngleRadians, float pitchAngleRadians, int speedLevel) yawAngleRadians: %3.5f pitchAngleRadians: %3.5f speedLevel: %d returnValue: %d  ACFlag: %b", yawAngleRadians, pitchAngleRadians, speedLevel, returnValue, ACFlag));
 
@@ -1718,7 +1718,7 @@ public class MotionService extends Service implements SensorEventListener {
             @Override
             public int absMoveToWithoutAvoidance(float absX, float absY, float absTheta, float Time) throws RemoteException {
 
-                Log.i(TAG, String.format("Start -- absMoveToWithoutAvoidance(float absX, float absY, float absTheta, float Time) absX: %3.5f absY: %3.5f absTheta: 3.5f Time: 3.5f ACFlag: %b", absX, absY, absTheta, Time, ACFlag));
+                Log.i(TAG, String.format("Start -- absMoveToWithoutAvoidance(float absX, float absY, float absTheta, float Time) absX: %3.5f absY: %3.5f absTheta: %3.5f Time: %3.5f ACFlag: %b", absX, absY, absTheta, Time, ACFlag));
 
                 if (KidnappingFlag == true) {
                     Log.i(TAG, String.format("Return e_rtn.FailDropIR_Lifted -- absMoveToWithoutAvoidance(float absX, float absY, float absTheta, float Time) KidnappingFlag: %b", KidnappingFlag));
@@ -1734,7 +1734,7 @@ public class MotionService extends Service implements SensorEventListener {
                 int returnValue = mMotionAPI.absMoveToBridge(absX, absY, absTheta, Time, e_AvoidMode.ByPass);
                 dbLockBaseWheel();
                 // Log.i(TAG, "After dbLockBaseWheel() -- absMoveToWithoutAvoidance(float absX, float absY, float absTheta, float Time) throws RemoteException");
-                Log.i(TAG, String.format("End -- absMoveToWithoutAvoidance(float absX, float absY, float absTheta, float Time) absX: %3.5f absY: %3.5f absTheta: 3.5f Time: 3.5f ACFlag: %b", absX, absY, absTheta, Time, ACFlag));
+                Log.i(TAG, String.format("End -- absMoveToWithoutAvoidance(float absX, float absY, float absTheta, float Time) absX: %3.5f absY: %3.5f absTheta: %3.5f Time: %3.5f ACFlag: %b", absX, absY, absTheta, Time, ACFlag));
 
                 if (KidnappingFlag == true) {
                     Log.i(TAG, String.format("Replace returnValue with e_rtn.FailDropIR_Lifted -- absMoveToWithoutAvoidance(float absX, float absY, float absTheta, float Time) KidnappingFlag: %b", KidnappingFlag));
@@ -2495,8 +2495,8 @@ public class MotionService extends Service implements SensorEventListener {
 
                         if (mMotionAPI.docking_StatusBusy == true) {
 
-                            mMotionAPI.goBackAwayStationBridge(e_Docking.Mode_Stop);
                             mMotionAPI.UpdateKidnapping(KidnappingFlag);
+                            mMotionAPI.goBackAwayStationBridge(e_Docking.Mode_Stop);
 
                         } else {
 

@@ -47,7 +47,7 @@ public class AstarPathPlanning {
 
     private native int[] NativeGoFromAToB3(int initPose[], int targetPose[], int table[][]);
 
-    private final static float AwayDoorDistance = 0.6f;     // (m)
+    private final static float AwayDoorDistance = 0.5f;     // (m)
     private final static float gridWidth = 0.05f;           // (cm)
     private final static int FactorM2CM = 100;
 

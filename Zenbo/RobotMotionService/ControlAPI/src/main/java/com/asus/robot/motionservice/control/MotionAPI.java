@@ -52,9 +52,13 @@ public class MotionAPI {
 
     // for sendBroadcast(intent);
     private Context context;
+    private int HardwareID = -1;
 
     public Context getContext() {
         return this.context;
+    }
+    public void setHardwareID(int HardwareID) {
+        this.HardwareID = HardwareID;
     }
 
     public void setContext(Context context) {
@@ -76,6 +80,7 @@ public class MotionAPI {
     RobotStatus mRobotStatus = new RobotStatus();
     MotionUtil mMotionUtil = new MotionUtil();
     TrackFollowUser mTrackFollowUser = new TrackFollowUser();
+    TrackFollowUser15 mTrackFollowUser15 = new TrackFollowUser15();
 
     private int NeckStopFlag = 0, CanStopFlag = 0;
     private boolean baseStopFlag = false; //Stop flag for base control vel
@@ -1107,7 +1112,11 @@ public class MotionAPI {
 
         try {
             Stop(e_MotorNo.All, 0.1f);
-            mTrackFollowUser.initFollowUser(mRobotSensorManager.mSensorInfo);
+            if (HardwareID <= 4)
+                mTrackFollowUser.initFollowUser(mRobotSensorManager.mSensorInfo);
+            else // HardwareID >= 5
+                mTrackFollowUser15.initFollowUser(mRobotSensorManager.mSensorInfo);
+
             mRobotSensorManager.DataScienceDetectionStatus = e_BumpingStatus.Nothing;
             followUserSafetyFlag = true;
             setAvoidanceMode(e_AvoidMode.ByPass);
@@ -1155,13 +1164,24 @@ public class MotionAPI {
                 } else {    // In following case, the robot can move or/and rotate
                     String cmdFollowUser;
                     if (result >= e_rtn.Initial || result == e_rtn.WarnFollowUser_Obstacle) {
-                        cmdFollowUser = mTrackFollowUser.followUser(cvRawPose3D, PersonDetectFlag, 0x03, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x03: both linear and rotational speed allowed
+                        if (HardwareID <= 4)
+                            cmdFollowUser = mTrackFollowUser.followUser(cvRawPose3D, PersonDetectFlag, 0x03, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x03: both linear and rotational speed allowed
+                        else
+                            cmdFollowUser = mTrackFollowUser15.followUser(cvRawPose3D, PersonDetectFlag, 0x03, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x03: both linear and rotational speed allowed
+
                         if (cmdFollowUser != null && cmdFollowUser.substring(12).equals("00000000"))
                             result = e_rtn.Pass;    // While the robot is close to the user, but stop in front of the user.
-                    } else if (result == e_rtn.FailDropIR_B60)      //
-                        cmdFollowUser = mTrackFollowUser.followUser(cvRawPose3D, PersonDetectFlag, 0x01, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x01: only linear (forward) speed allowed
-                    else                                            // ( result <= e_rtn.FailDropIR_R70 && result >= e_rtn.FailDropIR_LR70) {   // The linear speed is strictly limited while drop IR sensors are detected. (TODO: should include LR45)
-                        cmdFollowUser = mTrackFollowUser.followUser(cvRawPose3D, PersonDetectFlag, 0x02, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x02: only rotational speed allowed
+                    } else if (result == e_rtn.FailDropIR_B60) {
+                        if (HardwareID <= 4)
+                            cmdFollowUser = mTrackFollowUser.followUser(cvRawPose3D, PersonDetectFlag, 0x01, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x01: only linear (forward) speed allowed
+                        else
+                            cmdFollowUser = mTrackFollowUser15.followUser(cvRawPose3D, PersonDetectFlag, 0x01, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x01: only linear (forward) speed allowed
+                    } else {                                           // ( result <= e_rtn.FailDropIR_R70 && result >= e_rtn.FailDropIR_LR70) {   // The linear speed is strictly limited while drop IR sensors are detected. (TODO: should include LR45)
+                        if (HardwareID <= 4)
+                            cmdFollowUser = mTrackFollowUser.followUser(cvRawPose3D, PersonDetectFlag, 0x02, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x02: only rotational speed allowed
+                        else
+                            cmdFollowUser = mTrackFollowUser15.followUser(cvRawPose3D, PersonDetectFlag, 0x02, ACFlag, mRobotSensorManager.mSensorInfo);  // 0x02: only rotational speed allowed
+                    }
 
                     // Only send the command which is different from previous one.  If the command is the same with the previous one (==null), then just skip it
                     if (cmdFollowUser != null) {
@@ -1518,6 +1538,23 @@ public class MotionAPI {
                     }
                     dir = -1;
                     count++;
+                } else if (result == e_Docking.moveBackwardSearchAgain) {    // moveBackSearchAgain = 2 ///********************
+                    Log.i(TAG, String.format("goBackToDocking: moveBackSearchAgain with count = %d, result = %d", count, result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
+                    dist = -1.0f;                                        // Assume the receiving range can be extended to 1.0 meter
+                    result = relMoveToBridge(dist, 0, 0, gAvoidanceMode);        // Move backward and search again
+                    if (isRobotLifted) {
+                        result = e_rtn.FailDropIR_Lifted;
+                        break;
+                    }
+                    if (!docking_StatusBusy) {    // If the docking stop is pressed, the status will become false.
+                        Log.i(TAG, "checkDockingStatus: docking_StatusBusy is false! (Someone terminated the docking process!)");
+                        result = e_rtn.FailDocking_Terminate;  // This error code should be modified.
+                        break;
+                    } else if (result < e_rtn.Initial) {
+                        Log.i(TAG, String.format("goBackToDocking: Terminate the docking process with result %d", result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
+                        break;
+                    }
+                    dir = -1;
                 } else if (result == e_Docking.moveForwardALittleBit) {     // moveforwardALittleBit = 9 and Abort = 15 ,  || result==e_Docking.Abort
                     mSonar_Rear = mRobotSensorManager.mSensorInfo.SensorData[e_Sensor.Sonar_Rear];
                     dist = mMotionUtil.Bound(GoOutDist - mSonar_Rear, 0.05f, GoOutDist);    // Prevent from the robot moving backward, in case the sonar reading from Android is smaller than that from MCU.
@@ -1637,10 +1674,18 @@ public class MotionAPI {
         switch (CmdID) {
             case e_SetPara.followUser:
                 // setPitch(float _PitchTolerance, float _maxPitchVel, float _gain, float _scale, float _pow)
-                mTrackFollowUser.setPitch(CmdData[0], CmdData[1], CmdData[2], CmdData[3], CmdData[4]);  // mTrackFollowUser.setPitch((float) Math.toRadians(4), (float) Math.toRadians(140), 2.0f, (float) Math.toRadians(30), 0.8f);  // Convenience for Shen to tune the profile of pitch joint.
-                mTrackFollowUser.setVmaxAmax(CmdData[6], CmdData[7]);               // Change the max. Vel. and Accel. settings in Android
+                if (HardwareID <= 4) {
+                    mTrackFollowUser.setPitch(CmdData[0], CmdData[1], CmdData[2], CmdData[3], CmdData[4]);  // mTrackFollowUser.setPitch((float) Math.toRadians(4), (float) Math.toRadians(140), 2.0f, (float) Math.toRadians(30), 0.8f);  // Convenience for Shen to tune the profile of pitch joint.
+                    mTrackFollowUser.setVmaxAmax(CmdData[6], CmdData[7]);               // Change the max. Vel. and Accel. settings in Android
+                } else {
+                    mTrackFollowUser15.setPitch(CmdData[0], CmdData[1], CmdData[2], CmdData[3], CmdData[4]);  // mTrackFollowUser.setPitch((float) Math.toRadians(4), (float) Math.toRadians(140), 2.0f, (float) Math.toRadians(30), 0.8f);  // Convenience for Shen to tune the profile of pitch joint.
+                    mTrackFollowUser15.setVmaxAmax(CmdData[6], CmdData[7]);               // Change the max. Vel. and Accel. settings in Android
+                }
                 setBaseVelocityBridge(new float[]{CmdData[6], CmdData[6]});         // Write the command to MCU
                 Log.i(TAG, String.format("TrackFollowUser: setGain: Pitch[1~2]: %.3f, %.3f, Gain[2~5]: %.3f, %.3f, %.3f, %.3f; maxVelAccel[6~7]: %.3f, %.3f", CmdData[0], CmdData[1], CmdData[2], CmdData[3], CmdData[4], CmdData[5], CmdData[6], CmdData[7]));
+                break;
+            case e_SetPara.followUserGain:
+                mTrackFollowUser15.setFollowUserControlGain(CmdData);
                 break;
             default:
                 break;
@@ -2130,7 +2175,7 @@ public class MotionAPI {
                     break;
                 } else if ((Status & e_Docking.Busy) == 0) {
                     // In this case, the robot is stopped successfully/failed.
-                    if (State == e_Docking.moveForwardSearchAgain || State == e_Docking.moveForwardALittleBit) {
+                    if (State == e_Docking.moveForwardSearchAgain || State == e_Docking.moveForwardALittleBit || State == e_Docking.moveBackwardSearchAgain) {
                         break;
                     } else if (State == e_Docking.Finish) {
                         // In case, the robot moves backward over the contact pin. TY 2017/03/02
@@ -2148,9 +2193,9 @@ public class MotionAPI {
                     } else if (State == e_Docking.Error_Timeout) {
                         State = e_rtn.FailDocking_Error;
                         break;
-                    } else if (State == e_Docking.Abort) {
-                        State = e_rtn.FailDocking_Abort;
-                        break;
+//                    } else if (State == e_Docking.Abort) {
+//                        State = e_rtn.FailDocking_Abort;
+//                        break;
                     }   // What's the "else" case?
                 }
             }

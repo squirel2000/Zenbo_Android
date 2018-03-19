@@ -47,6 +47,10 @@ import com.asus.robotvisionmanager.RobotAvoidanceManager;
 import com.asus.robotvisionmanager.response.RobotAvoidanceError;
 import com.asus.robot.motionservice.control.Constant.e_Docking;
 
+import java.io.BufferedReader;
+import java.io.FileNotFoundException;
+import java.io.FileReader;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Timer;
 import java.util.TimerTask;
@@ -2401,7 +2405,9 @@ public class MotionService extends Service implements SensorEventListener {
     @Override
     public void onCreate() {
         super.onCreate();
-        // firstLaunch();
+        // Load Hardware ID from the file: hardwareid
+        mMotionAPI.setHardwareID(readHardwareID());
+
         Log.i(TAG, "--onCreate()-->");
         mHandler.sendEmptyMessage(MotionAPI.BUMP_SENSOR);
         // noinspection ResourceType
@@ -2960,4 +2966,20 @@ public class MotionService extends Service implements SensorEventListener {
         }
         return ret;
     }
+
+    private int readHardwareID() {
+        FileReader fr = null;
+        int mHardwareID = -1;
+        try {
+            fr = new FileReader("/sys/devices/platform/asustek_pcbid/asustek_hardwareid");
+            BufferedReader br = new BufferedReader(fr);
+            String strHardwareID = br.readLine();
+            mHardwareID = Integer.parseInt(strHardwareID);
+        } catch (FileNotFoundException e) {
+        } catch (IOException e) {
+        }
+        Log.i(TAG, String.format("HardwareID: %d", mHardwareID));
+        return mHardwareID;
+    }
+
 }

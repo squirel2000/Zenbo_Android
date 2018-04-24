@@ -37,6 +37,7 @@ import com.asus.robot.motionservice.aidl.MotionControl;
 import com.asus.robot.motionservice.aidl.MotionInterface;
 import com.asus.robot.motionservice.control.Constant.e_AvoidMode;
 import com.asus.robot.motionservice.control.Constant.e_BumpingStatus;
+import com.asus.robot.motionservice.control.Constant.e_Docking;
 import com.asus.robot.motionservice.control.Constant.e_MotorNo;
 import com.asus.robot.motionservice.control.Constant.e_Sensor;
 import com.asus.robot.motionservice.control.Constant.e_Status;
@@ -45,7 +46,6 @@ import com.asus.robot.motionservice.control.MotionAPI;
 import com.asus.robotvisionmanager.RobotAvoidanceCallback;
 import com.asus.robotvisionmanager.RobotAvoidanceManager;
 import com.asus.robotvisionmanager.response.RobotAvoidanceError;
-import com.asus.robot.motionservice.control.Constant.e_Docking;
 
 import java.io.BufferedReader;
 import java.io.FileNotFoundException;
@@ -2861,19 +2861,24 @@ public class MotionService extends Service implements SensorEventListener {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        try {
+            Log.i(TAG, "Motion Service onStartCommand");
+            if (intent.getAction() != null) {
+                Log.i(TAG, "Connect to Sampling");
+                switch (intent.getAction()) {
+                    case "REPLY_MAP_PERMISSION":
+                        getMapPermission(intent);
 
-        Log.i(TAG, String.format("Connect to Sampling"));
-        if (intent.getAction() != null) {
-            switch (intent.getAction()) {
-                case "REPLY_MAP_PERMISSION":
-                    getMapPermission(intent);
-
-                default:
-                    break;
+                    default:
+                        Log.i(TAG, "intent.getAction not in options");
+                        break;
+                }
+            } else {
+                // send request to access map
+                requestMapPermission();
             }
-        } else {
-            // send request to access map
-            requestMapPermission();
+        } catch (Exception e) {
+            Log.e(TAG, "onStartCommand throw exception");
         }
 
         return START_NOT_STICKY;

@@ -312,7 +312,18 @@ public class MotionService extends Service implements SensorEventListener {
                     return e_rtn.FailBatteryPluggedAC;
                 }
 
-                int returnValue = mMotionAPI.remoteCtrlBaseBridge(dir);
+                int zmc_obstacle_avoidance = Settings.Global.getInt(applicationContext.getContentResolver(), "zmc_obstacle_avoidance", 1); 
+                Log.i(TAG, String.format("Check -- remoteCtrlBase(int dir) zmc_obstacle_avoidance: %d", zmc_obstacle_avoidance));
+
+                int returnValue;  
+                if (zmc_obstacle_avoidance == 1) {  
+                    returnValue = mMotionAPI.remoteCtrlBaseBridge(dir);
+                    Log.i(TAG, String.format("Check -- remoteCtrlBase(int dir) e_AvoidMode.Normal"));             
+                } 
+                else { 
+                    returnValue = mMotionAPI.remoteCtrlBaseBridge(dir, e_AvoidMode.ByPass);
+                    Log.i(TAG, String.format("Check -- remoteCtrlBase(int dir) e_AvoidMode.ByPass"));                    
+                }  
                 dbLockBaseWheel();
                 // Log.i(TAG, "After dbLockBaseWheel() -- remoteCtrlBase(int dir)");
                 Log.i(TAG, String.format("End -- remoteCtrlBase(int dir) dir: %d returnValue: %d ACFlag: %b", dir, returnValue, ACFlag));
@@ -350,10 +361,22 @@ public class MotionService extends Service implements SensorEventListener {
                     Log.i(TAG, String.format("Return e_rtn.FailBatteryPluggedAC -- relMoveTo(float relX, float relY, float relTheta) ACFlag: %b", ACFlag));
                     return e_rtn.FailBatteryPluggedAC;
                 }
+
+                int zmc_obstacle_avoidance = Settings.Global.getInt(applicationContext.getContentResolver(), "zmc_obstacle_avoidance", 1);
+                Log.i(TAG, String.format("Check -- relMoveTo(float relX, float relY, float relTheta) zmc_obstacle_avoidance: %d", zmc_obstacle_avoidance));
                 // block the command that under the tolerance of MCU
                 int returnValue = mMotionAPI.blockNonsenseCommand(relX, relY, relTheta);
                 if (returnValue == e_rtn.Pass) {
-                    returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.Normal);
+             
+                    if (zmc_obstacle_avoidance == 1) {
+                        returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.Normal);
+                        Log.i(TAG, String.format("Check -- relMoveTo(float relX, float relY, float relTheta) e_AvoidMode.Normal"));
+                    }
+                    else {
+                        returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.ByPass);
+                        Log.i(TAG, String.format("Check -- relMoveTo(float relX, float relY, float relTheta) e_AvoidMode.ByPass"));
+                    }
+
                 } else if (returnValue == e_rtn.BlockCommand) {
                     returnValue = e_rtn.Pass;
                 }
@@ -740,8 +763,22 @@ public class MotionService extends Service implements SensorEventListener {
                         return e_rtn.FailOutOfBounds;
                 }
 
+
+                int zmc_obstacle_avoidance = Settings.Global.getInt(applicationContext.getContentResolver(), "zmc_obstacle_avoidance", 1);
+                Log.i(TAG, String.format("Check -- BasePosCtrl(float X, float Y, float Theta, float Time) zmc_obstacle_avoidance: %d", zmc_obstacle_avoidance));
+
                 Log.i(TAG, String.format("Invoking -- mMotionAPI.basePosCtrlBridge(X, Y, Theta, Time) X: %3.5f Y: %3.5f Theta: %3.5f Time: %3.5f ACFlag: %b", X, Y, Theta, Time, ACFlag));
-                int returnValue = mMotionAPI.basePosCtrlBridge(X, Y, Theta, Time);
+
+                int returnValue;
+                if (zmc_obstacle_avoidance == 1) {
+                    returnValue = mMotionAPI.basePosCtrlBridge(X, Y, Theta, Time);
+                    Log.i(TAG, String.format("Check -- BasePosCtrl(float X, float Y, float Theta, float Time) e_AvoidMode.Normal"));
+                }
+                else {
+                    returnValue = mMotionAPI.basePosCtrlBridge(X, Y, Theta, Time, e_AvoidMode.ByPass);
+                    Log.i(TAG, String.format("Check -- BasePosCtrl(float X, float Y, float Theta, float Time) e_AvoidMode.ByPass"));
+                }
+
                 dbLockBaseWheel();
                 // Log.i(TAG, "After dbLockBaseWheel() -- BasePosCtrl(float X, float Y, float Theta, float Time)");
                 Log.i(TAG, String.format("End -- BasePosCtrl(float X, float Y, float Theta, float Time) X: %3.5f Y: %3.5f Theta: %3.5f Time: %3.5f returnValue: %d ACFlag: %b", X, Y, Theta, Time, returnValue, ACFlag));
@@ -1058,7 +1095,20 @@ public class MotionService extends Service implements SensorEventListener {
 
                 Log.i(TAG, String.format("Invoking -- mMotionAPI.basePosCtrlBridge(x, y, thetaRadians, basePosCtrlTime)"));
                 Log.i(TAG, String.format("Invoking -- x: %3.5f y: %3.5f thetaRadians: %3.5f basePosCtrlTime: %3.5f ACFlag: %b", x, y, thetaRadians, basePosCtrlTime, ACFlag));
-                int returnValue = mMotionAPI.basePosCtrlBridge(x, y, thetaRadians, basePosCtrlTime);
+      
+                int zmc_obstacle_avoidance = Settings.Global.getInt(applicationContext.getContentResolver(), "zmc_obstacle_avoidance", 1);
+                Log.i(TAG, String.format("Check -- BasePosCtrlSpeedLevel(float x, float y, float thetaRadians, int speedLevel) zmc_obstacle_avoidance: %d", zmc_obstacle_avoidance));
+
+                int returnValue;
+                if (zmc_obstacle_avoidance == 1) {
+                     returnValue = mMotionAPI.basePosCtrlBridge(x, y, thetaRadians, basePosCtrlTime);
+                     Log.i(TAG, String.format("Check -- BasePosCtrlSpeedLevel(float x, float y, float thetaRadians, int speedLevel) e_AvoidMode.Normal"));
+                }
+                else {
+                     returnValue = mMotionAPI.basePosCtrlBridge(x, y, thetaRadians, basePosCtrlTime, e_AvoidMode.ByPass);
+                     Log.i(TAG, String.format("Check -- BasePosCtrlSpeedLevel(float x, float y, float thetaRadians, int speedLevel) e_AvoidMode.ByPass"));
+                }
+
                 if (returnValue == e_rtn.ExceedVelBound) {
                     returnValue = e_rtn.Pass;
                     Log.i(TAG, String.format("Replace returnValue with e_rtn.Pass -- BasePosCtrlSpeedLevel(float x, float y, float thetaRadians, int speedLevel)"));
@@ -1159,8 +1209,20 @@ public class MotionService extends Service implements SensorEventListener {
                     Log.i(TAG, String.format("return e_rtn.FailBatteryPluggedAC -- absMoveTo(float absX, float absY, float absTheta, float Time) ACFlag: %b", ACFlag));
                     return e_rtn.FailBatteryPluggedAC;
                 }
+ 
+                int zmc_obstacle_avoidance = Settings.Global.getInt(applicationContext.getContentResolver(), "zmc_obstacle_avoidance", 1);
+                Log.i(TAG, String.format("Check -- absMoveTo(float absX, float absY, float absTheta, float Time) zmc_obstacle_avoidance: %d", zmc_obstacle_avoidance));
 
-                int returnValue = mMotionAPI.absMoveToBridge(absX, absY, absTheta, Time);
+                int returnValue;
+                if (zmc_obstacle_avoidance == 1) {
+                    returnValue = mMotionAPI.absMoveToBridge(absX, absY, absTheta, Time);
+                    Log.i(TAG, String.format("Check -- absMoveTo(float absX, float absY, float absTheta, float Time) e_AvoidMode.Normal"));
+                }
+                else {
+                    returnValue = mMotionAPI.absMoveToBridge(absX, absY, absTheta, Time, e_AvoidMode.ByPass);
+                    Log.i(TAG, String.format("Check -- absMoveTo(float absX, float absY, float absTheta, float Time) e_AvoidMode.ByPass"));
+                }
+
                 dbLockBaseWheel();
                 // Log.i(TAG, "After dbLockBaseWheel() -- absMoveTo(float absX, float absY, float absTheta, float Time)");
                 Log.i(TAG, String.format("End -- absMoveTo(float absX, float absY, float absTheta, float Time) absX: %3.5f absY: %3.5f absTheta: %3.5f Time: %3.5f returnValue: %d ACFlag: %b", absX, absY, absTheta, Time, returnValue, ACFlag));
@@ -1215,10 +1277,23 @@ public class MotionService extends Service implements SensorEventListener {
                     return e_rtn.FailBatteryPluggedAC;
                 }
 
+                int zmc_obstacle_avoidance = Settings.Global.getInt(applicationContext.getContentResolver(), "zmc_obstacle_avoidance", 1);
+                Log.i(TAG, String.format("Check -- relMoveToObstacleReturn(float relX, float relY, float relTheta, float[] doneOdometryData) zmc_obstacle_avoidance: %d", zmc_obstacle_avoidance));
+
                 // block the command that under the tolerance of MCU
                 int returnValue = mMotionAPI.blockNonsenseCommand(relX, relY, relTheta);
                 if (returnValue == e_rtn.Pass) {
-                    returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.Normal);
+
+                    if (zmc_obstacle_avoidance == 1) {
+                        returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.Normal);
+                        Log.i(TAG, String.format("Check -- relMoveToObstacleReturn(float relX, float relY, float relTheta, float[] doneOdometryData) e_AvoidMode.Normal"));
+                    }
+                    else {
+                        returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.ByPass);
+                        Log.i(TAG, String.format("Check -- relMoveToObstacleReturn(float relX, float relY, float relTheta, float[] doneOdometryData) e_AvoidMode.ByPass"));
+                    }
+
+
                 } else if (returnValue == e_rtn.BlockCommand) {
                     returnValue = e_rtn.Pass;
                 }
@@ -1335,7 +1410,19 @@ public class MotionService extends Service implements SensorEventListener {
                     return e_rtn.FailBatteryPluggedAC;
                 }
 
-                int returnValue = mMotionAPI.ctrlBaseVelBridge(vx, wz, time);
+                int zmc_obstacle_avoidance = Settings.Global.getInt(applicationContext.getContentResolver(), "zmc_obstacle_avoidance", 1);
+                Log.i(TAG, String.format("Check -- ctrlBaseVel(float vx, float wz, float time) zmc_obstacle_avoidance: %d", zmc_obstacle_avoidance));
+
+                int returnValue;
+                if (zmc_obstacle_avoidance == 1) {
+                    returnValue = mMotionAPI.ctrlBaseVelBridge(vx, wz, time);
+                    Log.i(TAG, String.format("Check -- ctrlBaseVel(float vx, float wz, float time) e_AvoidMode.Normal"));
+                }
+                else {
+                    returnValue = mMotionAPI.ctrlBaseVelBridge(vx, wz, time, e_AvoidMode.ByPass);
+                    Log.i(TAG, String.format("Check -- ctrlBaseVel(float vx, float wz, float time) e_AvoidMode.ByPass"));
+                }
+
                 dbLockBaseWheel();
                 // Log.i(TAG, "After dbLockBaseWheel() -- ctrlBaseVel(float vx, float wz, float time)");
                 Log.i(TAG, String.format("End -- ctrlBaseVel(float vx, float wz, float time) vx: %3.5f wz: %3.5f time: %3.5f returnValue: %d ACFlag: %b", vx, wz, time, returnValue, ACFlag));

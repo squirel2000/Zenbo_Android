@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.RemoteException;
 import android.util.Log;
+import android.widget.TableRow;
 
 import com.asus.robot.motionservice.control.Class.Path2D;
 import com.asus.robot.motionservice.control.Class.Pose2D;
@@ -417,16 +418,22 @@ public class MotionAPI {
     public int ctrlBaseVelBridge(float vx, float wz, float accTime) {
         Log.i(TAG, String.format("ctrlBaseVelBridge = (%.3f, %.3f)", vx, wz));
         if (vx == 0 && wz == 0) baseStopFlag = true;
-        return ctrlBaseVel(vx, wz, accTime, gAvoidMode);
+        return ctrlBaseVel(vx, wz, accTime, gAvoidMode, false);
     }
 
     public int ctrlBaseVelBridge(float vx, float wz, float accTime, int AvoidMode) {
         Log.i(TAG, String.format("ctrlBaseVelBridge = (%.3f, %.3f)", vx, wz));
         if (vx == 0 && wz == 0) baseStopFlag = true;
-        return ctrlBaseVel(vx, wz, accTime, AvoidMode);
+        return ctrlBaseVel(vx, wz, accTime, AvoidMode, false);
     }
 
-    public int ctrlBaseVel(float vx, float wz, float accTime, int AvoidMode) {      // { m/sec, rad/s }
+    public int ctrlBaseVelBridgeCV(float vx, float wz, float accTime, int AvoidMode) {
+        Log.i(TAG, String.format("ctrlBaseVelBridge = (%.3f, %.3f)", vx, wz));
+        if (vx == 0 && wz == 0) baseStopFlag = true;
+        return ctrlBaseVel(vx, wz, accTime, AvoidMode, true);
+    }
+
+    public int ctrlBaseVel(float vx, float wz, float accTime, int AvoidMode, boolean isCVmode) {      // { m/sec, rad/s }
         int result = e_rtn.Initial, setTaskSpaceVel_result;
         int cycle_count = 0;
         if (Math.abs(vx) > RobotSpec.Vmax) vx = Math.signum(vx) * RobotSpec.Vmax;
@@ -436,7 +443,8 @@ public class MotionAPI {
         if (vx != 0 || wz != 0) baseStopFlag = false;
         setTaskSpaceVel_result = setTaskSpaceVel(vx, wz, accTime, AvoidMode);
 
-        if (AvoidMode == e_AvoidMode.ByPass) {
+        if (isCVmode) //ctrlBaseVel for CV
+        {
             do {
                 if (baseStopFlag == true) {
                     Log.i(TAG, String.format("ctrlBaseVel baseStopFlag = true"));
@@ -463,7 +471,7 @@ public class MotionAPI {
                 }
             }
             while (vx != 0 || wz != 0);
-        } else { // AvoidMode = e_AvoidMode.Normal
+        } else { // App remote & ZMC
             result = checkRemoteControlSafety(e_RemoteControl.CtrlBaseVel, vx, wz, accTime, AvoidMode);
             Log.i(TAG, String.format("ctrlBaseVel_with_avoidance = (%.3f, %.3f), baseStopFlag = %b, result = %d", vx, wz, baseStopFlag, result));
             if (result < e_rtn.Initial) setTaskSpaceVel_result = setTaskSpaceVel(0, 0, accTime, AvoidMode);

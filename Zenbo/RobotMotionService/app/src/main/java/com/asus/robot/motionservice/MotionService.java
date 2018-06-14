@@ -25,6 +25,7 @@ import android.os.IBinder;
 import android.os.Message;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
+import android.provider.Settings;
 import android.support.v4.content.ContextCompat;
 import android.util.Log;
 
@@ -1723,7 +1724,7 @@ public class MotionService extends Service implements SensorEventListener {
                     return e_rtn.FailBatteryPluggedAC;
                 }
 
-                int returnValue = mMotionAPI.ctrlBaseVelBridge(vx, wz, time, e_AvoidMode.ByPass);
+                int returnValue = mMotionAPI.ctrlBaseVelBridgeCV(vx, wz, time, e_AvoidMode.ByPass);
                 dbLockBaseWheel();
                 // Log.i(TAG, "After dbLockBaseWheel() -- ctrlBaseVelWithoutAvoidance(float vx, float wz, float time)");
                 Log.i(TAG, String.format("End -- ctrlBaseVelWithoutAvoidance(float vx, float wz, float time) vx: %3.5f wz: %3.5f time: %3.5f returnValue: %d ACFlag: %b", vx, wz, time, returnValue, ACFlag));

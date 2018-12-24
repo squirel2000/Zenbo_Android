@@ -156,7 +156,7 @@ public class MotionAPI {
     private float[] cvObstacle = {1.0f, 1.0f, 1.0f, 0.0f, 0.0f};
 
     // Docking retry times
-    private int dockingRetryTimes = 1;
+    private int dockingRetryTimes = 2;
 
     /**
      * Basic functions, including remoteCtrlNeck and remoteCtrlBase
@@ -1588,6 +1588,7 @@ public class MotionAPI {
                     if ((mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.DockingStatus] & e_Docking.SearchDir) > 0)
                         dir = 1;        // CCW
                     else dir = -1;      // CW
+                    count++;
                 } else if (result == e_rtn.Pass) {
                     Log.i(TAG, String.format("goBackToDocking: Finish with DockingStatus = %d and result = %d", mRobotSensorManager.mSensorInfo.SensorStatus[e_Status.DockingStatus], result) + mMotionUtil.generateSensorInfoString(mRobotSensorManager.mSensorInfo));
                     break;

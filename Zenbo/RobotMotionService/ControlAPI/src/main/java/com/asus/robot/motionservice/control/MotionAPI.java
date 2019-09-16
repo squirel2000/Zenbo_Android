@@ -2476,10 +2476,19 @@ public class MotionAPI {
         return 0;
     }
 
-    public int blockNonsenseCommand(float x, float y, float theta) {
+    /**
+     * Input safety check for overflow or under control tolerance
+     *
+     * @param x     moving distance that in robot facing direction
+     * @param y     moving distance that in robot side direction
+     * @param theta angular distance
+     * @return
+     */
+    public int blockNonsenseCommand(float x, float y, float theta, float time) {
         int result = e_rtn.Initial;
-        short x_Cmd = (short) (MCU_UNIT_M * x), y_Cmd = (short) (MCU_UNIT_M * y), theta_Cmd = (short) (MCU_UNIT_DEG * Math.toDegrees(theta));
-        if (Math.abs(x_Cmd) >= Short.MAX_VALUE - 1 || Math.abs(y_Cmd) >= Short.MAX_VALUE - 1 || Math.abs(theta_Cmd) >= Short.MAX_VALUE - 1) {
+        if (Math.abs(x) >= (Short.MAX_VALUE / MCU_UNIT_M) || Math.abs(y) >= (Short.MAX_VALUE / MCU_UNIT_M)
+                || Math.abs(theta) >= (Short.MAX_VALUE / MCU_UNIT_DEG) || Math.abs(time) > (Short.MAX_VALUE / MCU_UNIT_MSEC)
+                || time < 0) {
             Log.i(TAG, String.format("The input command is overflow!"));
             result = e_rtn.FailOverflow;
         } else {
@@ -2489,6 +2498,7 @@ public class MotionAPI {
                 result = e_rtn.BlockCommand;
             } else result = e_rtn.Pass;
         }
+
         return result;
     }
 

@@ -366,7 +366,7 @@ public class MotionService extends Service implements SensorEventListener {
                 int zmc_obstacle_avoidance = Settings.Global.getInt(applicationContext.getContentResolver(), "zmc_obstacle_avoidance", 1);
                 Log.i(TAG, String.format("Check -- relMoveTo(float relX, float relY, float relTheta) zmc_obstacle_avoidance: %d", zmc_obstacle_avoidance));
                 // block the command that under the tolerance of MCU
-                int returnValue = mMotionAPI.blockNonsenseCommand(relX, relY, relTheta);
+                int returnValue = mMotionAPI.blockNonsenseCommand(relX, relY, relTheta, 0);
                 if (returnValue == e_rtn.Pass) {
              
                     if (zmc_obstacle_avoidance == 1) {
@@ -1282,7 +1282,7 @@ public class MotionService extends Service implements SensorEventListener {
                 Log.i(TAG, String.format("Check -- relMoveToObstacleReturn(float relX, float relY, float relTheta, float[] doneOdometryData) zmc_obstacle_avoidance: %d", zmc_obstacle_avoidance));
 
                 // block the command that under the tolerance of MCU
-                int returnValue = mMotionAPI.blockNonsenseCommand(relX, relY, relTheta);
+                int returnValue = mMotionAPI.blockNonsenseCommand(relX, relY, relTheta, 0);
                 if (returnValue == e_rtn.Pass) {
 
                     if (zmc_obstacle_avoidance == 1) {
@@ -1501,7 +1501,7 @@ public class MotionService extends Service implements SensorEventListener {
                 }
 
                 // block the command that under the tolerance of MCU
-                int returnValue = mMotionAPI.blockNonsenseCommand(relX, relY, relTheta);
+                int returnValue = mMotionAPI.blockNonsenseCommand(relX, relY, relTheta, 0);
                 if (returnValue == e_rtn.Pass) {
                     returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, e_AvoidMode.ByPass);
                 } else if (returnValue == e_rtn.BlockCommand) {
@@ -2053,20 +2053,17 @@ public class MotionService extends Service implements SensorEventListener {
              */
             @Override
             public int relMoveTo(float relX, float relY, float relTheta, float time, int AvoidMode) throws RemoteException {
-
-                if (time == 0) {
-
-                    // block the command that under the tolerance of MCU
-                    int returnValue = mMotionAPI.blockNonsenseCommand(relX, relY, relTheta);
-                    if (returnValue == e_rtn.Pass) {
-                        returnValue = mMotionAPI.relMoveToBridge(relX, relY, relTheta, AvoidMode);
-                    } else if (returnValue == e_rtn.BlockCommand) {
-                        returnValue = e_rtn.Pass;
+                // block the command that under the tolerance of MCU
+                int returnValue = mMotionAPI.blockNonsenseCommand(relX, relY, relTheta, time);
+                if (returnValue == e_rtn.BlockCommand)
+                    return e_rtn.Pass;
+                if (returnValue == e_rtn.Pass) {
+                    if (time == 0) {
+                        return mMotionAPI.relMoveToBridge(relX, relY, relTheta, AvoidMode);
+                    } else {
+                        return mMotionAPI.basePosCtrlBridge(relX, relY, relTheta, time, AvoidMode);
                     }
-                    return returnValue;
-                } else {
-                    return mMotionAPI.basePosCtrlBridge(relX, relY, relTheta, time, AvoidMode);
-                }
+                } else return returnValue;
             }
 
             /**
